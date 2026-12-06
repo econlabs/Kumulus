@@ -200,6 +200,8 @@ def extract_signals(ds: Dataset, claim_ids: list[str], matches: dict[str, Policy
         "injury_evidence": injury_sentence,
         "injury_message": " ".join(injury_item.text.split()) if injury_item else None,
         "injury_reported_at": iso(injury_item.at) if injury_item else None,
+        # Where the injury was reported, as "<source>:<ref>" (message, call, intake), for the deadline's source.
+        "injury_source": f"{injury_item.source}:{injury_item.ref}" if injury_item else None,
         "police_involved": bool(search(S["police_involved"], items)[0]),
         "docs": {"photos": photos, "police_ref": police_ref, **{k: v for k, v in docs.items()},
                  "game_certificate": game_cert, "sketch": sketch},
@@ -223,6 +225,7 @@ def extract_signals(ds: Dataset, claim_ids: list[str], matches: dict[str, Policy
                            "body": last_out.get("body"), "read_at": iso(last_out.get("read_by_customer_at"))}
                           if last_out else None),
         "unanswered_since": iso(unanswered[0]["sent_at"]) if unanswered else None,
+        "unanswered_first_id": unanswered[0]["message_id"] if unanswered else None,
         "unanswered_count": len(unanswered),
         "open_asks": _open_asks(rules, last_out, unanswered),
         "thanks_only": thanks_only,

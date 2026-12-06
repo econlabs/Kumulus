@@ -66,13 +66,15 @@ CREATE TABLE tool_work_item_claims (
     work_item_id TEXT NOT NULL REFERENCES tool_work_items(work_item_id),
     role TEXT NOT NULL CHECK (role IN ('kept', 'merged')), duplicate_reason TEXT);
 
--- Every deadline of every work item, with its rule and the state at the snapshot.
+-- Every deadline of every work item, with its rule, the state at the snapshot and where it comes from (P11).
 CREATE TABLE tool_deadlines (
     id INTEGER PRIMARY KEY,
     work_item_id TEXT NOT NULL REFERENCES tool_work_items(work_item_id),
     claim_id TEXT REFERENCES raw_claims(claim_id),
     kind TEXT NOT NULL, rule TEXT, due_at TEXT NOT NULL, hard INTEGER NOT NULL, state_at_snapshot TEXT,
-    title TEXT, detail TEXT, message_id TEXT REFERENCES raw_messages(message_id));
+    title TEXT, detail TEXT, message_id TEXT REFERENCES raw_messages(message_id),
+    source_type TEXT NOT NULL CHECK (source_type IN ('computed', 'text', 'mixed')), source_from TEXT NOT NULL,
+    quote TEXT, why TEXT NOT NULL);
 
 -- The check of every AI draft against the handbook: verdict and flags.
 CREATE TABLE tool_draft_checks (

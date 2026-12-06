@@ -13,6 +13,7 @@ Submodules:
     summary.py   the counts in ``summary`` (queue, lanes, drafts, replies, question clusters)
     report.py    the Markdown report for humans (``output/report.md``)
     versions.py  schema version and data version of the JSON (P1)
+    csv_exports.py  deadlines.csv (P11) and joins.csv (P12) next to the JSON
 """
 
 from .run import run

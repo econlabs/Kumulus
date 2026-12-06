@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from datetime import datetime, time, timedelta
 
-from ..util import WorkCalendar, eur, fmt_eur, fold, next_weekday, number, rx
-from .record import make_deadline
+from ..util import WorkCalendar, eur, fmt_eur, fold, next_weekday, number, rx, snippet
+from .record import make_deadline, source
 
 
 def repair_approval(msgs: list[dict], outbound: list[dict], P: dict, T: dict, now: datetime) -> list[dict]:
@@ -52,6 +52,9 @@ def repair_approval(msgs: list[dict], outbound: list[dict], P: dict, T: dict, no
             "repair_approval", "R3", due, True,
             f"Send the repair approval (Reparaturfreigabe) to {m.get('author')} by {a.group(1)}",
             detail, m["claim_ref"], now, message_id=m["message_id"],
+            src=source("text", f"messages.{m['message_id']}", snippet(body, a)),
+            why=f"R3: {m.get('author')} keeps the repair slot until {a.group(1)} on {a.group(2)} "
+                f"(message of {m['sent_at']:%d.%m. %H:%M}).",
             data={"estimate_eur": estimate, "assessor_eur": assessor,
                   "ratio": round(ratio, 4) if ratio else None,
                   "within_tolerance": ratio is not None and ratio <= 1 + tol,
@@ -85,6 +88,8 @@ def lawyer_letters(msgs: list[dict], customer_text: str, P: dict, T: dict, now: 
         out.append(make_deadline(
             "lawyer_response", "R1", due, True, "Answer the lawyer's claim letter (Anspruchsschreiben)",
             detail, m["claim_ref"], now, message_id=m["message_id"],
+            src=source("text", f"messages.{m['message_id']}", snippet(body, dl)),
+            why=f"The lawyer's letter of {m['sent_at']:%d.%m.} asks for an answer within {dl.group(1)} days.",
             data={"claimant": claimant.group(1), "named_other_driver": other.group(1) if other else None,
                   "claimant_mismatch": mismatch, "amount_eur": eur(amount.group(1)) if amount else None}))
     return out
@@ -102,5 +107,7 @@ def payout_promises(outbound: list[dict], statuses: set[str], master: str, P: di
             out.append(make_deadline(
                 "payout_promise", "Promise", due, False, "Check that the promised payout went out",
                 f"On {o['sent_at']:%d.%m.} the customer was told: transfer {fmt_eur(eur(pm.group(1)))} within "
-                f"{pm.group(2)} working days. Status is still payout_pending.", master, now))
+                f"{pm.group(2)} working days. Status is still payout_pending.", master, now,
+                src=source("text", f"messages.{o['message_id']}", snippet(o.get("body") or "", pm)),
+                why=f"Lena promised on {o['sent_at']:%d.%m. %H:%M} to transfer within {n} working days."))
     return out

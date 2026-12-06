@@ -57,6 +57,23 @@ export interface Deadline {
   claim_id: string;
   message_id?: string;
   data?: Record<string, string | number | boolean>;
+  /** P11: where the due time comes from, and one line why. */
+  source: DeadlineSource;
+  why: string;
+}
+
+/** P11: computed from timestamps and a rule, a date someone wrote, or a text that triggers a rule's period. */
+export interface DeadlineSource {
+  type: 'computed' | 'text' | 'mixed';
+  from: string;            // "claims.opened_at", "messages.MSG-10721", "claims.notes", "voice_calls.CALL-07"
+  quote: string | null;
+  found_by?: 'ai_reading'; // a deadline only the AI reading found (I15)
+}
+
+/** P11: a claim's next deadline (a merged duplicate shows its work item's, via_work_item). */
+export interface ClaimNextDue {
+  due_at: LocalDateTime; kind: DeadlineKind; rule: string; hard: boolean; why: string;
+  source: DeadlineSource; via_work_item: boolean;
 }
 
 /** Entry of the top-level `deadlines` list. */
@@ -364,6 +381,7 @@ export interface Claim {
   work_item_id: string;
   duplicate_of: string | null;
   policy_match: PolicyMatch;
+  next_due: ClaimNextDue | null;   // P11
 }
 
 export interface QuestionCluster {

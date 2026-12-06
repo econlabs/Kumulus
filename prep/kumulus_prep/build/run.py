@@ -6,7 +6,8 @@
     4. triage     work items, once with the rules only (to show what the reading changes) and once combined
     5. history    Lena's pre-storm handling of AI drafts, compared with the checks
     6. assemble   kumulus_data.json; readings next to every text of the timelines
-    7. write      tool_* tables in kumulus.db; schema and data version (P1); kumulus_data.json and report.md
+    7. write      tool_* tables in kumulus.db; schema and data version (P1); kumulus_data.json, report.md and
+                  the CSV files (deadlines.csv, P11)
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from ..signals import reading_comparison
 from ..triage import build_work_items
 from ..util import WorkCalendar, load_rules, parse_ts
 from .assemble import assemble, json_default
+from .csv_exports import write_deadlines_csv
 from .readings import attach_readings_to_timeline, reading_files, reading_summary
 from .report import render_report
 from .versions import SCHEMA_VERSION, data_version
@@ -111,4 +113,5 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
         (out / "kumulus_data.json").write_text(
             json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=json_default), encoding="utf-8")
         (out / "report.md").write_text(render_report(data), encoding="utf-8")
+        write_deadlines_csv(data, out)
     return data

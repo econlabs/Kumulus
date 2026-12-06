@@ -75,3 +75,30 @@ def test_unconfirmed_links_never_go_out_unseen():
                 assert m["check"]["flags"][0]["id"] == "LINK_UNCONFIRMED" and not m["check"]["auto_send_eligible"]
     assert d["summary"]["suggested_customer_replies"]["with_block_flags"] == 0
     assert d["summary"]["suggested_customer_replies"]["gated_until_link_confirmed"] == 11
+
+
+def test_every_deadline_says_where_it_comes_from():
+    """P11: 218 deadlines, each with a source (type, field or record, quote) and a one-line why; R7 is computed,
+    the injury and rental deadlines are mixed, the others come from a text."""
+    d = data()
+    deadlines = [x for it in d["work_items"] for x in it["deadlines"]]
+    assert len(deadlines) == 218
+    kinds = {"reply_sla": "computed", "personenschaden_handover": "mixed", "rental_limit": "mixed",
+             "repair_approval": "text", "lawyer_response": "text", "payout_promise": "text", "text_deadline": "text"}
+    for x in deadlines:
+        assert x["source"]["type"] == kinds[x["kind"]] and x["source"]["from"] and x["why"], x
+        assert (x["source"]["quote"] is None) == (x["source"]["type"] == "computed"), x
+    # Every claim has its next deadline with the same fields; merged duplicates show their work item's.
+    claims = d["claims"].values()
+    assert sum(1 for c in claims if c["next_due"] and c["next_due"]["via_work_item"]) == 21
+    assert all(c["next_due"]["why"] for c in claims if c["next_due"])
+
+
+def test_deadlines_csv_has_one_row_per_deadline():
+    """P11: output/deadlines.csv lists every deadline with its source, readable in any spreadsheet."""
+    import csv
+    with tempfile.TemporaryDirectory() as tmp:
+        run(INPUT, out_dir=tmp)
+        with open(Path(tmp) / "deadlines.csv", encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh))
+    assert len(rows) == 218 and all(r["why"] and r["source_type"] for r in rows)

@@ -60,6 +60,20 @@ def _work_items_for_json(items: list[dict], rules: dict) -> list[dict]:
     return work_items
 
 
+def claim_next_due(claim_id: str, item: dict) -> dict | None:
+    """The next deadline of one claim, with its rule, source and why (P11).
+
+    A claim's own earliest deadline; a merged duplicate has none of its own (it gets one reply, on the kept
+    claim), so it shows the work item's next deadline, marked ``via_work_item``.
+    """
+    own = [d for d in item["deadlines"] if d["claim_id"] == claim_id]
+    d = min(own, key=lambda x: x["due_at"]) if own else item["next_due"]
+    if not d:
+        return None
+    return {"due_at": d["due_at"], "kind": d["kind"], "rule": d["rule"], "hard": d["hard"], "why": d["why"],
+            "source": d["source"], "via_work_item": not own}
+
+
 def _deadline_list(items: list[dict]) -> list[dict]:
     """The deadlines worth a marker on a timeline: every hard one, plus overdue replies and payouts."""
     return sorted(
@@ -88,13 +102,14 @@ def assemble(ds, rules: dict, now: datetime, matches: dict, orphan_links: list[d
         "lena_baseline": {k: history[k] for k in _BASELINE_KEYS},
     }
 
-    # Every claim with its work item, the claim it duplicates (if merged) and its policy link.
+    # Every claim with its work item, the claim it duplicates (if merged), its policy link and its next deadline.
+    items_by_id = {it["id"]: it for it in items}
     claims = {}
     for cid, c in ds.claims.items():
         row = plain(c)
         gid = by_claim_group[cid]
         row.update({"work_item_id": gid, "duplicate_of": masters[gid] if masters[gid] != cid else None,
-                    "policy_match": matches[cid].to_json()})
+                    "policy_match": matches[cid].to_json(), "next_due": claim_next_due(cid, items_by_id[gid])})
         claims[cid] = row
 
     return {

@@ -78,7 +78,7 @@ def apply_readings(sig: dict, ds: Dataset, items: list[TextItem], open_items: li
         k, quote = inj[0]
         sig.update(injury=True, injury_evidence=quote,
                    injury_message=" ".join(ds.reading_units[k]["raw_text"].split()),
-                   injury_reported_at=iso(first_at[k]))
+                   injury_reported_at=iso(first_at[k]), injury_source=f"{k[0]}:{k[1]}")
         added.append("injury")
 
     # People and circumstances.

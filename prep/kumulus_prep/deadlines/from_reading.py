@@ -13,7 +13,7 @@ from datetime import datetime, time
 from ..linking import ClaimGroup
 from ..loader import Dataset
 from ..util import parse_ts
-from .record import make_deadline
+from .record import make_deadline, source
 
 # Deadlines that come from a text, so an AI deadline close to one of them is the same deadline.
 TEXT_KINDS = {"repair_approval", "lawyer_response", "payout_promise", "rental_limit", "personenschaden_handover"}
@@ -27,23 +27,26 @@ def ai_deadlines(ds: Dataset, group: ClaimGroup, deadlines: list[dict], now: dat
     texts += [("call", c["call_id"], c) for cid in group.members
               for c in [ds.call_by_claim.get(cid)] if c and c["started_at"] <= now]
     known = [parse_ts(d["due_at"]) for d in deadlines if d["kind"] in TEXT_KINDS]
-    for source, ref, row in texts:
-        reading = ds.readings.get((source, ref))
+    for kind, ref, row in texts:
+        reading = ds.readings.get((kind, ref))
         if not reading:
             continue
         for a in reading["params"].get("amounts", []):
-            amounts.append((float(a["value"]), a["quote"], f"{source}:{ref}"))
+            amounts.append((float(a["value"]), a["quote"], f"{kind}:{ref}"))
         for e in reading["params"].get("deadlines", []):
             due = parse_ts(e["value"])
             # Within an hour of a known text deadline, or "end of that day": the rules already have it.
             if any(abs((due - k).total_seconds()) <= 3600 or (due.date() == k.date() and due.time() == time(23, 59))
                    for k in known):
                 continue
-            who = row.get("author") or ("caller" if source == "call" else "sender")
+            who = row.get("author") or ("caller" if kind == "call" else "sender")
             sent = row.get("sent_at") or row.get("started_at")
             found.append(make_deadline(
                 "text_deadline", "AI", due, True, "Deadline in the text, found by the AI reading: check it",
                 f"{who} wrote on {sent:%d.%m. %H:%M}: \"{e['quote']}\". No rule recognised this deadline; "
                 f"confirm it and act.", row.get("claim_ref") or row.get("claim_id"), now,
-                message_id=ref if source == "message" else None, source={"type": "ai_reading", "text": f"{source}:{ref}"}))
+                message_id=ref if kind == "message" else None,
+                src=source("text", f"{'messages' if kind == 'message' else 'voice_calls'}.{ref}", e["quote"],
+                           found_by="ai_reading"),
+                why=f"AI reading of {who}'s text of {sent:%d.%m. %H:%M}: a deadline no rule recognised."))
     return found, amounts

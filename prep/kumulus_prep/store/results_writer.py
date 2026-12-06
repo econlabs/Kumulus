@@ -76,9 +76,11 @@ def _write_work_item(con: sqlite3.Connection, it: dict) -> None:
                     (cid, it["id"], role, it["duplicate_reason"] if role == "merged" else None))
     for d in it["deadlines"]:
         con.execute("INSERT INTO tool_deadlines (work_item_id, claim_id, kind, rule, due_at, hard, "
-                    "state_at_snapshot, title, detail, message_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    "state_at_snapshot, title, detail, message_id, source_type, source_from, quote, why) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (it["id"], d["claim_id"], d["kind"], d["rule"], d["due_at"], int(d["hard"]),
-                     d["state"], d["title"], d["detail"], d.get("message_id")))
+                     d["state"], d["title"], d["detail"], d.get("message_id"), d["source"]["type"],
+                     d["source"]["from"], d["source"]["quote"], d["why"]))
     for dr in it["ai_drafts"]:
         con.execute("INSERT INTO tool_draft_checks VALUES (?,?,?,?,?)",
                     (dr["draft_id"], it["id"], dr["verdict"], dr["category"], _j(dr["flags"])))
