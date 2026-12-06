@@ -1,6 +1,7 @@
 # Extra rows (onsite session)
 
-Put files with new rows here, e.g. `01 new messages 10-15.xlsx`. Each file has one sheet per tab it adds rows to
+Put files with new rows here, named with the time of the data: `YYYY-MM-DD HHMM <anything>.xlsx`, e.g.
+`2026-07-14 1015 new messages.xlsx`. Each file has one sheet per tab it adds rows to
 (`claims`, `policies`, `messages`, `attachments`, `ai_drafts`, `voice_calls`, `voice_transcripts`), with the same
 column names as the export. Columns can be left out; a new column is kept.
 
@@ -16,12 +17,13 @@ On every push, CI imports the export and then appends these files in name order:
 
 **The AI reading.** New texts in these files have no AI reading yet, so their work items go to review (never to
 the batch). To add one: `cd prep && python -m kumulus_prep.read --db output/kumulus.db --todo` lists the texts;
-the readings go next to the file as `<same name>.readings.json` (e.g. `01 new messages 10-15.readings.json`) and are
+the readings go next to the file as `<same name>.readings.json` (e.g. `2026-07-14 1015 new messages.readings.json`) and are
 used automatically, also in CI.
 
-**The clock.** The pipeline works as of the snapshot (Tue 07:45). Rows later than that are stored but not used,
-and `report.md`, the CI summary and the command line say so. To use them, move the clock:
-`--snapshot "2026-07-14 11:00"`.
+**The clock.** The pipeline works as of the snapshot: by default Tue 07:45 (config.yaml), but the latest time in
+these files' names moves it (P19): with `2026-07-14 1100 new claims.xlsx` here, every run, locally and in CI,
+works as of 11:00 and prints where the snapshot came from. `--snapshot "2026-07-14 12:30"` always wins. Rows later
+than the snapshot are stored but not used, and `report.md`, the CI summary and the command line say so.
 
 The import table at the top of `report.md` and the CI run summary list every file with its new rows,
 conflicts and issues. Locally:

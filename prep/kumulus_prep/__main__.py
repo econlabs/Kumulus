@@ -31,7 +31,9 @@ def _parser() -> argparse.ArgumentParser:
                              "--append file are always used.")
     parser.add_argument("--config", default=None, help="config.yaml (default: the one next to the package)")
     parser.add_argument("--rules", default=None, help="rules.json (default: the one next to the package)")
-    parser.add_argument("--snapshot", default=None, help="Override 'now', e.g. '2026-07-14 11:30'")
+    parser.add_argument("--snapshot", default=None,
+                        help="Override 'now', e.g. '2026-07-14 11:30'. Without it, the latest time in the names of "
+                             "the --append files ('2026-07-14 1100 x.xlsx'), else config.yaml.")
     parser.add_argument("--out", default="output", help="Output folder (kumulus_data.json, report.md)")
     return parser
 
@@ -42,6 +44,8 @@ def main(argv: list[str] | None = None) -> int:
 
     data = run(args.input, rules_path=args.rules, snapshot=args.snapshot, out_dir=args.out, append=args.append,
                readings=args.readings, config=args.config)
+    # The moment the run works as of, and where it came from (P19).
+    print(f"Snapshot {data['meta']['snapshot_at'].replace('T', ' ')} (from {data['meta']['snapshot_from']})")
     # What was imported, and any problem with it.
     for imp in data["meta"]["imports"]:
         rows = ", ".join(f"{t} +{c['inserted']}" for t, c in imp["rows"].items() if c["inserted"])

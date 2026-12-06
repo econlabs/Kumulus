@@ -30,9 +30,9 @@ python -m kumulus_prep.store --db output/kumulus.db --append "new rows.xlsx"
 python -m kumulus_prep --input output/kumulus.db --out output
 ```
 
-CI appends every `.xlsx` in [`../data/extra/`](../data/extra/README.md) in name order. Rows later than the
-snapshot (Tue 07:45) are stored but not used until the clock is moved with `--snapshot "2026-07-14 11:00"`;
-the run warns about them. Sheets the pipeline doesn't know are stored as their own `raw_*` table and reported.
+CI appends every `.xlsx` in [`../data/extra/`](../data/extra/README.md) in name order. A file named with its time
+(`2026-07-14 1100 new claims.xlsx`) moves the snapshot to that time (P19); `--snapshot` always wins. Rows later
+than the snapshot are stored but not used, and the run warns about them. Sheets the pipeline doesn't know are stored as their own `raw_*` table and reported.
 
 Every run goes through a SQLite database, `output/kumulus.db`:
 

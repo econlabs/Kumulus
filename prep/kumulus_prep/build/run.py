@@ -27,6 +27,7 @@ from .assemble import assemble, json_default
 from .csv_exports import write_deadlines_csv, write_joins_csv
 from .readings import attach_readings_to_timeline, reading_files, reading_summary
 from .report import render_report
+from .snapshot import choose_snapshot
 from .versions import SCHEMA_VERSION, data_version
 
 
@@ -60,13 +61,16 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
     Args:
         input_path: the export (.xlsx or a folder of CSVs) or an existing kumulus.db.
         rules_path: another rules.json; config: another config.yaml (or a loaded dict).
-        snapshot: "now" as 'YYYY-MM-DD HH:MM'; defaults to config.yaml's case.snapshot.
+        snapshot: "now" as 'YYYY-MM-DD HH:MM'; defaults to the latest time in the appended files' names
+            (P19), else config.yaml's case.snapshot.
         out_dir: where kumulus.db, kumulus_data.json and report.md go; None keeps the database temporary.
         append: extra export files to add to the database, in order.
         readings: extra readings files, loaded after the committed one.
     """
     rules = load_rules(rules_path, config)
-    now = parse_ts(snapshot or rules["snapshot"]["at"])
+    # P19: --snapshot, else the latest time in the names of appended files, else config.yaml.
+    snapshot, snapshot_from = choose_snapshot(snapshot, append, rules["snapshot"]["at"])
+    now = parse_ts(snapshot)
     cal = WorkCalendar.from_rules(rules)
 
     # 1-2. Every run goes through the SQLite store (P16); the pipeline reads only the raw tables.
@@ -106,6 +110,7 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
     data["meta"]["database"] = db_path.name if not tmp else None
     data["meta"]["imports"] = store.imports(db_path)
     data["meta"]["after_snapshot"] = store.rows_after(db_path, now.strftime("%Y-%m-%d %H:%M"))
+    data["meta"]["snapshot_from"] = snapshot_from
     # P1: the app checks the schema, and keys Lena's saved work by the data version.
     data["meta"]["schema_version"] = SCHEMA_VERSION
     data["meta"]["data_version"] = data_version(data["meta"]["imports"], rules, reading_files(append, readings))

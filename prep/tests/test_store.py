@@ -153,3 +153,20 @@ def test_late_data_is_reported_and_used_with_a_later_snapshot():
         con = sqlite3.connect(out / "kumulus.db")
         assert con.execute("SELECT text FROM raw_hotline_notes").fetchall() == [("Called at 10:20",)]
         con.close()
+
+
+def test_snapshot_comes_from_the_file_name_of_new_data():
+    """P19: a file named '2026-07-14 1100 ...' moves the clock to 11:00; --snapshot wins; no time, no change."""
+    import shutil
+    from kumulus_prep.build.snapshot import choose_snapshot, time_in_name
+    assert time_in_name("2026-07-14 1100 new claims.xlsx") == "2026-07-14 11:00"
+    assert time_in_name("new claims.xlsx") is None
+    assert choose_snapshot(None, ["a/2026-07-14 0930 x.xlsx", "2026-07-14 1100 y.xlsx"], "2026-07-14 07:45")[0] == \
+        "2026-07-14 11:00"
+    assert choose_snapshot("2026-07-14 12:30", ["2026-07-14 1100 y.xlsx"], "2026-07-14 07:45")[0] == "2026-07-14 12:30"
+    assert choose_snapshot(None, ["y.xlsx"], "2026-07-14 07:45") == ("2026-07-14 07:45", "config.yaml (case.snapshot)")
+    with tempfile.TemporaryDirectory() as tmp:
+        extra = Path(tmp) / "2026-07-14 1100 nothing new.xlsx"
+        shutil.copy(INPUT, extra)               # the same rows again: nothing is added, only the clock moves
+        d = run(INPUT, out_dir=None, append=[extra])
+    assert d["meta"]["snapshot_at"] == "2026-07-14T11:00" and "file name" in d["meta"]["snapshot_from"]
