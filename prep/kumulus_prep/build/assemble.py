@@ -1,0 +1,111 @@
+"""Assemble the JSON document the app loads (``kumulus_data.json``, data contract in SPEC 7.2).
+
+    meta            snapshot, workday start, handler, storm, versions, config sections, source files
+    rules           handbook texts, thresholds (from config.yaml), autonomy policy, lanes, cover logic
+    summary         the counts (summary.py) plus the handbook ledger totals and Lena's baseline
+    deadlines       the hard deadlines and the overdue replies and payouts, by due time
+    work_items      the ranked work items, each with its handbook ledger
+    claims          every claim with its work item, duplicate-of and policy link
+    policies        every policy
+    orphan_messages how each message without a claim was linked
+    lena_history    Lena's pre-storm handling of AI drafts, compared with the checks
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from datetime import date, datetime
+
+from .. import __version__, handbook
+from ..util import iso
+from .summary import drafts_summary, lane_summary, queue_summary, question_clusters, replies_summary
+
+# Lena's baseline: which keys of the history evaluation go into the summary.
+_BASELINE_KEYS = ("handled_drafts", "status_counts", "unchanged_rate", "checker_vs_lena", "recall_on_lena_changes",
+                  "clean_rate_on_unchanged", "flags_removed_by_lena_edits", "flags_on_discarded_drafts",
+                  "categories_sent_unchanged")
+
+
+def json_default(value):
+    """JSON fallback: dates as ISO strings, sets as sorted lists."""
+    if isinstance(value, (datetime, date)):
+        return iso(value)
+    if isinstance(value, set):
+        return sorted(value)
+    raise TypeError(f"Not JSON serialisable: {type(value)}")
+
+
+def plain(row: dict | None) -> dict | None:
+    """A loader row with its dates as ISO strings (None stays None)."""
+    return {k: (iso(v) if isinstance(v, (datetime, date)) else v) for k, v in row.items()} if row else None
+
+
+def _work_items_for_json(items: list[dict], rules: dict) -> list[dict]:
+    """The work items as exported: loader rows replaced by plain dicts, the handbook ledger added (P15)."""
+    work_items = []
+    for it in items:
+        it = dict(it)
+        master = it.pop("master_claim")
+        pol = it.pop("policy_row")
+        it["policy"] = plain(pol)
+        it["master_claim_status"] = master["status"]
+        it["rule_checks"] = handbook.evaluate(it, rules)
+        work_items.append(it)
+    return work_items
+
+
+def _deadline_list(items: list[dict]) -> list[dict]:
+    """The deadlines worth a marker on a timeline: every hard one, plus overdue replies and payouts."""
+    return sorted(
+        ({**d, "work_item_id": it["id"], "lane": it["lane"], "customer": it["customer"]["name"]}
+         for it in items for d in it["deadlines"]
+         if d["hard"] or (d["kind"] in ("reply_sla", "payout_promise") and d["state"] == "overdue")),
+        key=lambda d: d["due_at"])
+
+
+def assemble(ds, rules: dict, now: datetime, matches: dict, orphan_links: list[dict], groups: list,
+             items: list[dict], history: dict) -> dict:
+    """Build the whole document from the run's results (see the module docstring for the keys)."""
+    storm = rules["storm"]
+    by_claim_group = {c: g.group_id for g in groups for c in g.members}
+    masters = {g.group_id: g.master for g in groups}
+    work_items = _work_items_for_json(items, rules)
+
+    summary = {
+        "queue": queue_summary(ds, rules, matches, orphan_links, groups, items),
+        "lanes": lane_summary(rules, items),
+        "storm_coverage": dict(Counter(it["coverage_check"]["coverage"] for it in items if it["storm"])),
+        "pending_drafts": drafts_summary(items),
+        "suggested_customer_replies": replies_summary(items),
+        "question_clusters": question_clusters(items, rules),
+        "handbook_checks": handbook.summarize(work_items),
+        "lena_baseline": {k: history[k] for k in _BASELINE_KEYS},
+    }
+
+    # Every claim with its work item, the claim it duplicates (if merged) and its policy link.
+    claims = {}
+    for cid, c in ds.claims.items():
+        row = plain(c)
+        gid = by_claim_group[cid]
+        row.update({"work_item_id": gid, "duplicate_of": masters[gid] if masters[gid] != cid else None,
+                    "policy_match": matches[cid].to_json()})
+        claims[cid] = row
+
+    return {
+        "meta": {
+            "generator": f"kumulus_prep {__version__}", "generated_at": iso(datetime.now()),
+            "source": ds.source, "rules_version": rules["version"], "config": rules["config"],
+            "snapshot_at": iso(now),
+            "workday_start": rules["snapshot"]["workday_start"], "handler": rules["snapshot"]["handler"],
+            "timezone": rules["snapshot"]["timezone"], "storm": storm,
+            "language_note": "Customer messages are English translations of German originals.",
+        },
+        "rules": {k: rules[k] for k in ("handbook", "thresholds", "autonomy", "lanes", "coverage")},
+        "summary": summary,
+        "deadlines": _deadline_list(items),
+        "work_items": work_items,
+        "claims": claims,
+        "policies": {pid: plain(p) for pid, p in ds.policies.items()},
+        "orphan_messages": [{**link, "sent_at": iso(link["sent_at"])} for link in orphan_links],
+        "lena_history": {k: v for k, v in history.items() if k != "mismatches"},
+    }
