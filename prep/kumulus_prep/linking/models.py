@@ -17,14 +17,16 @@ class PolicyMatch:
     notes: list[str] = field(default_factory=list)      # anything a person should know about the link
     runner_up: tuple[str, int] | None = None            # the second-best policy and its score
     plate_discrepancy: dict | None = None               # {"reported", "policy"} when the plate was misheard
+    points: list[dict] = field(default_factory=list)    # breakdown per identifier (P12)
+    rule: str = ""                                      # the confidence rule in words
 
     def to_json(self) -> dict:
         """The link as it appears in the JSON (``policy_match`` of a claim)."""
         return {
             "policy_id": self.policy_id, "method": self.method, "confidence": self.confidence,
             "score": self.score, "evidence": self.evidence, "notes": self.notes,
-            "runner_up": list(self.runner_up) if self.runner_up else None,
-            "plate_discrepancy": self.plate_discrepancy,
+            "runner_up": {"policy_id": self.runner_up[0], "score": self.runner_up[1]} if self.runner_up else None,
+            "plate_discrepancy": self.plate_discrepancy, "points": self.points, "rule": self.rule,
         }
 
 
