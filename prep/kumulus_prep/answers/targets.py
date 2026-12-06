@@ -1,0 +1,38 @@
+"""Which texts Claude writes (SPEC 15.1), found from the work items after triage.
+
+    question     one per question type that customers asked (the clusters of "answer once")
+    today        every message of a step-1 item (customer and internal: workshop, Personenschaden team, team lead)
+    overdue      the reply to a customer who has waited too long (R7)
+    not_covered  the reply to a storm customer whose policy doesn't cover the damage (Haftpflicht only)
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass
+class Target:
+    """One text Claude writes: its key, kind, and where it goes (item and recipient), if it is an item text."""
+    key: str
+    kind: str                 # question | today | overdue | not_covered
+    item_id: str | None = None
+    to: str | None = None     # customer | workshop | personenschaden_team | team_lead
+    intent: str | None = None
+
+
+def find_targets(items: list[dict]) -> list[Target]:
+    """All targets in a stable order: questions first (by type), then item texts in the work plan's order."""
+    out = []
+    intents = sorted({q["id"] for it in items for q in it.get("open_questions", [])})
+    out += [Target(f"question:{i}", "question", intent=i) for i in intents]
+    for it in items:
+        if it["lane"] == "today":
+            out += [Target(f"item:{it['id']}:{m['to']}", "today", it["id"], m["to"]) for m in it["suggested_messages"]]
+        elif it["lane"] == "overdue":
+            out += [Target(f"item:{it['id']}:customer", "overdue", it["id"], "customer")
+                    for m in it["suggested_messages"] if m["to"] == "customer"]
+        elif it["storm"] and it["coverage_check"]["covers_event"] is False:
+            out += [Target(f"item:{it['id']}:customer", "not_covered", it["id"], "customer")
+                    for m in it["suggested_messages"] if m["to"] == "customer"]
+    return out

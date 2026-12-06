@@ -3,7 +3,8 @@
     1. store      import the export into SQLite unchanged (raw layer), append extra rows (never overwrite)
     2. load       read the raw tables into a Dataset; load and check the AI readings
     3. link       claims -> policies (with points), orphan messages -> claims, duplicates -> groups (R4)
-    4. triage     work items, once with the rules only (to show what the reading changes) and once combined
+    4. triage     work items, once with the rules only (to show what the reading changes) and once combined;
+                  then Claude's texts replace templates where they are current and pass the checks (P5)
     5. history    Lena's pre-storm handling of AI drafts, compared with the checks
     6. assemble   kumulus_data.json; readings next to every text of the timelines; every join (P12)
     7. write      tool_* tables in kumulus.db; schema and data version (P1); kumulus_data.json, report.md and
@@ -14,9 +15,12 @@ from __future__ import annotations
 
 import json
 import tempfile
+from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from .. import read, store
+from ..answers import ANSWERS_FILE, attach_answers, merge_answers
 from ..history import evaluate_history
 from ..linking import build_joins, group_claims, link_orphan_messages, resolve_policies
 from ..loader import load_dataset
@@ -53,20 +57,30 @@ def _open_store(input_path: str | Path, out_dir: str | Path | None, append: list
     return db_path, tmp
 
 
-def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: str | None = None,
-        out_dir: str | Path | None = "output", append: list[str | Path] | None = None,
-        readings: list[str | Path] | None = None, config: str | Path | dict | None = None) -> dict:
-    """Run the whole pipeline and return the JSON document (also written to ``out_dir`` if given).
+@dataclass
+class Prepared:
+    """Everything the run knows before it assembles the document: rules, clock, data, links, work items."""
+    rules: dict
+    now: datetime
+    snapshot_from: str
+    db_path: Path
+    tmp: tempfile.TemporaryDirectory | None
+    ds: object
+    reading_issues: list
+    readers: list
+    readings_files: list
+    matches: dict
+    orphan_links: list
+    groups: list
+    items: list
+    lanes_rules_only: dict
 
-    Args:
-        input_path: the export (.xlsx or a folder of CSVs) or an existing kumulus.db.
-        rules_path: another rules.json; config: another config.yaml (or a loaded dict).
-        snapshot: "now" as 'YYYY-MM-DD HH:MM'; defaults to the latest time in the appended files' names
-            (P19), else config.yaml's case.snapshot.
-        out_dir: where kumulus.db, kumulus_data.json and report.md go; None keeps the database temporary.
-        append: extra export files to add to the database, in order.
-        readings: extra readings files, loaded after the committed one.
-    """
+
+def prepare(input_path: str | Path, rules_path: str | Path | None = None, snapshot: str | None = None,
+            out_dir: str | Path | None = "output", append: list[str | Path] | None = None,
+            readings: list[str | Path] | None = None, config: str | Path | dict | None = None) -> Prepared:
+    """Steps 1-4: store, load, link and triage. Used by ``run`` and by the Claude-answers tool, which needs the
+    work items with their template texts. See ``run`` for the arguments."""
     rules = load_rules(rules_path, config)
     # P19: --snapshot, else the latest time in the names of appended files, else config.yaml.
     snapshot, snapshot_from = choose_snapshot(snapshot, append, rules["snapshot"]["at"])
@@ -77,9 +91,9 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
     db_path, tmp = _open_store(input_path, out_dir, append)
     ds = load_dataset(db_path)
     # The AI reading of the inbound texts (P17): read from files, checked here, never fetched from a model.
+    files = reading_files(append, readings)
     ds.reading_units = read.text_units(db_path)
-    ds.readings, reading_issues, readers = read.load_readings(
-        reading_files(append, readings), ds.reading_units, rules)
+    ds.readings, reading_issues, readers = read.load_readings(files, ds.reading_units, rules)
     ds.reading_comparison = reading_comparison(ds.reading_units, ds.readings, rules)
 
     # 3. Links and groups.
@@ -93,6 +107,34 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
                                                                         cal, now)}
     ds.reading_mode = "combined"
     items = build_work_items(ds, matches, groups, orphan_links, rules, cal, now)
+    return Prepared(rules, now, snapshot_from, db_path, tmp, ds, reading_issues, readers, files, matches,
+                    orphan_links, groups, items, lanes_rules_only)
+
+
+def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: str | None = None,
+        out_dir: str | Path | None = "output", append: list[str | Path] | None = None,
+        readings: list[str | Path] | None = None, config: str | Path | dict | None = None,
+        answers: str | Path | None = ANSWERS_FILE) -> dict:
+    """Run the whole pipeline and return the JSON document (also written to ``out_dir`` if given).
+
+    Args:
+        input_path: the export (.xlsx or a folder of CSVs) or an existing kumulus.db.
+        rules_path: another rules.json; config: another config.yaml (or a loaded dict).
+        snapshot: "now" as 'YYYY-MM-DD HH:MM'; defaults to the latest time in the appended files' names
+            (P19), else config.yaml's case.snapshot.
+        out_dir: where kumulus.db, kumulus_data.json and report.md go; None keeps the database temporary.
+        append: extra export files to add to the database, in order.
+        readings: extra readings files, loaded after the committed one.
+        answers: the Claude-written texts (P5); None runs with the template texts only.
+    """
+    p = prepare(input_path, rules_path, snapshot, out_dir, append, readings, config)
+    rules, now, ds, matches, orphan_links, groups, items = (p.rules, p.now, p.ds, p.matches, p.orphan_links,
+                                                            p.groups, p.items)
+    db_path, tmp, readers, reading_issues, lanes_rules_only = p.db_path, p.tmp, p.readers, p.reading_issues, \
+        p.lanes_rules_only
+
+    # 4b. Claude's texts replace templates where they are current and pass every check (P5, never auto-sent).
+    merged = merge_answers(p, answers)
 
     # 5-6. Lena's baseline, then the document.
     history = evaluate_history(ds, matches, rules)
@@ -102,6 +144,7 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
     data["summary"]["joins"] = joins.pop("summary")
     data["joins"] = joins
     data["summary"]["reading"] = reading_summary(ds, rules, readers, reading_issues, items, lanes_rules_only)
+    attach_answers(data, merged)
     attach_readings_to_timeline(data["work_items"], ds, reading_issues)
 
     # 7. Results into the database, then the files.
@@ -110,10 +153,11 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
     data["meta"]["database"] = db_path.name if not tmp else None
     data["meta"]["imports"] = store.imports(db_path)
     data["meta"]["after_snapshot"] = store.rows_after(db_path, now.strftime("%Y-%m-%d %H:%M"))
-    data["meta"]["snapshot_from"] = snapshot_from
+    data["meta"]["snapshot_from"] = p.snapshot_from
     # P1: the app checks the schema, and keys Lena's saved work by the data version.
     data["meta"]["schema_version"] = SCHEMA_VERSION
-    data["meta"]["data_version"] = data_version(data["meta"]["imports"], rules, reading_files(append, readings))
+    data["meta"]["data_version"] = data_version(data["meta"]["imports"], rules,
+                                                p.readings_files + ([Path(answers)] if answers else []))
     if tmp:
         tmp.cleanup()
     if out_dir:

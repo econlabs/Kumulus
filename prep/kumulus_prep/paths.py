@@ -18,3 +18,4 @@ REPO_DIR = PREP_DIR.parent                         # the repository root
 CLAUDE_DIR = PREP_DIR / "claude"
 EXTRA_DATA_DIR = REPO_DIR / "data" / "extra"
 ENV_FILE = REPO_DIR / ".env"
+DEFAULT_EXPORT = REPO_DIR / "data" / "Kumulus - Claims Export 14 July 2026.xlsx"
