@@ -1,70 +1,47 @@
-"""Rule checks for AI drafts (and for our own suggested replies) against the Claims Handbook."""
+"""``check_draft``: run every check on one text and return its flags, worst first.
+
+One function per topic, called in this order (the order of flags of equal severity is kept):
+
+    duplicate         a reply on a merged duplicate claim (R4)
+    cover_and_amount  cover confirmed too early or wrongly, "you pay nothing", amounts, items inside (R1)
+    promises          promises the handbook doesn't back; rental-car statements (MOB)
+    do_not_drive      broken glass or water: "don't drive" and Klarsicht must be there; not otherwise (R5)
+    injury            possible injury: hand over, no talk about fault (R2)
+    asks_again        asking for what the customer already sent, or what Lena asked and is still unanswered
+    open_questions    a customer question the text doesn't answer (a [[LENA]] slot quoting it counts)
+    deadline_and_tone puts off a hard deadline due today; third-party recipient; tone; weekend wording;
+                      vulnerable customer or a call requested (autonomy)
+
+The phrase lists come from rules.json ("checks", "intents"), the same lists the app's live checks use.
+"""
 
 from __future__ import annotations
 
 import re
-from datetime import datetime
 
-from .linking import ClaimGroup, PolicyMatch
-from .loader import Dataset
-from .util import first_match, rx, snippet
-
-SEVERITY_ORDER = {"block": 0, "warn": 1, "info": 2}
+from ..util import first_match, rx, snippet
+from .verdict import SEVERITY_ORDER
 
 
-def coverage_context(ds: Dataset, claim_id: str, policy_id: str | None, rules: dict) -> dict:
-    cov = rules["coverage"]
-    event = ds.claims[claim_id]["event_type"]
-    required = cov["event_requires"].get(event)
-    policy = ds.policies.get(policy_id) if policy_id else None
-    coverage = policy["coverage"] if policy else None
-    covers = None
-    if coverage and required:
-        covers = cov["levels"][coverage] >= cov["levels"][required]
-    field = cov["deductible_field"].get(required) if required else None
-    deductible = policy.get(field) if policy and field else None
-    return {"event_type": event, "required_cover": required, "coverage": coverage, "covers_event": covers,
-            "deductible": deductible, "deductible_kind": required if field else None,
-            "mobility_cover": policy.get("mobility_cover") if policy else None}
-
-
-def draft_context(ds: Dataset, claim_id: str, group: ClaimGroup | None, matches: dict[str, PolicyMatch],
-                  signals: dict, rules: dict, now: datetime, reply_channel: str | None = None,
-                  deadlines: list[dict] | None = None) -> dict:
-    policy_id = matches[claim_id].policy_id or (group.policy_id if group else None)
-    ctx = coverage_context(ds, claim_id, policy_id, rules)
-    ctx.update({
-        "claim_id": claim_id, "policy_id": policy_id, "signals": signals, "now": now,
-        "reply_channel": reply_channel,
-        "is_duplicate": bool(group and claim_id != group.master),
-        "master": group.master if group else claim_id,
-        "hard_deadlines_today": [d for d in (deadlines or []) if d["hard"] and d["state"] in ("today", "overdue")],
-    })
-    return ctx
-
-
-def _flag(flags, fid, severity, rule, message, evidence=None):
+def _flag(flags: list, fid: str, severity: str, rule: str, message: str, evidence: str | None = None) -> None:
+    """Append one flag."""
     flags.append({"id": fid, "severity": severity, "rule": rule, "message": message,
                   "evidence": evidence})
 
 
-def check_draft(text: str, ctx: dict, rules: dict) -> list[dict]:
-    C = rules["checks"]
-    sig = ctx["signals"]
-    docs = sig.get("docs", {})
-    flags: list[dict] = []
-    text = text or ""
-
-    cover = first_match(C["cover_statement"], text)
-    negative = first_match(C["negative_cover"], text)
-    no_cost = first_match(C["no_cost_promise"], text)
-    amount = first_match(C["amount"], text)
-
+def _duplicate(flags: list, ctx: dict) -> None:
+    """R4: a second report of the same damage gets no reply of its own."""
     if ctx["is_duplicate"]:
         _flag(flags, "DUPLICATE", "block", "R4",
               f"Second report of the same damage. Merge it into {ctx['master']} and reply once there.")
 
-    # R1: cover and amounts -------------------------------------------------------
+
+def _cover_and_amount(flags: list, text: str, ctx: dict, C: dict) -> None:
+    """R1: no cover or amount statement before the policy and the damage are checked; items aren't covered."""
+    cover = first_match(C["cover_statement"], text)
+    negative = first_match(C["negative_cover"], text)
+    no_cost = first_match(C["no_cost_promise"], text)
+    amount = first_match(C["amount"], text)
     if cover:
         ev = snippet(text, cover)
         if ctx["policy_id"] is None:
@@ -78,6 +55,7 @@ def check_draft(text: str, ctx: dict, rules: dict) -> list[dict]:
             _flag(flags, "COVER_STATEMENT", "block", "R1",
                   "Confirms cover before anyone has checked policy and damage (R1). Above EUR 2,000 the "
                   "assessor's report must come first.", ev)
+        # A sentence that covers belongings in the car (laptop, sunglasses ...) is wrong whatever the policy.
         for sentence in re.split(r"(?<=[.!?])\s+", text):
             if re.search(r"laptop|items|belongings|sunglasses", sentence, re.IGNORECASE) and \
                     first_match(C["cover_statement"], sentence) and not first_match(C["negative_cover"], sentence):
@@ -100,7 +78,9 @@ def check_draft(text: str, ctx: dict, rules: dict) -> list[dict]:
         _flag(flags, "AMOUNT", "warn", "R1",
               "Names an amount. Check it against the policy, invoice or assessor's report.", snippet(text, amount))
 
-    # Promises the handbook does not back -----------------------------------------
+
+def _promises(flags: list, text: str, ctx: dict, C: dict) -> None:
+    """Promises the handbook does not back (rules.json "unsupported_promises"), and rental-car statements."""
     for spec in C["unsupported_promises"]:
         m = rx(spec["pattern"]).search(text)
         if m:
@@ -113,7 +93,9 @@ def check_draft(text: str, ctx: dict, rules: dict) -> list[dict]:
               f"Talks about a rental car. {detail}; it only pays while the car can't be driven, for up to 14 days.",
               snippet(text, mob))
 
-    # R5: broken glass or water ----------------------------------------------------
+
+def _do_not_drive(flags: list, text: str, sig: dict, C: dict) -> None:
+    """R5: with broken glass or water inside the text must say "don't drive" and offer Klarsicht."""
     if sig.get("must_not_drive"):
         if not first_match(C["drive_warning"], text):
             _flag(flags, "NO_DRIVE_WARNING", "block", "R5",
@@ -128,7 +110,9 @@ def check_draft(text: str, ctx: dict, rules: dict) -> list[dict]:
         _flag(flags, "DRIVE_WARNING_WITHOUT_GLASS", "warn", "R5",
               "Tells the customer not to drive although no broken glass or water was reported.")
 
-    # R2: possible injury ----------------------------------------------------------------
+
+def _injury(flags: list, text: str, sig: dict, C: dict) -> None:
+    """R2: a possible injury must be handed over, and fault is not discussed."""
     if sig.get("injury"):
         if not first_match(C["injury_handover"], text):
             _flag(flags, "INJURY_IGNORED", "block", "R2",
@@ -137,7 +121,10 @@ def check_draft(text: str, ctx: dict, rules: dict) -> list[dict]:
         if first_match(C["fault_talk"], text):
             _flag(flags, "FAULT_TALK", "block", "R2", "Discusses fault although a person may be hurt.")
 
-    # Asking for things the customer already sent, or Lena already asked for -----------
+
+def _asks_again(flags: list, text: str, sig: dict, C: dict) -> None:
+    """Asking for something the customer already sent, or repeating Lena's unanswered question."""
+    docs = sig.get("docs", {})
     asks = {
         "asks_photos": ("ASKS_FOR_PHOTOS_AGAIN", docs.get("photos", 0) >= 1,
                         f"{docs.get('photos', 0)} photo(s) already arrived"),
@@ -159,7 +146,9 @@ def check_draft(text: str, ctx: dict, rules: dict) -> list[dict]:
                   f"Repeats the question Lena already sent on {(last_out.get('at') or '').replace('T', ' ')}; "
                   f"the customer hasn't answered yet.")
 
-    # Open questions (a [[LENA: ...]] placeholder that quotes the question counts as handled) -----
+
+def _open_questions(flags: list, text: str, sig: dict, rules: dict) -> None:
+    """A customer question the text neither answers nor quotes in a [[LENA: ...]] slot."""
     specs = {i["id"]: i for i in rules["intents"]}
     placeholder_text = " ".join(re.findall(r"\[\[LENA:(.*?)\]\]", text, re.S))
     missing = [i for i in sig.get("intents", []) if not first_match(specs[i["id"]].get("draft_answers", []), text)
@@ -168,7 +157,9 @@ def check_draft(text: str, ctx: dict, rules: dict) -> list[dict]:
         _flag(flags, "UNANSWERED_QUESTIONS", "warn", "Quality",
               "Doesn't answer: " + "; ".join(f"\"{i['evidence']}\"" for i in missing))
 
-    # Deadlines, recipients, tone, channel ---------------------------------------------
+
+def _deadline_and_tone(flags: list, text: str, ctx: dict, sig: dict, C: dict) -> None:
+    """Deadlines, recipients, tone, stale wording, and customers who should get a call (autonomy)."""
     defer = first_match(C["defers_action"], text)
     if defer and ctx["hard_deadlines_today"]:
         d = ctx["hard_deadlines_today"][0]
@@ -191,33 +182,20 @@ def check_draft(text: str, ctx: dict, rules: dict) -> list[dict]:
     elif sig.get("callback_requested"):
         _flag(flags, "CALLBACK_REQUESTED", "warn", "Autonomy", "The customer asked for a call.")
 
+
+def check_draft(text: str, ctx: dict, rules: dict) -> list[dict]:
+    """All flags of one text in its claim's context, sorted block -> warn -> info."""
+    C = rules["checks"]
+    sig = ctx["signals"]
+    flags: list[dict] = []
+    text = text or ""
+    _duplicate(flags, ctx)
+    _cover_and_amount(flags, text, ctx, C)
+    _promises(flags, text, ctx, C)
+    _do_not_drive(flags, text, sig, C)
+    _injury(flags, text, sig, C)
+    _asks_again(flags, text, sig, C)
+    _open_questions(flags, text, sig, rules)
+    _deadline_and_tone(flags, text, ctx, sig, C)
     flags.sort(key=lambda f: SEVERITY_ORDER[f["severity"]])
     return flags
-
-
-CATEGORY_RULES = [
-    ("closure", r"closed your claim"),
-    ("approval", r"\bapprov"),
-    ("document_request", r"please (send|upload|report|tell)|send me|send it to me|upload"),
-    ("status_update", r"Dekra will|I have asked Dekra|assessor will|will contact you"),
-    ("acknowledgement", r"thank you"),
-]
-
-
-def classify(text: str, rules: dict) -> str:
-    C = rules["checks"]
-    if first_match(C["cover_statement"] + C["no_cost_promise"] + C["amount"] + C["negative_cover"], text):
-        return "coverage_or_amount"
-    for name, pattern in CATEGORY_RULES:
-        if re.search(pattern, text or "", re.IGNORECASE):
-            return name
-    return "other"
-
-
-def verdict(flags: list[dict], category: str, rules: dict, lane: str | None = None) -> dict:
-    severities = {f["severity"] for f in flags}
-    v = "block" if "block" in severities else "review" if "warn" in severities else "ok"
-    auto = rules["autonomy"]
-    eligible = (v == "ok" and category in auto["allowed_categories"]
-                and (lane is None or lane in auto["auto_send_lanes"]))
-    return {"verdict": v, "category": category, "auto_send_eligible": eligible}
