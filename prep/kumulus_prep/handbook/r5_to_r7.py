@@ -29,7 +29,7 @@ def r5_do_not_drive(L: Ledger, sig: dict) -> None:
               source="attachments (Rechnung)")
     elif sig["glass_partial"]:
         L.add("R5", False, "not_applicable", "Only mirror or light glass is broken; R5 is not applied to that "
-              "(rules.json: mirror_glass_counts_as_broken_glass = false).", evidence=sig["glass_partial_evidence"])
+              "(config.yaml: mirror_glass_counts_as_broken_glass = false).", evidence=sig["glass_partial_evidence"])
     else:
         L.add("R5", False, "not_applicable", "No broken glass and no water inside reported.")
 
