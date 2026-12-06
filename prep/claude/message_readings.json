@@ -1,11 +1,12 @@
 {
  "schema": "kumulus-message-readings/1",
- "reading_version": "reading-v1",
+ "reading_version": "reading-v2",
  "reader": {
   "kind": "chat",
   "model": "claude-opus-5-5",
-  "prompt_version": "reading-v1",
-  "read_at": "2026-12-06"
+  "prompt_version": "reading-v2",
+  "read_at": "2026-12-06",
+  "note": "Read by the model in a chat session, following reading_prompt.md and the parameters in rules.json; written to this file without any API call."
  },
  "readings": [
   {
@@ -1125,6 +1126,18 @@
       "type": "other",
       "quote": "Please confirm liability within 14 days."
      }
+    ],
+    "deadlines": [
+     {
+      "value": "2026-07-17T23:53",
+      "quote": "Please confirm liability within 14 days."
+     }
+    ],
+    "amounts": [
+     {
+      "value": 4767,
+      "quote": "repair costs of €4,767"
+     }
     ]
    }
   },
@@ -1431,6 +1444,18 @@
       "type": "other",
       "quote": "Please confirm liability within 14 days."
      }
+    ],
+    "deadlines": [
+     {
+      "value": "2026-07-23T17:00",
+      "quote": "Please confirm liability within 14 days."
+     }
+    ],
+    "amounts": [
+     {
+      "value": 3061,
+      "quote": "repair costs of €3,061"
+     }
     ]
    }
   },
@@ -1455,6 +1480,18 @@
      {
       "type": "other",
       "quote": "Please confirm liability within 14 days."
+     }
+    ],
+    "deadlines": [
+     {
+      "value": "2026-07-23T23:33",
+      "quote": "Please confirm liability within 14 days."
+     }
+    ],
+    "amounts": [
+     {
+      "value": 3131,
+      "quote": "repair costs of €3,131"
      }
     ]
    }
@@ -1509,6 +1546,18 @@
       "type": "other",
       "quote": "Please confirm liability within 14 days."
      }
+    ],
+    "deadlines": [
+     {
+      "value": "2026-07-24T18:44",
+      "quote": "Please confirm liability within 14 days."
+     }
+    ],
+    "amounts": [
+     {
+      "value": 5601,
+      "quote": "repair costs of €5,601"
+     }
     ]
    }
   },
@@ -1544,6 +1593,18 @@
      {
       "type": "other",
       "quote": "Please send us the repair approval by 12:00 on Tuesday"
+     }
+    ],
+    "deadlines": [
+     {
+      "value": "2026-07-14T12:00",
+      "quote": "Please send us the repair approval by 12:00 on Tuesday"
+     }
+    ],
+    "amounts": [
+     {
+      "value": 3860,
+      "quote": "€3,860.00 net"
      }
     ]
    }

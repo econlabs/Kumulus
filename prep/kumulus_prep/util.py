@@ -18,9 +18,35 @@ from typing import Iterable
 DEFAULT_RULES = Path(__file__).resolve().parent.parent / "rules.json"
 
 
-def load_rules(path: str | Path | None = None) -> dict:
+DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "config.yaml"
+
+
+def load_config(path: str | Path | None = None) -> dict:
+    """config.yaml: numbers, switches and the case setting (SPEC I12)."""
+    import yaml
+    with open(path or DEFAULT_CONFIG, encoding="utf-8") as fh:
+        return yaml.safe_load(fh)
+
+
+def load_rules(path: str | Path | None = None, config: str | Path | dict | None = None) -> dict:
+    """rules.json merged with config.yaml. The code keeps reading rules["snapshot"], rules["calendar"] and
+    rules["thresholds"]; their values come only from config.yaml."""
     with open(path or DEFAULT_RULES, encoding="utf-8") as fh:
-        return json.load(fh)
+        rules = json.load(fh)
+    cfg = config if isinstance(config, dict) else load_config(config)
+    for key in ("snapshot", "calendar", "thresholds"):
+        if key in rules:
+            raise ValueError(f"rules.json must not contain '{key}'; it lives in config.yaml")
+    case = cfg["case"]
+    rules["snapshot"] = {"at": case["snapshot"], "workday_start": case["workday_start"],
+                         "handler": case["handler"], "timezone": case["timezone"]}
+    rules["calendar"] = cfg["calendar"]
+    overlap = set(cfg["handbook"]) & set(cfg["decisions"])
+    if overlap:
+        raise ValueError(f"config.yaml names {sorted(overlap)} twice")
+    rules["thresholds"] = {**cfg["handbook"], **cfg["decisions"]}
+    rules["config"] = {"handbook": sorted(cfg["handbook"]), "decisions": sorted(cfg["decisions"])}
+    return rules
 
 
 # ---------------------------------------------------------------------------

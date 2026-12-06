@@ -10,9 +10,11 @@ The case itself is in `docs/assignment.md`; the handbook text in `docs/handbook.
   (`prep/claude/claude_answers.json`) and pass the same checks. Regenerating them is optional and needs `.env`
   (see `.env.example`); never commit `.env`.
 - The AI reading of inbound texts is a committed file too (`prep/claude/message_readings.json`, schema in
-  `rules.json` "reading", prompt in `prep/claude/reading_prompt.md`). Python checks every entry; a customer text
-  without a valid reading never stays in the batch. `python -m kumulus_prep.read` can produce the file via API.
-- Phrase lists and thresholds live only in `prep/rules.json`. The app reads them from the JSON.
+  `rules.json` "reading", prompt in `prep/claude/reading_prompt.md`). Python checks every entry; an inbound text
+  (customer or third party) without a valid reading never stays in the batch. `python -m kumulus_prep.read` can produce the file via API.
+- Rules and phrase lists live only in `prep/rules.json`; every number, switch and the case setting (snapshot,
+  calendar, handbook numbers, decisions such as "remind after 7 days") only in `prep/config.yaml` (SPEC I12).
+  The pipeline merges both; the app reads them from the JSON and never hard-codes a threshold.
 - The export is imported unchanged into SQLite (`raw_*` tables). Never modify raw rows; derived data goes into `tool_*` tables.
 - The web app writes only `workspace.db` (Lena's work, SQLite WASM in the browser, OPFS). It opens `kumulus.db`
   read-only and never writes the Excel files, `raw_*` or `tool_*` tables (SPEC I3, section 14.2).

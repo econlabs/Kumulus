@@ -316,7 +316,8 @@ export interface WorkItem {
   reply_channel: ReplyChannel;
   signals: Signals;
   deadlines: Deadline[];
-  next_due: Deadline | null;
+  next_due: Deadline | null;        // earliest open deadline (review point 2: an overdue one is never hidden)
+  next_hard_due?: Deadline | null;  // earliest hard deadline; step 1 is ordered by it
   lane: Lane;
   lane_label: string;
   sub_lane?: SubLane;                    // P3
@@ -394,7 +395,7 @@ export interface Summary {
     readers: { file: string; kind?: string; model?: string | null; prompt_version?: string; read_at?: string; readings: number }[];
     texts: number; valid: number;
     issues: { file: string; source: string | null; id: string | null; problem: string }[];
-    customer_texts_unread: string[];
+    texts_unread: string[];
     comparison: Record<string, { both: number; rules_only: number; ai_only: number }>;
     agreement: { texts_compared: number; findings: number; both: number; rules_only: number; ai_only: number };
     question_types_only_ai_can_set: string[];

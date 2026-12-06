@@ -76,6 +76,9 @@ def _known_amounts(item: dict) -> list[tuple[float, str]]:
             m = AMOUNT_RX.search(d["detail"])
             if m:
                 found.append((float(m.group(1).replace(",", "")), "payout promise (Lena's message)"))
+    for a in item["signals"].get("amounts_read", []):       # AI reading (P17); a known value counts once
+        if not any(abs(a["eur"] - f[0]) < 0.5 for f in found):
+            found.append((float(a["eur"]), f"AI reading of {a['text']}: \"{a['quote']}\""))
     return found
 
 
@@ -121,8 +124,11 @@ def evaluate(item: dict, rules: dict) -> list[dict]:
     else:
         note = (" Hail falls under Teilkasko, so the Teilkasko deductible applies even on Vollkasko."
                 if cov["event_type"] == "Hail" and cov["coverage"] == "Vollkasko" else "")
-        add("DEDUCTIBLE", True, "ok", f"{cov['deductible_kind']} deductible {fmt_eur(cov['deductible'])} applies; "
-            f"no text may promise that the customer pays nothing.{note}",
+        why = (f"{cov['deductible_kind']} deductible {fmt_eur(cov['deductible'])} applies; "
+               f"no text may promise that the customer pays nothing.{note}" if cov["deductible"] else
+               f"The policy has no {cov['deductible_kind']} deductible (€0), so the customer pays none; "
+               f"amounts still wait for the policy check and, above €2,000, for Dekra (R1).{note}")
+        add("DEDUCTIBLE", True, "ok", why,
             source=f"policies.{pid}.deductible_{cov['deductible_kind'].lower()}_eur")
 
     # --- items inside the car --------------------------------------------------------------------

@@ -40,8 +40,8 @@ def reading_files(append: list[str | Path] | None = None, extra: list[str | Path
 
 def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: str | None = None,
         out_dir: str | Path | None = "output", append: list[str | Path] | None = None,
-        readings: list[str | Path] | None = None) -> dict:
-    rules = load_rules(rules_path)
+        readings: list[str | Path] | None = None, config: str | Path | dict | None = None) -> dict:
+    rules = load_rules(rules_path, config)
     now = parse_ts(snapshot or rules["snapshot"]["at"])
     cal = WorkCalendar.from_rules(rules)
 
@@ -118,7 +118,7 @@ def reading_summary(ds, rules, readers, issues, items, lanes_rules_only) -> dict
     return {
         "version": rules["reading"]["version"], "readers": readers,
         "texts": len(ds.reading_units), "valid": len(ds.readings), "issues": issues,
-        "customer_texts_unread": unread,
+        "texts_unread": unread,
         "comparison": dict(sorted(by_param.items())),
         "agreement": {"texts_compared": len(ds.reading_comparison),
                       "findings": len(rows), "both": sum(1 for r in rows if r["rules"] and r["ai"]),
@@ -217,7 +217,8 @@ def assemble(ds, rules, now, matches, orphan_links, groups, items, history) -> d
     return {
         "meta": {
             "generator": f"kumulus_prep {__version__}", "generated_at": iso(datetime.now()),
-            "source": ds.source, "rules_version": rules["version"], "snapshot_at": iso(now),
+            "source": ds.source, "rules_version": rules["version"], "config": rules["config"],
+            "snapshot_at": iso(now),
             "workday_start": rules["snapshot"]["workday_start"], "handler": rules["snapshot"]["handler"],
             "timezone": rules["snapshot"]["timezone"], "storm": storm,
             "language_note": "Customer messages are English translations of German originals.",
@@ -305,7 +306,7 @@ def render_report(data: dict) -> str:
         lines += ["", "## AI reading of the inbound texts", "",
                   f"{rd['valid']} of {rd['texts']} texts have a valid reading "
                   f"({', '.join(f"{r.get('kind')} {r.get('model')}, {r['readings']} readings in {r['file']}" for r in rd['readers'])}); "
-                  f"{len(rd['issues'])} invalid, {len(rd['customer_texts_unread'])} customer texts unread. "
+                  f"{len(rd['issues'])} invalid, {len(rd['texts_unread'])} texts unread. "
                   f"Rules and reading found {ag['findings']} things in {ag['texts_compared']} texts: "
                   f"{ag['both']} both, {ag['rules_only']} only the rules, {ag['ai_only']} only the reading. "
                   f"Question types only the reading sets: {', '.join(rd['question_types_only_ai_can_set'])}. "
@@ -315,7 +316,7 @@ def render_report(data: dict) -> str:
         lines += [f"| {k} | {v['both']} | {v['rules_only']} | {v['ai_only']} |" for k, v in rd["comparison"].items()]
         lines += [f"- Lane change {c['work_item']}: {c['rules_only']} -> {c['combined']} ({', '.join(c['added_by_ai'])})"
                   for c in rd["lane_changes"]]
-        lines += [f"- Unread: {u}" for u in rd["customer_texts_unread"]]
+        lines += [f"- Unread: {u}" for u in rd["texts_unread"]]
         lines += [f"- Invalid reading {i['source']} {i['id']} ({i['file']}): {i['problem']}" for i in rd["issues"]]
 
     lines += ["", "## Handbook check per work item", "",

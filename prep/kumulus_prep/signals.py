@@ -444,6 +444,14 @@ def reading_comparison(units: dict, readings: dict, rules: dict) -> dict:
                 rows.append({"text": f"{key[0]}:{key[1]}", "claim_id": unit["claim_id"], "param": name,
                              "rules": bool(ev), "ai": ai, "rules_evidence": ev,
                              "ai_quote": params[param]["quote"] if ai else None})
+        P = rules["deadline_patterns"]
+        for name, pats in (("deadline", [P["approval_by"], P["lawyer_deadline"]]), ("amount", rules["checks"]["amount"])):
+            ev = _search(pats, its)[1]
+            entries = params.get(name + "s", [])
+            if ev or entries:
+                rows.append({"text": f"{key[0]}:{key[1]}", "claim_id": unit["claim_id"], "param": name,
+                             "rules": bool(ev), "ai": bool(entries), "rules_evidence": ev,
+                             "ai_quote": "; ".join(e["quote"] for e in entries) or None})
         ai_types = {q["type"]: q["quote"] for q in params.get("questions", [])}
         for spec in rules["intents"]:
             if not spec["patterns"]:

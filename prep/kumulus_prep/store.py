@@ -520,11 +520,14 @@ def _write_reading(con: sqlite3.Connection, reading: dict) -> None:
                     (key[0], key[1], unit["claim_id"], unit["at"], unit["text_sha256"], status,
                      (r or invalid.get(key) or {}).get("file"), invalid.get(key, {}).get("problem")))
         for name, val in (r["params"] if r else {}).items():
-            rows = ([(q["type"], q["quote"]) for q in val] if name == "questions" else [(val["value"], val["quote"])])
-            for value, quote in rows:
-                con.execute("INSERT INTO tool_message_readings VALUES (?,?,?,?,?)",
-                            (key[0], key[1], f"question:{value}" if name == "questions" else name,
-                             "yes" if name == "questions" else value, quote))
+            if name == "questions":
+                rows = [(f"question:{q['type']}", "yes", q["quote"]) for q in val]
+            elif name in ("deadlines", "amounts"):
+                rows = [(name[:-1], str(e["value"]), e["quote"]) for e in val]
+            else:
+                rows = [(name, val["value"], val["quote"])]
+            for param, value, quote in rows:
+                con.execute("INSERT INTO tool_message_readings VALUES (?,?,?,?,?)", (key[0], key[1], param, value, quote))
     for rows in reading["comparison"].values():
         for c in rows:
             con.execute("INSERT INTO tool_reading_comparison VALUES (?,?,?,?,?,?,?)",

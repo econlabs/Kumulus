@@ -10,7 +10,7 @@ checked on every run; see "AI reading" below.
 
 ```
 270 claims -> 249 work items (21 duplicates merged, 69 policies linked, 11 orphan messages linked)
-Lanes: today 3, overdue 13, review 103, safety 21, batch 69, follow_up 14, no_action 26
+Lanes: today 3, overdue 13, review 91, safety 41, batch 61, follow_up 22, no_action 18
 Deadlines today: 12:00 KS-26-104234 repair approval; 17:12 KS-26-104111 Personenschaden handover;
                  23:59 KS-26-104413 rental extension
 ```
@@ -21,7 +21,7 @@ Deadlines today: 12:00 KS-26-104234 repair approval; 17:12 KS-26-104111 Personen
 cd prep
 pip install -r requirements.txt
 python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output
-python -m pytest -q            # 37 tests; or: python tests/test_pipeline.py
+python -m pytest -q            # 43 tests; or: python tests/test_pipeline.py
 
 # new rows during the onsite session (any tabs, .xlsx or CSV folder): added, never overwritten
 python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --append "../data/extra/new rows.xlsx" --out output
@@ -50,6 +50,7 @@ Options:
 | `--input` | The export as `.xlsx`, or a folder with one CSV per tab (Google Sheets: File > Download > CSV) |
 | `--snapshot "2026-07-14 11:30"` | Re-run the morning at another time: deadlines, countdowns and lanes move with it |
 | `--rules other_rules.json` | Use changed business rules (see below) |
+| `--config other.yaml` | Use other numbers and switches (default `config.yaml`, see below) |
 | `--out output` | Folder for `kumulus_data.json` and `report.md` |
 
 ## AI reading of the inbound texts (P17)
@@ -70,7 +71,7 @@ python -m kumulus_prep.read --db output/kumulus.db --missing-only   # via API (n
   changed since it was read. Invalid or missing = unread.
 - **Combined with the rules.** One source is enough to raise attention (glass, injury, a question ...); lowering
   it ("no reply needed") needs both.
-- **Unread never goes out unseen.** A work item with an unread customer text can't stay in the batch, in "no action"
+- **Unread never goes out unseen.** A work item with an unread inbound text (customer, workshop, lawyer, assessor) can't stay in the batch, in "no action"
   or in follow-up; it goes to review. A more urgent lane stays.
 - **Who read it.** For the case: Claude in the chat session, same prompt, no API call (B2). Later: the same
   command via API (B1), switched on by `.env`; never in CI or in the app.
@@ -112,12 +113,12 @@ See `output/report.md` for the full numbers and the top of Lena's list.
 
 | Lane | Meaning | How Lena approves the reply |
 |---|---|---|
-| `today` | Hard deadline today (approval slot, injury handover, rental day 14) | `check_and_send`, plus internal notes for the team lead and the Personenschaden team |
+| `today` | Hard deadline today (approval slot, injury handover, rental day 14, or a deadline only the AI reading found) | `check_and_send`, plus internal notes for the team lead and the Personenschaden team |
 | `overdue` | The customer sent what we asked for and is still waiting | `fill_in` (next step, e.g. commission Dekra) |
-| `review` | Needs judgement: not covered, call requested, vulnerable customer, questions the handbook doesn't answer, lawyer letters | `fill_in` the `[[LENA]]` parts |
-| `safety` | Broken glass or water inside: do-not-drive message and Klarsicht (R5) | `check_and_send` |
-| `batch` | Standard hail claim: policy checked, no glass, no open questions | `batch`: every check passes, approve all at once |
-| `follow_up` | Not urgent: payouts promised but pending, app messages never opened, no news from Dekra or a workshop for 14+ days | |
+| `review` | Needs judgement: not covered, call requested, vulnerable customer, questions the handbook doesn't answer, lawyer letters, a broken mirror or light (does R5 apply?), an unread text | `fill_in` the `[[LENA]]` parts |
+| `safety` | Broken glass or water inside: do-not-drive message and Klarsicht (R5), **whatever else is open** (`do_not_drive_first`); the simple ones sort first, the others list "Also open: …" | `check_and_send` |
+| `batch` | Standard hail claim: policy checked, no glass, no broken mirror or light, no open questions, every text read | `batch`: every check passes, approve all at once |
+| `follow_up` | Not urgent: payouts promised but pending, app messages never opened, no news from Dekra or a workshop for 14+ days (also `in_review` when Lena's last message says Dekra will get in touch), an invoice received but not paid for 7+ days, a customer silent for 7+ days after Lena's question | |
 | `no_action` | Waiting on third parties, or "reopened" only because the customer said thank you | |
 
 **Same question, many customers:** `summary.question_clusters` groups the open questions. Examples: 26 call requests, 14 asking about a rental car, 13 "can I still drive it?" and 10 "do you pay a flat amount?". Lena can answer each question once.
@@ -160,17 +161,29 @@ A work item (most useful fields):
 }
 ```
 
-## Changing the rules (`rules.json`)
+## Changing numbers and rules (`config.yaml`, `rules.json`)
 
-All thresholds, phrase lists, lanes and the autonomy policy live in `rules.json`, so a changed situation is a config edit:
+Two files, two kinds of change:
 
-- The team lead extends rentals to 21 days: `thresholds.rental_max_days`.
-- Mirror glass should count as broken glass (R5): `thresholds.mirror_glass_counts_as_broken_glass: true`.
-- A different approval tolerance: `thresholds.approval_tolerance_pct`.
-- A public holiday: `calendar.holidays`.
-- Let the AI send safety messages without review: add `"safety"` to `autonomy.auto_send_lanes`.
-- A new phrase the AI must never use: add it to `checks.unsupported_promises`.
-- Later in the day: `--snapshot "2026-07-14 12:30"`. At 12:30 the repair approval shows as 30 minutes overdue.
+- **`config.yaml`: numbers, switches and the case setting.** The snapshot and calendar (`case`, `calendar`), the
+  handbook's numbers (`handbook`) and every decision where the handbook is silent (`decisions`), each commented
+  with its source. A changed situation is a one-line edit:
+  - Remind silent customers after 5 or 14 days instead of 7: `decisions.remind_customer_after_days`.
+  - Unpaid invoices: `decisions.stale_days_invoice_unpaid`; Dekra or a workshop silent: `decisions.stale_days_waiting_on_third_party`.
+  - The team lead extends rentals to 21 days: `handbook.rental_max_days`.
+  - Mirror glass should count as broken glass (R5): `decisions.mirror_glass_counts_as_broken_glass: true`;
+    let a broken mirror or light go out in the batch: `decisions.partial_glass_out_of_batch: false`.
+  - Do-not-drive cars with other open points back in their review step: `decisions.do_not_drive_first: false`.
+  - A different approval tolerance: `handbook.approval_tolerance_pct`.
+  - A public holiday: `calendar.holidays`.
+  - Later in the day: `case.snapshot` or `--snapshot "2026-07-14 12:30"`. At 12:30 the repair approval shows as 30 minutes overdue.
+- **`rules.json`: the rules.** Phrase lists, intents, checks, handbook texts, lanes, the autonomy policy, the AI
+  reading schema. Numbers don't belong here; the pipeline refuses a `rules.json` that still has `thresholds`,
+  `snapshot` or `calendar`.
+  - Let the AI send safety messages without review: add `"safety"` to `autonomy.auto_send_lanes`.
+  - A new phrase the AI must never use: add it to `checks.unsupported_promises`.
+
+Both files go into `meta` (rules version, the config as used), so every number in the app can be traced.
 
 ## Assumptions (state them in the memo)
 
@@ -181,6 +194,8 @@ All thresholds, phrase lists, lanes and the autonomy policy live in `rules.json`
 5. A repair invoice ends the "do not drive" rule for a glass claim.
 6. Customer texts are English translations; suggested replies are English to match.
 7. `payout_pending` means "not paid yet"; overdue promises are flagged for a check, not as errors.
+8. R7 ("reply to every new claim within one working day") also covers every unanswered customer message on an older claim (SPEC I19).
+9. A broken mirror or light is not "broken glass" for R5 until Lena decides; until then the reply stays out of the batch (SPEC I16).
 
 ## Limits
 
@@ -195,8 +210,9 @@ All thresholds, phrase lists, lanes and the autonomy policy live in `rules.json`
 
 ```
 kumulus_prep/      loader, linking, signals, deadlines, checks, replies, triage, history, build, __main__
-rules.json         business rules and phrase lists
-tests/             23 end-to-end and unit tests
+rules.json         rules and phrase lists
+config.yaml        numbers, switches and the case setting, commented with their source
+tests/             43 end-to-end and unit tests
 ../data/           the claims export and handbook (synthetic data from the case), at the repository root
 output/            kumulus_data.json (for the prototype), report.md (numbers for the memo)
 ```

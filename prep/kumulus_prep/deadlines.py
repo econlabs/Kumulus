@@ -159,3 +159,37 @@ def detect_deadlines(ds: Dataset, group: ClaimGroup, matches: dict[str, PolicyMa
 
     out.sort(key=lambda d: d["due_at"])
     return out
+
+
+# AI reading (P17, review point 3) ------------------------------------------------------------------------
+TEXT_KINDS = {"repair_approval", "lawyer_response", "payout_promise", "rental_limit", "personenschaden_handover"}
+
+
+def ai_deadlines(ds: Dataset, group: ClaimGroup, deadlines: list[dict], now: datetime) -> tuple[list[dict], list]:
+    """Deadlines the AI reading found in an inbound text that no rule recognised. They become hard deadlines
+    ("check it"), so a deadline in a new wording can't be missed. Returns (new deadlines, amounts read)."""
+    found, amounts = [], []
+    texts = [("message", m["message_id"], m) for cid in group.members for m in ds.msgs_for(cid)
+             if m["direction"] == "inbound" and m["sent_at"] <= now]
+    texts += [("call", c["call_id"], c) for cid in group.members
+              for c in [ds.call_by_claim.get(cid)] if c and c["started_at"] <= now]
+    known = [parse_ts(d["due_at"]) for d in deadlines if d["kind"] in TEXT_KINDS]
+    for source, ref, row in texts:
+        reading = ds.readings.get((source, ref))
+        if not reading:
+            continue
+        for a in reading["params"].get("amounts", []):
+            amounts.append((float(a["value"]), a["quote"], f"{source}:{ref}"))
+        for e in reading["params"].get("deadlines", []):
+            due = parse_ts(e["value"])
+            if any(abs((due - k).total_seconds()) <= 3600 or (due.date() == k.date() and due.time() == time(23, 59))
+                   for k in known):
+                continue
+            who = row.get("author") or ("caller" if source == "call" else "sender")
+            sent = row.get("sent_at") or row.get("started_at")
+            found.append(_deadline(
+                "text_deadline", "AI", due, True, "Deadline in the text, found by the AI reading: check it",
+                f"{who} wrote on {sent:%d.%m. %H:%M}: \"{e['quote']}\". No rule recognised this deadline; "
+                f"confirm it and act.", row.get("claim_ref") or row.get("claim_id"), now,
+                message_id=ref if source == "message" else None, source={"type": "ai_reading", "text": f"{source}:{ref}"}))
+    return found, amounts

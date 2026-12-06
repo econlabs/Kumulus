@@ -112,10 +112,73 @@ def test_today_lane_is_first_and_ordered_by_time():
 
 
 def test_not_covered_storm_cars_go_to_review():
+    """Never in the batch; review, or safety first when the car must not be driven (review point 1)."""
+    lanes = []
     for it in data()["work_items"]:
         if it["storm"] and it["coverage_check"]["covers_event"] is False:
-            assert it["lane"] == "review"
+            expected = "safety" if it["signals"]["must_not_drive"] else "review"
+            assert it["lane"] == expected, it["id"]
             assert "cannot pay for the hail damage" in it["suggested_messages"][0]["text"]
+            lanes.append(it["lane"])
+    assert (lanes.count("review"), lanes.count("safety")) == (20, 8)
+
+
+# ---------------------------------------------------------------------------
+# Final review of 6 Dec (SPEC I13-I19)
+# ---------------------------------------------------------------------------
+
+
+def test_do_not_drive_comes_first():
+    """Every storm car that must not be driven is in step 2 (safety), the simple ones first."""
+    items = data()["work_items"]
+    safety = [w for w in items if w["lane"] == "safety"]
+    assert all(w["lane"] in ("safety", "today") for w in items if w["storm"] and w["signals"]["must_not_drive"])
+    more = [any(r.startswith("Also open:") for r in w["reasons"]) for w in sorted(safety, key=lambda w: w["rank"])]
+    assert (len(safety), sum(more)) == (41, 20)
+    assert more == sorted(more)                       # the 21 with nothing else open come first
+    for w in safety:
+        text = next(m["text"] for m in w["suggested_messages"] if m["to"] == "customer")
+        assert "don't drive" in text or "not drive" in text, w["id"]
+
+
+def test_overdue_is_never_hidden_by_a_later_hard_deadline():
+    items = data()["work_items"]
+    assert sum(1 for w in items if (w["next_due"] or {}).get("state") == "overdue") == 21
+    for w in items:
+        if w["deadlines"]:
+            assert w["next_due"]["due_at"] == min(d["due_at"] for d in w["deadlines"])
+    today = [w for w in items if w["lane"] == "today"]
+    assert [w["next_hard_due"]["due_at"][11:] for w in today] == ["12:00", "17:12", "23:59"]
+
+
+def test_partial_glass_never_goes_out_in_the_batch():
+    items = data()["work_items"]
+    partial = [w for w in items if w["storm"] and w["signals"]["glass_partial"] and not w["signals"]["must_not_drive"]]
+    assert len(partial) == 16 and all(w["lane"] != "batch" for w in partial)
+    assert sum(1 for w in items if w["lane"] == "batch") == 61
+
+
+def test_older_claims_that_stalled_are_followed_up():
+    by_id = {w["id"]: w for w in data()["work_items"]}
+    expect = {
+        "KS-26-109391": "Invoice received", "KS-26-109472": "Invoice received", "KS-26-109406": "Invoice received",
+        "KS-26-108097": "No news from Dekra",
+        "KS-26-106402": "hasn't answered", "KS-26-106289": "hasn't answered", "KS-26-106643": "hasn't answered",
+        "KS-26-106250": "hasn't answered",
+    }
+    for wid, text in expect.items():
+        assert by_id[wid]["lane"] == "follow_up" and text in by_id[wid]["reasons"][0], (wid, by_id[wid]["reasons"])
+    assert by_id["KS-26-108340"]["lane"] == "no_action"   # Dekra contact only 4 days ago
+
+
+def test_config_decides_the_follow_up_threshold():
+    from kumulus_prep.util import load_config
+    cfg = load_config()
+    cfg["decisions"]["remind_customer_after_days"] = 14
+    items = {w["id"]: w for w in run(INPUT, out_dir=None, config=cfg)["work_items"]}
+    reminded = [wid for wid in ("KS-26-106402", "KS-26-106289", "KS-26-106643", "KS-26-106250")
+                if items[wid]["lane"] == "follow_up"]
+    assert reminded == ["KS-26-106402", "KS-26-106289"]     # 21 and 17 days; 10 and 7 days wait
 
 
 def test_reopened_thank_you_needs_no_action():
@@ -435,8 +498,9 @@ def test_rules_alone_miss_new_phrasings():
 
 def test_every_text_has_a_valid_reading():
     rd = data()["summary"]["reading"]
-    assert (rd["texts"], rd["valid"], rd["issues"], rd["customer_texts_unread"]) == (445, 445, [], [])
-    assert rd["agreement"] == {"texts_compared": 445, "findings": 472, "both": 422, "rules_only": 28, "ai_only": 22}
+    assert (rd["texts"], rd["valid"], rd["issues"], rd["texts_unread"]) == (445, 445, [], [])
+    assert rd["agreement"] == {"texts_compared": 445, "findings": 482, "both": 432, "rules_only": 28, "ai_only": 22}
+    assert rd["comparison"]["deadline"] == rd["comparison"]["amount"] == {"both": 5, "rules_only": 0, "ai_only": 0}
     assert rd["lane_changes"] == []          # on the case data the rules already catch what matters
     assert rd["question_types_only_ai_can_set"] == ["next_steps", "other", "status"]
 
@@ -454,6 +518,11 @@ def test_reading_validation_rejects_what_it_cannot_check():
         {"glass": {"value": "shattered", "quote": "Windscreen is smashed!!"}},  # value not allowed
         {"mood": {"value": "yes", "quote": "Windscreen is smashed!!"}},         # unknown parameter
         {"questions": [{"type": "weather", "quote": "Windscreen is smashed!!"}]},
+    ]
+    bad += [
+        {"deadlines": [{"value": "Tuesday noon", "quote": "Windscreen is smashed!!"}]},          # not a date
+        {"deadlines": [{"value": "2026-07-14T25:00", "quote": "Windscreen is smashed!!"}]},      # no such time
+        {"amounts": [{"value": "3,860", "quote": "Windscreen is smashed!!"}]},                    # not a number
     ]
     for params in bad:
         assert read.check_reading({**ok, "params": params}, units[key], rules), params
@@ -479,7 +548,7 @@ def test_reading_catches_what_the_rules_miss_and_unread_never_batches():
              "params": {"glass": {"value": "broken", "quote": "My windshield got cracked"}}}]}), encoding="utf-8")
         read_ = run(INPUT, out_dir=None, append=[extra])
     assert item(unread)["lane"] == "review" and "Not read by the AI yet" in " ".join(item(unread)["reasons"])
-    assert unread["summary"]["reading"]["customer_texts_unread"] == ["message:MSG-99996"]
+    assert unread["summary"]["reading"]["texts_unread"] == ["message:MSG-99996"]
     w = item(read_)
     assert w["lane"] == "safety" and w["signals"]["must_not_drive"]
     assert w["signals"]["glass_evidence"] == "My windshield got cracked"
@@ -530,6 +599,31 @@ def test_api_reader_writes_the_same_file_format():
     assert all(f"`{p}`" in prompt for p in rules["reading"]["params"])
     assert all(f"`{i['id']}`" in prompt for i in rules["intents"])
 
+
+
+def test_a_deadline_only_the_ai_reading_finds_is_not_missed():
+    """Review point 3: a workshop writes its deadline in a wording no rule knows."""
+    item = lambda d: next(w for w in d["work_items"] if w["id"] == "KS-26-110372")  # noqa: E731
+    with tempfile.TemporaryDirectory() as tmp:
+        extra = Path(tmp) / "extra"
+        extra.mkdir()
+        with open(extra / "new - messages.csv", "w", newline="", encoding="utf-8") as fh:
+            csv.writer(fh).writerows([
+                ["message_id", "claim_id", "sent_at", "channel", "direction", "author", "sender_address", "body"],
+                ["MSG-99995", "KS-26-110372", "2026-07-14 07:30", "email", "inbound", "Autohaus Beispiel",
+                 "service@autohaus.test", "We could take the car tomorrow. Please confirm the repair approval "
+                 "before 3 pm today, otherwise the slot goes to someone else."]])
+        unread = run(INPUT, out_dir=None, append=[extra])
+        (extra / "readings.json").write_text(json.dumps({"reader": {"kind": "test"}, "readings": [
+            {"source": "message", "id": "MSG-99995", "params": {
+                "deadlines": [{"value": "2026-07-14T15:00", "quote": "before 3 pm today"}]}}]}), encoding="utf-8")
+        read_ = run(INPUT, out_dir=None, append=[extra])
+    assert item(unread)["lane"] == "review"          # a third party's text without a reading is unread, too
+    w = item(read_)
+    assert w["lane"] == "today"
+    (d,) = [d for d in w["deadlines"] if d["kind"] == "text_deadline"]
+    assert (d["due_at"], d["hard"], d["state"]) == ("2026-07-14T15:00", True, "today")
+    assert "deadline" in w["signals"]["reading"]["added_by_ai"]
 
 if __name__ == "__main__":
     failures = 0

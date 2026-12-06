@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 7 (I1–I10 decided on 6 Dec: four panes, work items as the unit, Lena's work in SQLite in the browser, segmented bars, Activity pane, "done today"). P15–P17 implemented. Nothing in `web/` is built until Max says go. |
+| Status | Draft 8 (final review of 6 Dec: I12–I19 decided and implemented in the pipeline; all numbers re-verified). P15–P17 and P20 implemented. Nothing in `web/` is built until Max says go. |
 | Date | 6 December 2026 |
 | Repository | `econlabs/Kumulus` (private while we build, public when GitHub Pages goes live) |
 | Data basis | `data/Kumulus - Claims Export 14 July 2026.xlsx`, pipeline `kumulus_prep 0.1.0`, rules version `2026-12-04.1`, snapshot Tue 14 July 2026, 07:45 |
@@ -52,7 +52,7 @@ What the pipeline found, and what each finding means for the tool:
 | F4 | 28 storm cars have only Haftpflicht, so the hail damage is not covered. Every AI draft for them says it is. ✓ | A separate step. Telling a customer "not covered" always needs a human. |
 | F5 | 3 hard deadlines fall today: Reparaturfreigabe (repair approval) to Autohaus Brandl by 12:00, Personenschaden (injury) handover by 17:12, and the rental car reaches day 14 at 23:59. ✓ | These three are pinned to the top with a countdown, and their messages are prepared. |
 | F6 | 11 customers answered weeks ago (20 June – 10 July) by replying to the noreply address. Their claims still say "waiting on customer". ✓ | They have waited longest, so they get their own step: "Customers waiting too long". |
-| F7 | 41 storm cars must not be driven (broken glass or water inside, R5): 21 with nothing else open, 20 with other questions. ✓ | The do-not-drive message (with the Klarsicht offer) comes early in the morning, before people drive to work. |
+| F7 | 41 storm cars must not be driven (broken glass or water inside, R5): 21 with nothing else open, 20 with something else open as well (8 not covered, 4 call requests, 8 questions). ✓ | All 41 are in step 2, whatever else is open (I13): the do-not-drive message with the Klarsicht offer goes out early in the morning, before people drive to work; the 21 simple ones come first. |
 | F8 | 101 open questions fall into 13 types: 26 "please call me", 14 rental car, 13 "can I still drive it?", 10 "do you pay a flat amount?" and so on. ✓ | Lena answers each type once, and the answer fills every reply that needs it. |
 | F9 | All 189 storm customers need a first reply within one working day (R7). The first is due Tue 18:34, 129 are due by midnight, 60 overnight, and the last Wed 07:36. ✓ | The one number and the day timeline are built around these deadlines. |
 | F10 | Lena's own history serves as the test: of her 91 handled pre-storm drafts, the checks flag all 56 she edited or discarded. They leave 34 of the 35 she sent unchanged clean; the one exception names an amount. ✓ | Evidence that the checks match her judgement. It is also the basis of the autonomy policy: what she sent unchanged (document requests, status updates, acknowledgements, closures) is what the AI may send alone. |
@@ -92,7 +92,7 @@ What the pipeline found, and what each finding means for the tool:
 |---|---|
 | What does your tool do for Lena this morning, and what in the data made you choose that? | The work plan (section 3) with its reasons, backed by findings F1–F11. |
 | What did you leave out, and why? | Section 2.2, also on the How it works page. |
-| Which messages may the AI send without a human, and which never? | The autonomy policy from `rules.json`. **May send alone:** acknowledgements, document requests, status updates and closures that pass every check (today: the 65 batch replies, all with a policy link confirmed by at least two identifiers). **Never:** cover, amounts, deductibles or payouts (R1); repair approvals and rental extensions; anything involving a possibly injured person or fault (R2); messages to workshops, lawyers or other third parties; "not covered"; answers the handbook doesn't settle; customers who asked for a call or can't use the app; duplicates. It is shown on the batch view and the How it works page. |
+| Which messages may the AI send without a human, and which never? | The autonomy policy from `rules.json`. **May send alone:** acknowledgements, document requests, status updates and closures that pass every check (today: the 58 batch replies, all with a policy link confirmed by at least two identifiers, none with a broken mirror or light (I16)). **Never:** cover, amounts, deductibles or payouts (R1); repair approvals and rental extensions; anything involving a possibly injured person or fault (R2); messages to workshops, lawyers or other third parties; "not covered"; answers the handbook doesn't settle; customers who asked for a call or can't use the app; duplicates. It is shown on the batch view and the How it works page. |
 | Which one number would tell Kumulus that the tool works? | The share of storm customers with a rule-compliant first reply within one working day (section 13). |
 
 ---
@@ -106,18 +106,18 @@ The work plan is the order in which Lena works. The Overview pane shows it, the 
 | Step | Items ✓ | What it is | Why it comes here | How Lena clears it | Due |
 |---|---:|---|---|---|---|
 | 1 Due now | 3 at 07:45 | The hard deadlines of the day (Reparaturfreigabe, Personenschaden handover, rental day 14), plus every item whose deadline falls within the next 2 hours or has passed today (D-14). At 17:30 that is 29 items, at 18:40 it is 60 if nothing was done ✓ | Missing any of them has consequences: the workshop slot is lost, the 24-hour injury rule is broken, or the rental becomes unapproved cost. | Check and send the prepared messages, internal first, then the customer | 12:00, 17:12, 23:59 |
-| 2 Do-not-drive messages | 21 | Broken glass or water inside, with nothing else open | Physical risk now: customers may drive to work this morning (R5). | One glance per message, then send. Each one offers Klarsicht Autoglas | This morning (R7: from 18:34) |
+| 2 Do-not-drive messages | 41 | Broken glass or water inside, **whatever else is open** (I13). The 21 with nothing else open come first; the 20 others carry their other points in the same reply (8 not covered, 4 call requests, 8 questions) | Physical risk now: customers may drive to work this morning (R5). | One glance per simple message, then send; for the 20 others fill in the open point or call. Each message offers Klarsicht Autoglas | This morning (R7: from 18:34) |
 | 3 Customers waiting too long | 13 | Already past R7, 11 of them for weeks | They are already in breach, and every hour makes it worse. | Fill in the next step, then send | Overdue |
-| 4 Ready for batch approval | 65 | Standard hail claims: policy linked by at least two identifiers, no glass, no open question, every check passes | A few minutes of sampling secure 65 of 189 first replies (34.4 % of the one number ✓). | Read samples, approve all | First due 18:35 |
-| 5a Confirm the policy link | 4 | Standard replies, but the policy was found by the phone number only | Seconds of work: Lena checks the evidence and confirms. The reply names car and plate, so a wrong link would show a customer someone else's data (D-11). | Confirm the link, then send | R7 |
-| 5b Open questions | 49 | Questions the handbook doesn't answer | 13 question types repeat, so answering each type once is the fastest path. | Answer once, then check and send | R7 |
-| 5c Not covered | 28 | Haftpflicht only | "Not covered" is never sent automatically. The wording matters, but the text is similar each time. | Check each reply, then send | R7 |
-| 5d Calls | 22 | Asked for a call, or vulnerable | This is the slowest work: each call takes minutes, a checked reply seconds. | Call, log the call, send a short summary | R7 |
+| 4 Ready for batch approval | 58 | Standard hail claims: policy linked by at least two identifiers, no glass, no broken mirror or light (I16), no open question, every check passes | A few minutes of sampling secure 58 of 189 first replies (30.7 % of the one number ✓). | Read samples, approve all | First due 18:35 |
+| 5a Confirm the policy link | 3 | Standard replies, but the policy was found by the phone number only | Seconds of work: Lena checks the evidence and confirms. The reply names car and plate, so a wrong link would show a customer someone else's data (D-11). | Confirm the link, then send | R7 |
+| 5b Open questions and decisions | 49 | 41 with questions the handbook doesn't answer; 8 with a broken mirror or light, where Lena decides whether R5 applies (I16) | 13 question types repeat, so answering each type once is the fastest path; the mirror decision is one line. | Answer once, then check and send | R7 |
+| 5c Not covered | 20 | Haftpflicht only, car drivable (the other 8 are in step 2) | "Not covered" is never sent automatically. The wording matters, but the text is similar each time. | Check each reply, then send | R7 |
+| 5d Calls | 18 | Asked for a call, or vulnerable (4 more are in step 2) | This is the slowest work: each call takes minutes, a checked reply seconds. | Call, log the call, send a short summary | R7 |
 | 5e Lawyer letters | 4 | Anspruchsschreiben (lawyer's claim letter). The claimant is not the driver the customer named | The deadlines are later in the week. | Check the claimant, then answer | 17 – 24 July |
-| 6 Follow-up | 14 | Promised payouts, unread app messages, no news for 14 days | Not urgent today | Check and nudge | – |
-| 7 Nothing to do today | 26 | Waiting on third parties, or a thank-you only | – | Close where possible | – |
+| 6 Follow-up | 22 | Promised payouts, unread app messages, no news from Dekra or a workshop for 14 days, an invoice not paid for 7 days, a customer silent for 7 days after Lena's question (I17; days in `config.yaml`) | Not urgent today, but nothing may stall unseen | Check and nudge | – |
+| 7 Nothing to do today | 18 | Waiting on third parties within their time, or a thank-you only | – | Close where possible | – |
 
-The plan splits the 249 items three ways ✓: **144 need Lena** (steps 1, 2, 3 and 5), **65 can go out in one approval** (step 4), and **40 need nothing sent today** (steps 6 and 7).
+The plan splits the 249 items three ways ✓: **151 need Lena** (steps 1, 2, 3 and 5), **58 can go out in one approval** (step 4), and **40 need nothing sent today** (steps 6 and 7).
 
 > **Change to the pipeline (P2):** the pipeline currently orders the lanes today, overdue, review, safety, batch. The work plan moves safety and batch ahead of review, for the two reasons in the table: physical risk in the morning, and 69 first replies for a few minutes of work. This changes `rules.json` only (`lanes.order`). Max to confirm (section 21).
 
@@ -149,7 +149,7 @@ The plan splits the 249 items three ways ✓: **144 need Lena** (steps 1, 2, 3 a
 | D2 | Grouping | Tabs above the list: Work plan, Due, Question, Channel, Coverage, Location | Max: "very interactive, by groups" |
 | D3 | Sorting | Urgency by default. Switchable to due time, received or attention. Grouping and sorting are independent. | Section 10.3 |
 | D4 | Detail view | Timeline, the AI draft with its problems marked, the suggestion side by side, and the actions. **Revised by I8:** the case opens with "what to do"; the reply box holds the checked suggestion; the AI draft with its marked problems opens next to it on demand (section 11). | |
-| D5 | Review split | Questions 49, not covered 28, calls 22, lawyers 4 ✓, plus "confirm the policy link" 4 from D-11 | Different kinds of work |
+| D5 | Review split | Questions and decisions 49, not covered 20, calls 18, lawyers 4 ✓, plus "confirm the policy link" 3 from D-11 (after I13 and I16) | Different kinds of work |
 | D6 | Answer once | Yes | F8 |
 | D7 | Batch approval | Yes: samples, then select all. **Now a mode of the Claims pane (I9).** | |
 | E1 | Actions | Simulated. Nothing is sent. | |
@@ -185,11 +185,11 @@ The plan splits the 249 items three ways ✓: **144 need Lena** (steps 1, 2, 3 a
 | D-7 | The deploy job runs only when the repo is public | No failed runs while it is private. Pages switches on automatically after the switch. |
 | D-8 | Build order with priorities (section 19) | Three-day window: the link must work early and improve with each step. |
 | D-9 | Counting rules for the one number: a logged call counts as a first reply, while resends and internal messages don't | R7 says "reply". A call is a reply. Section 13. |
-| D-10 | Review sub-lanes use the precedence lawyer > not covered > call > questions > confirm link | An item goes into the step whose work dominates. Example: a not-covered customer who also asked a question still needs the "not covered" message first. |
-| D-11 | **Approved by Max (6 Dec).** Only items whose policy link rests on at least two identifiers can be batch-approved. The 11 links found by the phone number alone need Lena's confirmation before any reply goes out: 4 move from the batch to step 5a, and the other 7 keep their step but get the same gate. | We work with personal data. The standard reply names the car and the plate, so a wrong link would show a customer someone else's data. In doubt, a human checks. |
+| D-10 | Review sub-lanes use the precedence lawyer > not covered > call > questions > confirm link. A storm car that must not be driven goes to step 2 before this precedence applies (I13) | An item goes into the step whose work dominates. Example: a not-covered customer who also asked a question still needs the "not covered" message first. |
+| D-11 | **Approved by Max (6 Dec).** Only items whose policy link rests on at least two identifiers can be batch-approved. The 11 links found by the phone number alone need Lena's confirmation before any reply goes out: 3 move from the batch to step 5a, and the other 8 keep their step (questions 4, step 2 3, not covered 1 ✓) but get the same gate. | We work with personal data. The standard reply names the car and the plate, so a wrong link would show a customer someone else's data. In doubt, a human checks. |
 | D-12 | **Approved by Max (6 Dec).** A hard deadline that falls due on the (simulated) day pulls its item into step 1, whatever its lane. | No hard deadline may hide in a later step. Today this changes nothing, because the three hard deadlines are already in step 1 and the lawyer deadlines fall on 17–24 July. It matters for a later export or a new deadline onsite. ✓ (KS-26-107629 moves to step 1 on 17 July.) |
 | D-14 | **Follows Max's rule "no deadline may be missed" (6 Dec).** Any item whose deadline falls within the next 2 hours, or has passed earlier today, moves into step 1 ("Due now"), whatever its step, and is sorted there by due time. | The work plan orders the day by consequence and speed, but a deadline always wins: an item due at 18:47 in step 5d can't wait behind items due at 22:00 in step 5b. ✓ (step 1 holds 3 items at 07:45, 29 at 17:30, 60 at 18:40 if nothing was done) |
-| D-13 | **Approved by Max (6 Dec).** A deadline bar under the top bar on every screen: overdue count, the next hard deadline with its countdown, and anything due within 2 hours. It turns critical when a hard deadline is less than 2 hours away. Clicking it filters the worklist. | Deadlines stay in view even when Lena is deep in the batch or the answers view (section 10.5). |
+| D-13 | **Approved by Max (6 Dec).** A deadline bar under the top bar on every screen: overdue count (21 work items at 07:45 after I14), the next hard deadline with its countdown, and anything due within 2 hours. It turns critical when a hard deadline is less than 2 hours away. Clicking it filters the worklist. | Deadlines stay in view even when Lena is deep in the batch or the answers view (section 10.5). |
 
 ### 4.3 Decisions on the panes and Lena's database (with Max, 6 Dec, evening)
 
@@ -209,6 +209,21 @@ Max described the app; Claude proposed refinements with reasons; Max accepted al
 | I11 | New data onsite: the clock and where the update runs | **Decided 6 Dec.** The time of new data is part of its file name, e.g. `data/extra/2026-07-14 1100 new messages.xlsx`; the pipeline moves the snapshot to the latest such time, prints it, and `--snapshot` overrides it (P19). Rows later than the snapshot are still reported (P16). Live in the session the update runs on Max's laptop (pipeline and local app, seconds); afterwards a push updates the shared link through CI. The clock slider (D-3) then runs from the new snapshot to the later of Wed 08:00 and snapshot + 24 hours. | Explicit and the same locally and in CI. A typo can't move the clock silently, because the run prints the new snapshot. |
 | I10 | Lawyer letters | The handbook names no team for an Anspruchsschreiben, so the case offers "Answer the lawyer (Lena decides)" and no invented forwarding target. | Handbook gaps stay visible (B3). |
 
+### 4.4 Decisions from the final review (with Max, 6 Dec, night)
+
+Claude went through every column of the export and every work item against its status, lane, deadlines and messages, then through the spec against the data. Max approved every point. The pipeline changes are implemented (P20) and tested.
+
+| ID | Topic | Decision | Reason |
+|---|---|---|---|
+| I12 | Where numbers and switches live | **`prep/config.yaml`**: the case setting (snapshot, calendar), the handbook's numbers (R2 24 h, R3 10 %, R1/R6 €2,000, R7 one working day, rental 14 days) and every decision where the handbook is silent (follow-up after 7 days, unread after 5, stale after 14, unpaid invoice after 7, partial glass out of the batch, do-not-drive first, due-now window 120 min …), each commented with its source. `rules.json` keeps the rules: phrase lists, intents, checks, handbook texts, matching weights. The pipeline merges both on every run and passes the values to the app in the JSON. | Max: decisions such as "remind after 7 days" belong in a config file where they can be turned to 5 or 14 days without touching code. |
+| I13 | Do-not-drive first | **Every storm car that must not be driven (broken glass or water inside, R5) is in step 2, whatever else is open**: 41 instead of 21 ✓. The 21 with nothing else open come first; the other 20 keep their other points as "Also open: …" in the reasons and in the same reply (8 not covered, 4 call requests, 8 questions). Switch: `do_not_drive_first`. Tested: no storm car that must not be driven sits in a later step. | Physical risk first (D-2). Before, 20 of these customers would only have heard "please don't drive" after the 58 batch replies. |
+| I14 | Overdue is never hidden | `next_due` is the **earliest open deadline**; `next_hard_due` is the earliest hard deadline and orders step 1. Overdue at 07:45: **21 work items** (before: 16, because 4 lawyer cases and the rental case showed their later hard deadline). | No deadline may be missed, and an overdue reply is a missed deadline. One overdue number everywhere (Overview, deadline bar, Due tab). |
+| I15 | AI reading v2: deadlines and amounts | The reading also lists every **deadline** for the claims team (date and time, with quote) and every **amount in euros**. A deadline only the AI finds becomes a hard deadline "Deadline in the text, found by the AI reading: check it": due today it pulls the case into step 1, later it keeps the case out of the batch. Amounts the reading finds count as known amounts for R1/R6. An inbound text of *anyone* (workshop, lawyer, assessor) without a valid reading keeps the case out of the batch, not only a customer's. | Text deadlines were found only by phrase patterns; a workshop writing "before 3 pm today" in a new wording would have been missed. On the case data the reading and the rules agree on all 5 deadlines and all 5 amounts ✓. |
+| I16 | Broken mirror or light | **Out of the batch** until it is clear whether R5 ("broken glass: do not drive") applies; Lena decides per case (8 items move from the batch to step 5b). Switches: `partial_glass_out_of_batch: true`, `mirror_glass_counts_as_broken_glass: false`. Shown on How it works and in the autonomy policy. | The handbook doesn't say; the batch is what the AI may send alone. In doubt, a person checks. |
+| I17 | Older claims that stall | To follow-up: an **invoice received and not paid and closed after 7 days** (3 Klarsicht invoices); **`in_review` while Lena's last message says Dekra will get in touch**, treated like waiting on the assessor (14 days; 1 item now, a second one reaches 14 days on Tuesday at 15:11); a **customer silent for 7 days** after Lena's question, read or sent by e-mail (4). Days in `config.yaml`. Follow-up 14 → 22, nothing to do 26 → 18 ✓. | Before, these sat in "nothing to do": Lena had promised a payment or a Dekra visit, or was waiting for an answer that never came. |
+| I18 | Edge cases in the app | **On hold never hides a deadline:** a hard deadline today or any deadline within 2 hours pulls the item back (D-12, D-14), and the dialog warns. **A new inbound message after Lena's action reopens the case** ("New message after your reply"). **The clock can't move back behind Lena's last action;** to replay, "Start the morning again". The clock doesn't run by itself, so every action carries the simulated time Lena set (and the real time, shown in Activity). **A rejected policy link** sends the case to "Policy not found: ask the customer", with a reply that names neither car nor plate. **"Not the same damage"** on a merged case records Lena's decision; the merged claim then gets its own case on the next pipeline run (P18). **Lena's actions are attached to claim ids as well as the work item**, so they find their case when new data changes which claim is the older one. | Each of these could otherwise break a rule (a missed deadline, a reply to the wrong person) or lose Lena's work. |
+| I19 | Scope of R7 | The handbook says "reply to every **new claim** within one working day". The tool applies the same day to **every unanswered customer message** (18 older claims, most of them customers who answered Lena weeks ago). Listed as an assumption on How it works and in the memo. | Customers waiting for weeks are the clearest breach of service; but it is our reading, not the handbook's words. |
+
 ---
 
 ## 5. Architecture
@@ -221,8 +236,8 @@ Max described the app; Claude proposed refinements with reasons; Max accepted al
                                                   ▼                         │
                      ┌──────────────────────────────────────────┐           │
                      │ prep/  kumulus_prep (Python, deterministic)│◄──────────┘
-                     │ import → kumulus.db (raw_*, unchanged)     │◄── prep/rules.json
-                     │ link, merge, signals, deadlines, checks,   │
+                     │ import → kumulus.db (raw_*, unchanged)     │◄── prep/rules.json (rules, phrase lists)
+                     │ link, merge, signals, deadlines, checks,   │◄── prep/config.yaml (numbers, switches)
                      │ lanes, suggested replies → tool_* tables   │    .env (optional, never in git):
                      └──────────────┬───────────────────────────┘    only for the scripts that call a model
                                     │ kumulus_data.json  +  kumulus.db
@@ -267,7 +282,8 @@ Kumulus/
 ├── prep/
 │   ├── kumulus_prep/       loader, linking, signals, deadlines, checks, replies, triage, history, build
 │   ├── claude/             message_readings.json, reading_prompt.md (P17); (M2) claude_answers.json, prompts/, generate.py
-│   ├── rules.json          all business rules and phrase lists
+│   ├── rules.json          the rules: phrase lists, intents, checks, handbook texts, matching weights
+│   ├── config.yaml         numbers, switches and the case setting, commented with their source (I12)
 │   ├── tests/              pytest
 │   └── output/             generated, git-ignored
 ├── web/                    (M3) the app
@@ -368,14 +384,15 @@ A `Dockerfile` that serves `web/dist` with nginx is about ten lines. It is out o
 | `prep/output/kumulus_data.json` | pipeline | app | no (D-6) |
 | `prep/output/report.md` | pipeline | memo, humans | no |
 | `prep/claude/claude_answers.json` (P5) | Claude (in advance), or `generate.py` | pipeline | yes |
-| `.env` | Max | `generate.py` only | never |
+| `prep/config.yaml` (I12) | Max, by hand | pipeline (merged into the rules, passed to the app in the JSON) | yes |
+| `.env` | Max | `generate.py` and `kumulus_prep.read` only | never |
 
 ### 7.2 `kumulus_data.json` (schema version 1)
 
 | Key | Content | Used for |
 |---|---|---|
 | `meta` | snapshot 07:45, workday start, handler, storm, rules version, generator; P1 adds `schema_version`, `data_version` | clock, state key |
-| `rules` | handbook texts (R1–R7, MOB, covers), thresholds, autonomy policy, lanes, coverage logic; P6 adds `checks` and `intents`, P7 adds `glossary` | tooltips, live checks, How it works |
+| `rules` | handbook texts (R1–R7, MOB, covers), thresholds and switches (from `config.yaml`, I12; the raw file in `meta.config`), autonomy policy, lanes, coverage logic; P6 adds `checks` and `intents`, P7 adds `glossary` | tooltips, live checks, How it works |
 | `summary` | queue clean-up, lane counts, storm coverage, pending-draft flag counts, suggested-reply stats, question clusters, Lena baseline | tiles, charts |
 | `deadlines` | 28 deadlines with work item, lane and customer ✓ | timeline markers |
 | `work_items` | 249 items in pipeline order (`rank`) | worklist, detail |
@@ -394,24 +411,25 @@ All timestamps are Europe/Berlin wall-clock strings without an offset (`2026-07-
 
 | ID | Change | Why | Test |
 |---|---|---|---|
-| P1 | `meta.schema_version = 1`. `meta.data_version` = first 12 hex characters of SHA-256(export bytes + rules.json + claude_answers.json) | The app refuses unknown schemas. Saved state is keyed by data version, so a new export (onsite) starts fresh. | version changes when rules change |
-| P2 | `rules.json → lanes.order = [today, safety, overdue, batch, review, follow_up, no_action]` (D-2); `rank` follows | The work plan | first 3 ranks are today, ranks 4–24 safety |
-| P3 | `work_items[].sub_lane` for review items (precedence D-10), counts in `summary.lanes.review.sub_lanes`, labels in `rules.json → lanes.review_sub_lanes` | D5 | 49 / 28 / 22 / 4 ✓ |
+| P1 | `meta.schema_version = 1`. `meta.data_version` = first 12 hex characters of SHA-256(export bytes + rules.json + config.yaml + claude_answers.json + message_readings.json) | The app refuses unknown schemas. Saved state is keyed by data version, so a new export (onsite) starts fresh. | version changes when rules, config or readings change |
+| P2 | `rules.json → lanes.order = [today, safety, overdue, batch, review, follow_up, no_action]` (D-2); `rank` follows | The work plan | first 3 ranks are today, ranks 4–44 safety (I13: 21 simple ones first) |
+| P3 | `work_items[].sub_lane` for review items (precedence D-10), counts in `summary.lanes.review.sub_lanes`, labels in `rules.json → lanes.review_sub_lanes` | D5 | 49 / 20 / 18 / 4 ✓ (after I13, I16) |
 | P4 | Keyed slots: `[[LENA#<intent>: …]]` for question slots, plus `suggested_messages[].slots = [{key, prompt}]` (`placeholders` stays for compatibility) | Answer once can fill all slots of a type. | slot count by key matches question clusters |
 | P5 | Merge `prep/claude/claude_answers.json` (section 15.4): check each text, drop it if blocked or stale, set `origin: "claude"` and `handbook_gap`, add answers to `question_clusters[].answer` | B2–B4, B6 | stale hash dropped; block dropped; count report |
 | P6 | Export `rules.checks` and `rules.intents` into the JSON | Live checks use the same patterns (E3) | parity test in CI |
 | P7 | `rules.json → glossary` from the handbook ("German terms in the data" + covers + Selbstbeteiligung, Reparaturfreigabe, Dekra, Klarsicht Autoglas), exported | G2 tooltips | every German tag in the UI has a glossary entry |
 | P8 | ~~`output/raw_tabs.json`~~ **Dropped (I3):** the raw data view reads the `raw_*` tables of `kumulus.db`, which the app loads anyway. | G4 | row counts 270 / 249 / 583 / 741 / 304 / 40 / 868 from `kumulus.db` ✓ (P16 tests) |
-| P10 | Link confidence (D-11): `rules.json → autonomy.batch_min_link_confidence = "high"`. A batch candidate with a medium link goes to review with `sub_lane = "confirm_link"`. Every item with a medium link gets the action "Confirm policy link", and its replies carry the block flag `LINK_UNCONFIRMED` until the link is confirmed (the app lifts it when Lena confirms). | We work with personal data; a wrong link would show someone else's car and plate. | batch 65, confirm link 4, 11 items gated ✓ |
+| P10 | Link confidence (D-11): `rules.json → autonomy.batch_min_link_confidence = "high"`. A batch candidate with a medium link goes to review with `sub_lane = "confirm_link"`. Every item with a medium link gets the action "Confirm policy link", and its replies carry the block flag `LINK_UNCONFIRMED` until the link is confirmed (the app lifts it when Lena confirms). | We work with personal data; a wrong link would show someone else's car and plate. | batch 58, confirm link 3, 11 items gated ✓ (after I16) |
 | P11 | Deadline provenance, stored per deadline and per claim. Each deadline gets `source = {type: "computed" \| "text" \| "mixed", from: "claims.opened_at" \| "messages.MSG-…" \| "claims.notes", quote}` and a one-line `why` ("R7: claim opened 13.07. 18:37, no reply yet, + 1 working day"). Each claim gets `next_due` with the same fields. The pipeline also writes `output/deadlines.csv`, one row per deadline (work item, claim, kind, rule, due time, hard, source type, source, quote, why), and the raw data view shows it as an eighth tab, "Deadlines". | Max: every claim needs its due time and the reason, computed and stored where anyone can check it. Today the due time and rule are stored, but the source is only implicit for R7. | every deadline has a source; CSV rows = 218 |
 | P12 | Transparent joins, computed on every run. (1) Every policy link stores its points per identifier: `points = [{identifier: "plate", on_claim: "M-JG 8991", on_policy: "M-JK 8991", points: 2, note: "one character differs"}, …]`, the total, the confidence rule (high ≥ 6, medium ≥ 4, lead over the runner-up ≥ 1 point) and the runner-up with its score. The 201 links from the export get the same breakdown, as a cross-check. (2) Every orphan message stores *all* methods that were tried (claim number in the subject, sender address → policy → claim) and whether they agree. (3) Every duplicate merge stores both claims, channels and times, the shared policy and event date, and why the kept claim is kept (the older one, R4). (4) `output/joins.csv`: one row per join (kind, from, to, method, score, confidence, points, runner-up, status). (5) `summary.joins` with counts per status, including **open**: unresolved claims, unlinked messages and unconfirmed medium links. (6) Invariant tests: every claim, message and policy ends in exactly one state; nothing is silently open. | Max: how we join must be traceable, recomputed before every start, with confidence and score always visible. | 69 + 201 links with points; 11 messages, 8 with two agreeing methods and 3 by sender only ✓; 21 merges; open = 0 now |
 | P13 | Voice calls: (1) the join call → claim is direct via `claim_id` (40 of 40, no scoring); the pipeline cross-checks the call against the claim and stores the result in the joins (name, plate, phone 40 of 40 equal; captured policy number 9 of 9 equal to the claim's; location 37 of 40 equal, the 3 others differ only in the district name). (2) District aliases in `rules.json` ("Messestadt Riem" → "Riem"), so the Location tab doesn't split one place in two. | The claims tab already carries what the voice agent captured; the calls tab adds the transcript (via `call_id`), the caller's phone for SMS replies and the call time. The cross-check proves the copy is faithful. | 40 calls linked; Location tab shows Riem 41 |
 | P14 | Plausibility checks between sources, on every run (Max, 6 Dec: "always check whether the information contradicts itself"). Each check compares two sources for the same fact and stores `consistency = [{check, sources, a, b, result: ok \| conflict \| info, rule}]` per work item, plus counts in `summary.consistency`. A **conflict** adds the reason "Sources contradict: …", makes the item ineligible for the batch and shows both sides with their source; the customer's own latest words win over a form, and Lena decides. The list of checks and today's results is in section 16.3. | Data from a voice agent, forms, customers and the export can disagree. Nothing that contradicts itself may go out unchecked. | counts in 16.3 asserted by tests |
 | P15 | **Implemented 6 Dec** (`prep/kumulus_prep/handbook.py`, 3 tests). Handbook ledger per work item: after all tabs are joined and all facts are collected, every rule of the handbook is evaluated for every item and recorded as `rule_checks = [{rule, applies, status: ok \| action \| violation \| not_applicable, why, evidence, source}]`, 11 entries per item (covers, deductible, items inside the car, mobility, R1–R7). R6 becomes an explicit decision per item: a known amount (estimate, assessor, lawyer) over or under €2,000, or "amount unclear → Dekra". | Today every rule is applied, but spread over several modules; nothing shows in one place that every rule was checked for every claim. R6 is decided per event type, not per item. | 249 × 11 entries, none missing ✓; counts in 16.4 and in `report.md` |
 | P16 | **Implemented 6 Dec** (`prep/kumulus_prep/store.py`, 6 tests). SQLite store between the export and the pipeline. Every run imports the export **unchanged** into `raw_*` tables (one per tab, plus the README; each row keeps the import it came from in `_import` and its row in that file in `_row`; primary and foreign keys declared; dangling references and conflicts go to `import_issues`, nothing is repaired). The pipeline reads only from these tables and writes its results into `tool_*` tables: policy links with score and evidence, message links, work items and which claims they merge, deadlines, draft checks, the handbook ledger. Views: `v_claim_overview`, `v_open_links`, `v_unlinked_messages`, `v_policies_with_several_events`. New data onsite: a complete new export replaces the export file and builds a fresh database; extra rows go into `data/extra/*.xlsx` (CI appends them in name order) or locally `python -m kumulus_prep --input export.xlsx --append extra.xlsx`. Append adds new rows and never overwrites an existing one (a differing row is logged as a conflict). A message whose `claim_id` names no claim in the data goes to the orphan linking instead of being lost. A sheet the pipeline doesn't know is stored as `raw_<name>` and a new column is added; both are reported, nothing in the file is dropped. Rows later than the snapshot are not used by the pipeline (it works as of 07:45) and are reported as a warning; `--snapshot` moves the clock so the same rules use them. `report.md` and the CI run summary start with the import table and that warning. | Max (6 Dec): the Excel is the input, not the database; the data stays unchanged; joins and integrity become checkable with SQL, and the database file can be downloaded and opened by anyone. | every cell of the export equal in the database ✓; 0 import issues; 0 broken foreign keys; 11 open links (the medium ones); JSON from the database = JSON from the xlsx ✓; append: 2 new rows, 1 conflict kept out, 1 dangling reference logged and the message linked as an orphan ✓; a 10:15 message "windscreen has a crack" is reported at 07:45 and moves the claim to safety at 11:00 ✓ |
-| P17 | **Implemented 6 Dec** (`prep/kumulus_prep/read.py`, `prep/claude/reading_prompt.md`, `prep/claude/message_readings.json`, rules.json `reading`, 5 tests). **AI reading of every inbound text** (405 messages with text, 40 call transcripts). Per text one JSON entry: raw text, SHA-256, and the parameters the text states (glass, water inside, drivable, injury, police, frustration, reported before, needs the car, vulnerable, call wanted, full-cover belief, leased, company car, business use, belongings, reply needed, questions by type), each with a verbatim quote. Python checks every entry (allowed values, quote really in the text, text unchanged); an entry that fails is invalid. **Combination:** rules OR reading for everything that raises attention, rules AND reading for what lowers it (no reply needed). **Safety rule:** a customer text without a valid reading never stays in the batch, "no action" or follow-up; it goes to review, a more urgent lane stays. Three question types only the reading can set: `status`, `next_steps` (both answered by the standard reply) and `other` (Lena answers). **B2 now:** Claude read all 445 texts in the chat with the same prompt and parameters and the file was built with `--from-notes`; no API call. **B1 later, as a switch:** `python -m kumulus_prep.read --db output/kumulus.db --missing-only` calls Anthropic or an OpenAI-compatible endpoint (LiteLLM) with `.env` and writes the same file; never in CI or the app. Onsite: `--todo` lists the texts without a reading; their readings go next to the extra file as `<name>.readings.json`. Outputs: `reading` per timeline text, `signals.reading` per item (unread, found only by the AI, disagreements), `summary.reading`, tables `tool_text_units`, `tool_message_readings`, `tool_reading_comparison`, view `v_unread_texts`, report section. | Max (6 Dec): reading free text needs intelligence; rules only catch phrasings we know (the probe: 8 of 11 new sentences wrong). "im Zweifel lieber prüfen lassen": without a reading, a person reads. | 445 of 445 texts valid; findings both 422, rules only 28, reading only 22; 0 lane changes on the case data (the rules were written from these texts); a message "My windshield got cracked" stays in the batch with rules only, goes to safety with the reading and to review without one ✓; API path tested with a stub ✓ |
+| P17 | **Implemented 6 Dec** (`prep/kumulus_prep/read.py`, `prep/claude/reading_prompt.md`, `prep/claude/message_readings.json`, rules.json `reading`, 5 tests). **AI reading of every inbound text** (405 messages with text, 40 call transcripts). Per text one JSON entry: raw text, SHA-256, and the parameters the text states (glass, water inside, drivable, injury, police, frustration, reported before, needs the car, vulnerable, call wanted, full-cover belief, leased, company car, business use, belongings, reply needed, questions by type), each with a verbatim quote. Python checks every entry (allowed values, quote really in the text, text unchanged); an entry that fails is invalid. **Combination:** rules OR reading for everything that raises attention, rules AND reading for what lowers it (no reply needed). **Safety rule:** a inbound text without a valid reading (since I15 also a workshop's, lawyer's or assessor's) never stays in the batch, "no action" or follow-up; it goes to review, a more urgent lane stays. Three question types only the reading can set: `status`, `next_steps` (both answered by the standard reply) and `other` (Lena answers). **B2 now:** Claude read all 445 texts in the chat with the same prompt and parameters and the file was built with `--from-notes`; no API call. **B1 later, as a switch:** `python -m kumulus_prep.read --db output/kumulus.db --missing-only` calls Anthropic or an OpenAI-compatible endpoint (LiteLLM) with `.env` and writes the same file; never in CI or the app. Onsite: `--todo` lists the texts without a reading; their readings go next to the extra file as `<name>.readings.json`. Outputs: `reading` per timeline text, `signals.reading` per item (unread, found only by the AI, disagreements), `summary.reading`, tables `tool_text_units`, `tool_message_readings`, `tool_reading_comparison`, view `v_unread_texts`, report section. | Max (6 Dec): reading free text needs intelligence; rules only catch phrasings we know (the probe: 8 of 11 new sentences wrong). "im Zweifel lieber prüfen lassen": without a reading, a person reads. | 445 of 445 texts valid; findings both 422, rules only 28, reading only 22; 0 lane changes on the case data (the rules were written from these texts); a message "My windshield got cracked" stays in the batch with rules only, goes to safety with the reading and to review without one ✓; API path tested with a stub ✓ |
 | P18 | **Planned (I3).** `python -m kumulus_prep --workspace workspace.db`: the pipeline reads Lena's work back in. Her sent replies and logged calls count as outbound messages, her handovers meet the deadlines they answer, on-hold dates and closed items feed the lanes, and confirmed links lift the D-11 gate. The raw tables stay unchanged; her rows are read from `workspace.db`, never copied into `raw_*`. | Onsite, new data must not undo the morning's work: rebuild `kumulus.db` with the new rows, read the downloaded workspace, and every deadline she met stays met. | a workspace with one sent batch reply: R7 met for that item; an on-hold item stays out of the batch until its date |
 | P19 | **Planned (I11).** Snapshot from the file names in `data/extra/` (`YYYY-MM-DD HHMM …`): the latest time wins unless `--snapshot` is given; the run prints the snapshot it used; CI passes the same. | The clock must move with new data without a manual step in CI. | a file named `2026-07-14 1100 x.xlsx` sets the snapshot to 11:00; `--snapshot` wins; no time in the name changes nothing |
+| P20 | **Implemented 6 Dec** (final review, 7 tests). `prep/config.yaml` holds every number and switch (I12); rules.json keeps the rules and phrase lists. Do-not-drive first (I13); `next_due` is the earliest open deadline and `next_hard_due` the earliest hard one (I14); AI reading v2 with deadlines and amounts, a deadline only the AI finds becomes a hard "check it" deadline, and an unread text of anyone keeps the item out of the batch (I15); a broken mirror or light keeps the reply out of the batch (I16); unpaid invoices, Dekra pending under `in_review` and silent customers go to follow-up (I17); the deductible wording for €0 policies. | Final review of 6 Dec, all points approved by Max | safety 41 (20 with more open, after the simple ones); overdue 21; batch 58; follow-up 22, no action 18; AI deadlines and amounts agree with the rules on all 5 texts; a workshop's "before 3 pm today" in a new wording moves its case to step 1 ✓ |
 | P9 | Net amounts confirmed: the repair-approval deadline says "Both amounts are net (confirmed)" instead of the assumption, and the README assumption 1 is updated | Max confirmed the numbers are net. €3,860 estimate against €3,910 assessor: within 10 %, so Lena may approve (R3). | text check |
 
 ---
@@ -429,9 +447,9 @@ Four panes, switched with tabs at the top (I1). Lena lives in the first two.
 | **Activity** | `#/activity` | "What has been done, by whom, when?" The log from `workspace.db`, with undo, export and the handover (section 14.6). | Lena, a colleague taking over, an auditor |
 | **How it works** | `#/how` and its sub-pages: `#/how/units`, `#/how/joins`, `#/how/checks`, `#/how/handbook`, `#/how/reading`, `#/how/evidence`, `#/how/data/:tab` | "Why does the tool say this, and can I trust it?" (section 16) | The assessors |
 
-**Top bar (56 px, on every pane):** the wordmark (cloud glyph, "Kumulus" and "Claims Cockpit") on the left, then the four tabs; the Claims tab carries a count ("144 need you"). On the right: the clock ("Tue 14 Jul, 07:45" with a "Simulate the day" popover containing the slider and quick jumps) and a menu "My work" with "Download my work (workspace.db)", "Load my work…" and "Start the morning again" (reset, with a confirmation that offers the download first).
+**Top bar (56 px, on every pane):** the wordmark (cloud glyph, "Kumulus" and "Claims Cockpit") on the left, then the four tabs; the Claims tab carries a count ("151 need you"). On the right: the clock ("Tue 14 Jul, 07:45" with a "Simulate the day" popover containing the slider and quick jumps) and a menu "My work" with "Download my work (workspace.db)", "Load my work…" and "Start the morning again" (reset, with a confirmation that offers the download first).
 
-**Deadline bar (D-13):** directly under the top bar on every pane, for example "16 work items overdue. Next hard deadline: Reparaturfreigabe 12:00, in 4 h 15 min." Details in section 10.5.
+**Deadline bar (D-13):** directly under the top bar on every pane, for example "21 work items overdue. Next hard deadline: Reparaturfreigabe 12:00, in 4 h 15 min." Details in section 10.5.
 
 **Footer:** "Prototype with synthetic data from the case. Nothing is sent." Links to the repo and the work log appear once the repo is public (H4).
 
@@ -449,20 +467,20 @@ The Overview is what Lena sees when she logs in. It shows no single claims, only
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ ☁ Kumulus Claims Cockpit   Overview  Claims (144)  Activity  How it works   Tue 14 Jul, 07:45 ▾ ≡│
-│ ⚠ 16 work items overdue   Next hard deadline: Reparaturfreigabe 12:00, in 4 h 15 min      [Show] │
+│ ☁ Kumulus Claims Cockpit   Overview  Claims (151)  Activity  How it works   Tue 14 Jul, 07:45 ▾ ≡│
+│ ⚠ 21 work items overdue   Next hard deadline: Reparaturfreigabe 12:00, in 4 h 15 min      [Show] │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ Storm customers with a rule-compliant first reply in time   0 of 189   ▕░░░░░░░░░░▏  next 18:34 │
 ├────────────┬──────────────┬─────────────┬──────────────────┬──────────────────────────────────────┤
-│ 249        │ 0 of 249     │ 16          │ 192              │ 3 hard deadlines today               │
+│ 249        │ 0 of 249     │ 21          │ 191              │ 3 hard deadlines today               │
 │ work items │ done today 0%│ overdue     │ due within 24 h  │ 12:00 · 17:12 · 23:59                │
 ├────────────┴──────────────┴─────────────┴──────────────────┴──────────────────────────────────────┤
 │ Deadlines per hour, Tue 08:00 → Wed 08:00                       ◆12:00     ◆17:12          ◆23:59 │
 │ ▁                                                                    ▃▆█▇█▁ ▁▁▁▁▁ ▃▆▂            │
 ├─────────────────────────────────────────────────┬────────────────────────────────────────────────┤
 │ Work plan by step                               │ Don't miss                                     │
-│ 1 Due now 3 · 2 Do-not-drive 21 · 3 Waiting 13  │ 46 must not drive · 1 possible injury          │
-│ 4 Batch 65 · 5 Judgement 107 · 6 14 · 7 26      │ 1 vulnerable · 38 need the car · 26 want a call│
+│ 1 Due now 3 · 2 Do-not-drive 41 · 3 Waiting 13  │ 46 must not drive · 1 possible injury          │
+│ 4 Batch 58 · 5 Judgement 94 · 6 22 · 7 18       │ 1 vulnerable · 38 need the car · 26 want a call│
 │ Work status today  ▕████████████████████▏ open  │ 45 frustrated · 11 links to confirm · 4 lawyers│
 ├─────────────────────────────────────────────────┼────────────────────────────────────────────────┤
 │ Storm coverage ▕Teilkasko 84│Vollkasko 77│HP 28▏│ Frequent questions (ranked bars)               │
@@ -478,8 +496,8 @@ Everything fits at 1440 × 900 without scrolling (G1). The clock moves every num
 |---|---|---|---|
 | Work items | 249 (189 storm, 60 older) ✓ | `work_items.length` | How it works, "Claims and work items" |
 | Done today | 0 of 249 (0 %) | Work items whose step for today is recorded in `workspace.db` (I6, section 14.5); "closed" is shown as a sub-line | Activity |
-| Overdue | 16 ✓ | Work items whose earliest open deadline lies before the simulated now | Claims, "Due" tab, overdue group |
-| Due within 24 h | 192 ✓ (132 on Tuesday, 60 on Wednesday before 07:36) | Earliest open deadline within 24 hours of the simulated now | Claims, "Due" tab |
+| Overdue | 21 ✓ | Work items whose earliest open deadline lies before the simulated now (I14) | Claims, "Due" tab, overdue group |
+| Due within 24 h | 191 ✓ (131 on Tuesday, 60 on Wednesday before 07:36) | Earliest open deadline within 24 hours of the simulated now | Claims, "Due" tab |
 | Hard deadlines today | 3: 12:00 Reparaturfreigabe, 17:12 Personenschaden, 23:59 rental extension ✓ | `hard` deadlines due today, each with a countdown | Opens the case |
 | The one number | 0 of 189; first due 18:34 ✓ | Section 13; shown as the hero line above the strip | Section 13 explanation on How it works |
 
@@ -491,13 +509,13 @@ Each element has a title that states the finding, a tooltip on each mark, a "Sho
 
 | Element | Question it answers | Data at 07:45 | Form | Click |
 |---|---|---|---|---|
-| **Deadlines per hour** (chart a) | "When does the work fall due?" The most important chart: the morning looks calm, the evening isn't. | Before 18:00 only 2 deadlines (12:00, 17:12); 18:00–23:59 130 (129 first replies, plus the rental day 14 at 23:59); Wed 00:00–04:59 16; Wed 05:00–07:36 44 ✓ | Columns per hour from the simulated now to Wed 08:00, stacked into answered in time (good), open (neutral) and missed (critical); diamonds with labels for the hard deadlines; a 2 px accent line for "now" | A column filters Claims to the work items due in that hour; a diamond opens the case |
-| **Work plan by step** | "What needs which kind of work?" | Steps 1–7 (section 3): 3, 21, 13, 65, then 5a–5e 4 / 49 / 28 / 22 / 4, then 14 and 26 ✓; the header line "144 need you · 65 in one approval · 40 nothing to send today" ✓ | Horizontal bars in step order (the order carries meaning), each with "x of n done" | A bar opens Claims grouped by that step |
+| **Deadlines per hour** (chart a) | "When does the work fall due?" The most important chart: the morning looks calm, the evening isn't. | Before 18:00 only 2 deadlines (12:00, 17:12); 18:00–23:59 129 first replies; Wed 00:00–04:59 16; Wed 05:00–07:36 44 ✓. The rental's day 14 at 23:59 is a diamond (its item is already overdue, I14) | Columns per hour from the simulated now to Wed 08:00, stacked into answered in time (good), open (neutral) and missed (critical); diamonds with labels for the hard deadlines; a 2 px accent line for "now" | A column filters Claims to the work items due in that hour; a diamond opens the case |
+| **Work plan by step** | "What needs which kind of work?" | Steps 1–7 (section 3): 3, 41, 13, 58, then 5a–5e 3 / 49 / 20 / 18 / 4, then 22 and 18 ✓; the header line "151 need you · 58 in one approval · 40 nothing to send today" ✓ | Horizontal bars in step order (the order carries meaning), each with "x of n done" | A bar opens Claims grouped by that step |
 | **Work status today** | "How far am I?" | open 249 at 07:45; then open, handled, handed over, on hold, closed from `workspace.db` | Tall segmented bar, 5 parts at most (I4), with a legend | A segment filters Claims (or Activity for the done parts) |
 | **Storm coverage** | "How many get a 'not covered'?" | Teilkasko 84, Vollkasko 77, Haftpflicht 28 ✓ (hail on Haftpflicht is not covered) | Tall segmented bar, 3 parts (I4) | Haftpflicht opens step 5c |
 | **Don't miss** | "Where can a mistake hurt someone or escalate?" | must not drive 46 (41 from the storm), possible injury 1, vulnerable 1, needs the car 38, wants a call 26, frustrated 45, lawyer letters 4 (deadlines 17–24 July) ✓; policy link to confirm 11 (D-11) | Count tiles; a number is the chart here | Each opens Claims filtered to that tag |
 | **Frequent questions** (chart e) | "Which answer saves the most time?" | Call 26, rental car 14, can I drive 13, flat amount 10, PDR 9, leasing 8, registration document 5, workshop booked out 4, premium 4, holiday 3, drive-in 2, tree 2, cost estimate 1 ✓ | Ranked horizontal bars, one hue; answered types get a check mark | A bar opens answer-once mode for that type |
-| **AI drafts** | "Can Lena just send what the AI wrote?" | 213 waiting, 0 sendable as written; 208 checked replies prepared, 65 ready for the batch ✓ | One tile with the top three reasons | How it works, "Why the AI drafts are blocked" |
+| **AI drafts** | "Can Lena just send what the AI wrote?" | 213 waiting, 0 sendable as written; 208 checked replies prepared, 58 ready for the batch ✓ | One tile with the top three reasons | How it works, "Why the AI drafts are blocked" |
 
 Every count on this pane comes from `kumulus_data.json` or `workspace.db`; the values at 07:45 marked ✓ are asserted by `verify.ts`.
 
@@ -524,8 +542,8 @@ The tabs sit above the table. Switching a tab keeps the selection, the filters a
 
 | Tab | Groups |
 |---|---|
-| **Work plan** (default) | 1 Due now 3, 2 Do-not-drive messages 21, 3 Customers waiting too long 13, 4 Ready for batch approval 65, 5a Confirm the policy link 4, 5b Open questions 49, 5c Not covered 28, 5d Calls 22, 5e Lawyer letters 4, 6 Follow-up 14, 7 Nothing to do today 26 |
-| **Due** | Overdue 16, Due later today 132, Due tomorrow 60, Due later 4, No deadline 37. The groups are recomputed as the clock moves: "Due in the next 2 hours" appears once a deadline comes close. Empty groups are hidden. |
+| **Work plan** (default) | 1 Due now 3, 2 Do-not-drive messages 41, 3 Customers waiting too long 13, 4 Ready for batch approval 58, 5a Confirm the policy link 3, 5b Open questions and decisions 49, 5c Not covered 20, 5d Calls 18, 5e Lawyer letters 4, 6 Follow-up 22, 7 Nothing to do today 18 |
+| **Due** | Overdue 21, Due later today 131, Due tomorrow 60, No deadline 37 (I14). The groups are recomputed as the clock moves: "Due in the next 2 hours" appears once a deadline comes close. Empty groups are hidden. |
 | **Question** | Please call me 26, Rental car 14, Can I still drive it? 13, Flat amount 10, PDR 9, Leasing 8, Registration document 5, Workshop booked out 4, Premium 4, Holiday 3, Drive-in assessment 2, Parked under a tree 2, Cost estimate 1, No open question 163. Items with two questions appear in both groups. |
 | **Channel** | Kumulus app 157, Email 53, WhatsApp 26, SMS (voice claims) 13 |
 | **Coverage** | Teilkasko 108, Vollkasko 112, Haftpflicht (own car not covered) 29 |
@@ -549,11 +567,13 @@ Each group header shows the title, `x of n done`, and the group's action where o
 
 Done rows fade and sink to the end of their group. "Show done" toggles them. Keyboard: `j`/`k` next/previous, `Enter` open, `x` select, `a` approve (only when ready), `e` edit, `/` search, `Esc` close.
 
-**Multi-select and group actions (I8).** The checkbox column and the group header make the 65 batch replies one approval instead of 65 openings: "Select all ready" in the group header, then "Send n (simulated)" (section 12.1). The same works for "Checked, nothing to do" in step 7.
+**Multi-select and group actions (I8).** The checkbox column and the group header make the 58 batch replies one approval instead of 58 openings: "Select all ready" in the group header, then "Send n (simulated)" (section 12.1). The same works for "Checked, nothing to do" in step 7.
 
 **After an action, the next case opens (I8).** Sending, handing over, putting on hold or closing moves the row to the end of its group and opens the next row of the same group. An "Undo" link stays in the confirmation for 10 seconds and in Activity for the rest of the day.
 
-**On hold (I8).** An item put on hold leaves its group for a collapsed group "On hold" at the end of the list, showing the date it comes back and the reason. When the simulated clock reaches that date, it returns to its step by itself. An item can't be put on hold without a reason and a date, so nothing disappears silently.
+**On hold (I8, I18).** An item put on hold leaves its group for a collapsed group "On hold" at the end of the list, showing the date it comes back and the reason. When the simulated clock reaches that date, it returns to its step by itself. An item can't be put on hold without a reason and a date, so nothing disappears silently. **On hold never hides a deadline:** a hard deadline today, or any deadline within the next 2 hours, pulls the item back into step 1 (D-12, D-14), and the hold dialog says so before Lena confirms.
+
+**A new message reopens the case (I18).** If new data brings an inbound message on a case after Lena's last action on it, the case counts as open again and shows "New message after your reply" at the top.
 
 ### 10.3 Sorting, in one paragraph (D3)
 
@@ -572,16 +592,16 @@ The filter row sits above the table and applies to the whole worklist: status (n
 
 ### 10.5 Deadlines: where they come from and how none is missed
 
-Every deadline is computed by the pipeline per work item, from all claims, messages and calls of the merged group. Each one carries its rule, its due time, whether it is *hard*, and the message it comes from. The earliest open one becomes `next_due`, and all of them form the top-level list of 28 ✓.
+Every deadline is computed by the pipeline per work item, from all claims, messages and calls of the merged group. Each one carries its rule, its due time, whether it is *hard*, and the message it comes from. The earliest open one becomes `next_due` (I14: also when a later deadline is hard, so an overdue reply is never hidden), the earliest hard one `next_hard_due`, and all of them form the top-level list of 28 ✓. A deadline that only the AI reading finds in a text joins them as a hard deadline "check it" (I15).
 
 | Deadline | Rule | Source in the data | Due time | Date comes from | Items | When |
 |---|---|---|---|---|---:|---|
 | Reparaturfreigabe | R3 | The workshop's message (approve by 12:00; slot 14 Jul 13:00; next free slot 4 Aug) and the assessor's figure | as stated by the workshop | **text**: the workshop names the time | 1 | Tue 12:00 |
 | Personenschaden handover | R2 | The customer's message of 13 Jul 17:12 (cyclist, ambulance) | report + 24 hours | **mixed**: text detects the injury, the rule sets 24 h from the message time | 1 | Tue 17:12 |
 | Rental day 14 | MOB | Claim note "Rental: Isar Mobil since 01.07."; the workshop: ready around 22 Jul | end of day 14 | **mixed**: start date from the note, 14 days from the handbook | 1 | Tue 23:59 |
-| Lawyer letter | R1 | Anspruchsschreiben "within 14 days" | letter date + 14 days | **text**: the lawyer sets the period; 14 days is the default in `rules.json` | 4 | 17, 23, 23, 24 Jul ✓ |
+| Lawyer letter | R1 | Anspruchsschreiben "within 14 days" | letter date + 14 days | **text**: the lawyer sets the period; 14 days is the default in `config.yaml` | 4 | 17, 23, 23, 24 Jul ✓ |
 | Promised payout | Lena's own promise | Her message "transfer within five working days", status still `payout_pending` | promise + 5 working days | **text**: Lena's own words | 3 | overdue since 24 Jun – 8 Jul |
-| First reply | R7 | Claim opened, or the first unanswered customer message | + 1 working day (weekends and holidays from `rules.json`) | **computed** from timestamps and the handbook rule, no text needed | 208 | storm: Tue 18:34 – Wed 07:36 ✓; 18 already overdue |
+| First reply | R7 | Claim opened, or the first unanswered customer message | + 1 working day (weekends and holidays from `config.yaml`) | **computed** from timestamps and the handbook rule, no text needed | 208 | storm: Tue 18:34 – Wed 07:36 ✓; 18 already overdue |
 | Customer dates (soft) | – | "I need the car on Wednesday", "leaving on holiday on Saturday" | not a deadline; +2 attention | **text**: the customer's words | 10 | Wed 15 / Sat 18 Jul |
 
 **How much falls due when ✓** (each work item counted once, by its earliest deadline):
@@ -589,7 +609,7 @@ Every deadline is computed by the pipeline per work item, from all claims, messa
 | Earliest deadline | Items | What it means for Lena |
 |---|---:|---|
 | Already before today | 20 | 17 first replies overdue (13 customers waiting too long, 4 lawyer cases) and 3 promised payouts |
-| Tuesday | 132 | The 3 hard deadlines (12:00, 17:12, 23:59) and 129 first replies, almost all due from 18:34 on, after a normal working day |
+| Tuesday | 132 | The rental case's first reply (due 00:00, so already overdue at 07:45: with I14 the overdue count is 20 + 1 = 21 ✓), the 2 hard deadlines 12:00 and 17:12, and 129 first replies, almost all due from 18:34 on, after a normal working day. The rental's day 14 at 23:59 is that case's second deadline |
 | Wednesday, 00:00–07:36 | 60 | First replies for claims that came in overnight. They fall due *before* Lena starts on Wednesday at 08:00, so in practice they are Tuesday work too |
 | No deadline | 37 | Follow-up and nothing-to-do items |
 
@@ -616,7 +636,7 @@ The only deadline before noon is the Reparaturfreigabe. If it is missed, the wor
 | Gaps between Lena's sends on one day | median 61 min, at most 11 sends a day | Normal days with 60 claims; she did other work in between. It says nothing about her maximum pace. |
 | Voice-agent calls (`voice_calls.duration_s`, 40 calls) | 170 to 240 s | Intake by a bot, not a human callback with explanations. |
 
-So the tool estimates urgency (computed from the data) but not effort, and shows no invented minutes per item. Whether one handler can finish 144 decisions before 18:34 is a staffing question; the work plan front-loads the fast work, and the timeline shows early if the evening wave will be missed. Because every action is logged with its time (section 14.1), real handling times per step would be measured after the first day in production. That is a point for the memo.
+So the tool estimates urgency (computed from the data) but not effort, and shows no invented minutes per item. Whether one handler can finish 151 decisions before 18:34 is a staffing question; the work plan front-loads the fast work, and the timeline shows early if the evening wave will be missed. Because every action is logged with its time (section 14.1), real handling times per step would be measured after the first day in production. That is a point for the memo.
 
 ---
 
@@ -656,7 +676,8 @@ Every button writes one action into `workspace.db` (section 14.1) and, where it 
 | Send to Dekra | R6 | the handbook check says "may exceed €2,000 or cost unclear" and no Dekra report or appointment exists | `app_internal` to Dekra | no, the customer reply stays the step |
 | Offer Klarsicht | R5 | broken glass or water inside | makes sure the Klarsicht paragraph is in the reply (adds it if missing) | with the reply |
 | Answer the lawyer (Lena decides) | I10 | an Anspruchsschreiben | `app_messages` to the lawyer; never batch | yes, when it is due |
-| Confirm or reject the policy link | D-11 | the link is medium confidence | `app_link_decisions`; lifts `LINK_UNCONFIRMED` | no, it unlocks the reply |
+| Confirm or reject the policy link | D-11 | the link is medium confidence | `app_link_decisions`; confirming lifts `LINK_UNCONFIRMED`; **rejecting** moves the case to "Policy not found: ask the customer", with a reply that asks for the policy number and names neither car nor plate (I18) | no, it unlocks the reply |
+| Not the same damage | R4, I18 | the case merges two claims | `app_actions` (`split`, with Lena's reason); the case shows both claims separately as "split by Lena"; the next pipeline run (P18) makes the second claim its own case | no |
 | Put on hold | – | always | `app_item_state` = on hold, **with a reason and a date (both required)** | yes |
 | Close | – | nothing is open on the case | `app_item_state` = closed | yes, and counts as closed |
 | Checked, nothing to do | – | step 7, for one item or the whole group | `checked` | yes |
@@ -670,20 +691,21 @@ Both are modes of the Claims pane (I9): the list stays on the left, grouped for 
 
 ```
 ┌ Ready for batch approval ──────────────────────────────────────────────────────────────────────────────────────┐
-│ 65 standard hail replies. Every check passes, and none needs a decision.                                       │
+│ 58 standard hail replies. Every check passes, and none needs a decision.                                       │
 │ What every one of them has: a policy linked by at least two identifiers, no cover or amount statement, no      │
-│ broken glass or water, no open question, duplicates merged into one reply, and no request for photos the       │
-│ customer already sent. Under the autonomy policy the AI may send these alone; today Lena approves the batch.   │
+│ broken glass or water, no broken mirror or light, no open question, duplicates merged into one reply, no       │
+│ request for photos the customer already sent, and every text read by the AI. Under the autonomy policy the AI  │
+│ may send these alone; today Lena approves the batch.                                                           │
 ├────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ Samples  [Show 5 others]                                                                                       │
 │ ▸ Mr Huber, KS-26-110372 (app). Reported twice, merged. "Thank you for reporting the hail damage to your…"     │
 │ ▸ …                                                                                                            │
 ├────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ☑ All 65 (by channel: app 34, email 18, WhatsApp 5, SMS 8)          [Send 65 replies (simulated)]              │
+│ ☑ All 58 (by channel: app 31, email 16, WhatsApp 4, SMS 7)          [Send 58 replies (simulated)]              │
 └────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Samples are random, and "Show 5 others" draws new ones. Each sample expands to the full text with its checks. Lena can untick single items in the list on the left; these fall back to their step as "Needs you". The confirmation is "Sent 65 replies (simulated)", with "Undo" for 10 seconds and in Activity afterwards. All 65 are written to `workspace.db` in one transaction with a shared `batch_id`. The mode opens from the batch group header in the list, from the Overview's work-plan bar, or from `#/claims/batch`.
+Samples are random, and "Show 5 others" draws new ones. Each sample expands to the full text with its checks. Lena can untick single items in the list on the left; these fall back to their step as "Needs you". The confirmation is "Sent 58 replies (simulated)", with "Undo" for 10 seconds and in Activity afterwards. All 58 are written to `workspace.db` in one transaction with a shared `batch_id`. The mode opens from the batch group header in the list, from the Overview's work-plan bar, or from `#/claims/batch`.
 
 ### 12.2 Answer once (D6), `#/claims/answers`
 
@@ -706,7 +728,7 @@ The list on the left is grouped by question type, ordered by count; the right si
 
 **Display.** "0 of 189" (≥ 48 px, the only hero number on the screen), a meter in three parts (in time, open, missed), and the sub-line "Next due 18:34. 129 due by midnight." ✓
 
-**Behaviour** ✓ (verify run): 0 of 189 at 07:45. After the batch approval at 09:30 it is 65 of 189 (34.4 %). If nothing else happened until Wed 08:00, the result would be 65 in time and 124 missed.
+**Behaviour** ✓ (verify run): 0 of 189 at 07:45. After the batch approval at 09:30 it is 58 of 189 (30.7 %). If nothing else happened until Wed 08:00, the result would be 58 in time and 131 missed.
 
 **Why this number.** It joins speed (R7) and correctness (R1–R7) in one figure, and it measures what the customer experiences. It can't be gamed: a fast but wrong reply doesn't count (blocked texts can't be sent), and a correct but late one doesn't count either.
 
@@ -758,7 +780,8 @@ The worker attaches `kumulus.db` to `workspace.db`, so views can join both. Exam
 **New data (onsite):**
 - `app_session` stores the `data_version` the work was done on.
 - When a new `kumulus.db` arrives, the workspace stays.
-- Actions whose work item or claim no longer exists are listed in Activity as "not found in the new data"; nothing is dropped silently.
+- Every action also stores all claim ids of its case (I18). After new data it is attached to the case that now holds any of these claims, even if the case got a new id (for example because an older report of the same damage arrived). Actions whose claims no longer exist are listed in Activity as "not found in the new data"; nothing is dropped silently.
+- A new inbound message after Lena's last action reopens the case (I18, section 10).
 - With P18 the pipeline reads the downloaded workspace back in, so deadlines Lena met stay met after a rebuild.
 
 **What stays in localStorage:** only UI preferences (tab, grouping, sort, filters, open sections). They aren't case data, and losing them costs nothing.
@@ -767,7 +790,7 @@ The worker attaches `kumulus.db` to `workspace.db`, so views can join both. Exam
 
 ### 14.3 The simulated clock (C4, D-3)
 
-"Now" is the snapshot (07:45) plus an offset. The slider runs from Tue 07:45 to Wed 08:00 in 5-minute steps, with ticks for the working day and quick jumps to 08:00, 12:00, 17:12, 18:34 (first R7), 23:59 and Wed 08:00. Moving the clock recomputes due states, countdowns, sort order and the one number immediately, and never changes the action log. The clock doesn't tick by itself, so the walkthrough stays reproducible.
+"Now" is the snapshot (07:45) plus an offset. The slider runs from Tue 07:45 to Wed 08:00 in 5-minute steps, with ticks for the working day and quick jumps to 08:00, 12:00, 17:12, 18:34 (first R7), 23:59 and Wed 08:00. Moving the clock recomputes due states, countdowns, sort order and the one number immediately, and never changes the action log. The clock doesn't tick by itself, so the walkthrough stays reproducible; every action carries the simulated time Lena set, and Activity also shows the real time. **The clock can't move back behind Lena's last action (I18)**, because the record would otherwise contain replies "from the future"; to replay the morning, "Start the morning again". With new data the range starts at the new snapshot and ends at the later of Wed 08:00 and the snapshot plus 24 hours (I11). The due-now window and every other number come from `config.yaml` (I12).
 
 ### 14.4 Live checks (E3)
 
@@ -899,10 +922,10 @@ This page is written for the assessors and reads top to bottom. Each numbered pa
 4. What the tool does: the pipeline steps, with a diagram
 5. The rules: R1–R7, MOB and the covers, with the check that enforces each one
 6. **The AI reading of the inbound texts** (`#/how/reading`, P17): what the reading is, how Python checks it, how it is combined with the rules, the comparison table (both, rules only, reading only), and why an unread text never goes out in the batch
-7. The autonomy policy: what the AI may send alone and what never (memo question 3)
+7. The autonomy policy: what the AI may send alone and what never (memo question 3). Below it, **the rules we added where the handbook is silent**, each with its switch in `config.yaml` (I12): do-not-drive first (I13), the earliest deadline counts (I14), a deadline only the AI finds is checked by a person (I15), a broken mirror or light stays out of the batch until Lena decides whether R5 applies (I16), follow-up after 7 days for unpaid invoices and silent customers and after 14 days for Dekra (I17)
 8. **Evidence** (`#/how/evidence`): the queue clean-up (270 claims → 249 work items: 21 duplicates merged, 69 policies linked, 6 plates corrected, 11 messages linked); the checks against Lena's 91 decisions as a 2 × 2 table, plus which flags her edits removed; and the three charts that moved here from the Overview (I7, table below)
 9. The one number and how to measure it in production
-10. Assumptions (net amounts confirmed; rental day 1 is the pick-up day; a working day is 24 hours skipping weekends; hail goes to Dekra; a repair invoice ends "do not drive"; texts are English translations; `payout_pending` means not paid yet; **4 photos count as a complete set**: the handbook has no photo rule and Lena never asked for photos herself, the number comes from the AI drafts' "all four sides of the car"; it only changes the wording of the reply — none, "please send photos"; 1–3, a polite "if you can, please also…"; 4 or more, "that is all we need" — never a step, a deadline or a block, because Dekra assesses hail damage anyway, R6; documents are recognised by file name only)
+10. Assumptions (**R7 also covers every unanswered customer message, not only new claims (I19)**; **a broken mirror or light keeps a reply out of the batch until it is clear whether R5 applies (I16)**; every number and switch with its source is in `config.yaml` (I12), shown here as a table; net amounts confirmed; rental day 1 is the pick-up day; a working day is 24 hours skipping weekends; hail goes to Dekra; a repair invoice ends "do not drive"; texts are English translations; `payout_pending` means not paid yet; **4 photos count as a complete set**: the handbook has no photo rule and Lena never asked for photos herself, the number comes from the AI drafts' "all four sides of the car"; it only changes the wording of the reply — none, "please send photos"; 1–3, a polite "if you can, please also…"; 4 or more, "that is all we need" — never a step, a deadline or a block, because Dekra assesses hail damage anyway, R6; documents are recognised by file name only)
 11. What we left out, and why
 12. Glossary of German terms
 13. The joins, the plausibility checks, the handbook check per claim and the raw data (sections 16.2–16.5)
@@ -1082,7 +1105,7 @@ Buttons say what happens, and the toast repeats the verb:
 | Button | Toast |
 |---|---|
 | Approve and send | Sent |
-| Approve and send 65 replies | Sent 65 replies |
+| Send 58 replies (simulated) | Sent 58 replies (simulated) |
 | Confirm policy link | Link confirmed |
 | Log call | Call logged |
 | Send handover | Handover sent |
@@ -1106,13 +1129,13 @@ Errors say what went wrong and what to do; they don't apologise. Empty states in
 
 | Level | What | Tool |
 |---|---|---|
-| Pipeline | The existing 23 tests, plus P1–P9: sub-lane counts 49 / 28 / 22 / 4, lane order, schema and data version, keyed slots, Claude merge (stale and blocked texts dropped), raw tab row counts, the net-amount text | pytest |
+| Pipeline | The existing 43 tests (among them: store and append never overwrite, every text has a valid AI reading, the reading catches what the rules miss, an AI-only deadline escalates, do-not-drive first, overdue never hidden, partial glass never in the batch, stalled older claims followed up, a changed `config.yaml` value changes the result), plus P1–P7, P9–P14: sub-lane counts 49 / 20 / 18 / 4, lane order, schema and data version, keyed slots, Claude merge (stale and blocked texts dropped), raw tab row counts, the net-amount text | pytest |
 | Domain | The verify assertions become unit tests: time, work plan, sorting, grouping, the one number, slots | Vitest |
 | Parity | TypeScript checks against Python flags on every AI draft and suggested reply. Zero differences allowed. | Vitest in CI |
-| Workspace (I3) | Schema and migrations; every action type writes its rows in one transaction; undo marks, never deletes; "done today" and the work status derived from the log match section 14.5 for every step; `v_messages_all` = imported + sent; a workspace from an older data version lists the actions it can't place; nothing ever writes to `kumulus.db` | Vitest (sqlite-wasm in Node) |
+| Workspace (I3) | Schema and migrations; every action type writes its rows in one transaction; the I18 edge cases (on hold with a deadline today returns to step 1; a new inbound message after Lena's action reopens the case; the clock refuses to move behind the last action; a rejected link leads to the reply without car and plate; "Not the same damage" is recorded; actions re-attach by claim id after new data); undo marks, never deletes; "done today" and the work status derived from the log match section 14.5 for every step; `v_messages_all` = imported + sent; a workspace from an older data version lists the actions it can't place; nothing ever writes to `kumulus.db` | Vitest (sqlite-wasm in Node) |
 | UI state | Preferences persist; case data never in localStorage | Vitest |
 | Components | Worklist selection and batch, the approve button's disabled reasons, slot filling | Testing Library |
-| End to end | Screenshots of Overview, Claims (list and case), batch mode, answers mode, Activity, How it works and raw data at 1440 × 900. Flows: approve the batch, and the one number becomes 65 of 189 and "done today" 65 of 249; reload the page, and both stay (OPFS); put an item on hold, move the clock past its date, and it returns; download the workspace and open it in a second browser with "Load my work"; a second tab opens read-only. | Playwright |
+| End to end | Screenshots of Overview, Claims (list and case), batch mode, answers mode, Activity, How it works and raw data at 1440 × 900. Flows: approve the batch, and the one number becomes 58 of 189 and "done today" 58 of 249; reload the page, and both stay (OPFS); put an item on hold, move the clock past its date, and it returns; download the workspace and open it in a second browser with "Load my work"; a second tab opens read-only. | Playwright |
 | Manual | Numbers on screen against `report.md`, keyboard walkthrough, Chrome / Firefox / Safari | Checklist |
 
 **Budgets:** JS under 450 KB gzip, data 228 KB gzip ✓. Interactive in under 2 seconds on broadband. Lighthouse performance and accessibility ≥ 90.
@@ -1125,7 +1148,7 @@ Errors say what went wrong and what to do; they don't apologise. Empty states in
 |---|---|---|---|
 | M0 ✓ | Repo, data, pipeline, CI | done | the repo |
 | M1 ✓ | This spec, with verified code drafts | done | `SPEC.md` for review |
-| M2 | Pipeline changes P1–P9, `.env.example`, Claude answers (15.1) | M | report with counts, and the texts to read |
+| M2 | Pipeline changes still open: P1–P7, P9–P14, P18, P19 (sub-steps, schema and data version, keyed slots, glossary, deadline provenance, joins, plausibility checks, workspace read-back, snapshot from file names) and the Claude answers (15.1). **Must come before M3:** some numbers the app shows (the sub-steps, the confirm-link gate) are today computed only by the TypeScript drafts, and business rules must not move into the app. | M | report with counts, and the texts to read |
 | M3 | Web skeleton: Vite, tokens, top bar with the four tabs, deadline bar, clock, data loading, database worker with `kumulus.db` and an empty `workspace.db`; the **Overview pane** (section 9) | M | **interim screenshots** (H5) |
 | M4 | **Claims pane:** the list (tabs, sort, filters, search, multi-select), the case (section 11) with the action buttons writing to `workspace.db`, live checks, on hold, undo | L | screenshots and a short screen recording |
 | M5 | Batch mode and answer-once mode, internal handovers, the **Activity pane** with export and "Load my work" | M | |
@@ -1145,7 +1168,7 @@ Commits follow the milestones, one or more per milestone with clear messages, be
 |---|---|---|
 | 1 | The scope against a three-day window | Build order in section 19. The deploy job is ready from M3, so the link works the moment the repo goes public (section 21, point 2). Until then Max gets screenshots. |
 | 2 | A public repo exposes the case material (export, handbook, assignment text), which other candidates could find | Max decides when to go public. Alternative: the source stays private and only `web/dist` is published (section 6.4). The built site contains the derived data either way. |
-| 3 | The rule-based checks are tuned to this export; onsite, new phrasings may slip through | Phrase lists in `rules.json`; push and the site rebuilds in about 2 minutes; parity tests keep app and pipeline aligned |
+| 3 | The rule-based checks are tuned to this export; onsite, new phrasings may slip through | Phrase lists in `rules.json`, numbers in `config.yaml`; every inbound text also gets an AI reading, and where it finds more than the rules, the case leaves the batch (I15); push and the site rebuilds in about 2 minutes; parity tests keep app and pipeline aligned |
 | 4 | Claude texts go stale after a data change | Input hash guard (15.4); the template is the fallback |
 | 5 | GitHub Pages or Actions unavailable during the walkthrough | `npm run build` gives a `dist/` folder that any static host or a local server can serve |
 | 6 | Lena's work from an older data version | `workspace.db` stores the data version; actions whose case no longer exists are listed in Activity, never dropped; P18 lets the pipeline read the workspace back in |
@@ -1161,6 +1184,7 @@ Commits follow the milestones, one or more per milestone with clear messages, be
 2. **Footer links (H4):** shown once public. OK?
 3. **New data in the onsite session (P16, P17), decided 6 Dec (I11):** new texts first count as unread and go to review; Claude reads them in the chat (`--todo` lists them) and the readings file goes next to the extra file. The time of the new data comes from its file name (P19); the update runs on Max's laptop during the session and through CI afterwards.
 
+4. **Final review done (6 Dec, I12–I19).** Spec and pipeline agree; every number above is from the pipeline output and checked by `verify.ts` and pytest. Next is M2 (the open pipeline points, before any app code), then M3. Nothing in `web/` is built until Max says go.
 ---
 
 ## Appendix A: code drafts
@@ -1306,8 +1330,9 @@ CREATE TABLE app_actions (                       -- append-only log; the state i
   at_sim       TEXT NOT NULL,                    -- simulated time, wall clock (7.3)
   at_real      TEXT NOT NULL,
   type         TEXT NOT NULL CHECK (type IN ('send_reply','send_internal','log_call','approve_answer',
-                 'confirm_link','reject_link','hold','close','reopen','checked','discard_ai_draft','edit_text','undo')),
+                 'confirm_link','reject_link','split','hold','close','reopen','checked','discard_ai_draft','edit_text','undo')),
   work_item_id TEXT, claim_id TEXT, batch_id TEXT,
+  claim_ids    TEXT NOT NULL DEFAULT '[]',         -- every claim of the case (I18): re-attaches after new data
   undoes       INTEGER REFERENCES app_actions(id),
   undone       INTEGER NOT NULL DEFAULT 0,
   data_version TEXT NOT NULL,

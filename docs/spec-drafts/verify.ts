@@ -32,14 +32,14 @@ expect('formatDue next day', formatDue(toMin('2026-07-15T07:36'), now), 'Wed 15 
 // --- work plan -------------------------------------------------------------------------------
 const perStep = Object.fromEntries(WORK_PLAN.map((s) => [s.id, items.filter((it) => stepOf(it) === s.id).length]));
 expect('items per work-plan step', perStep, {
-  today: 3, safety: 21, overdue: 13, batch: 65, confirm_link: 4, questions: 49, not_covered: 28, call: 22, lawyer: 4, follow_up: 14, no_action: 26,
+  today: 3, safety: 41, overdue: 13, batch: 58, confirm_link: 3, questions: 49, not_covered: 20, call: 18, lawyer: 4, follow_up: 22, no_action: 18,
 });
 
 const sorted = [...items].sort(comparator('urgency', now));
 console.log('\nUrgency order, first 8:');
 for (const it of sorted.slice(0, 8))
   console.log(`  ${stepOf(it).padEnd(11)} ${it.id}  due ${it.next_due ? formatDue(toMin(it.next_due.due_at), now) : '-'}  attention ${it.attention}  ${it.customer.name}`);
-expect('first three are the hard deadlines by time', sorted.slice(0, 3).map((it) => it.next_due?.due_at.slice(11)), ['12:00', '17:12', '23:59']);
+expect('first three are the hard deadlines by time', sorted.slice(0, 3).map((it) => it.next_hard_due?.due_at.slice(11)), ['12:00', '17:12', '23:59']);
 expect('step order is monotonic', sorted.every((it, i) => i === 0 || WORK_PLAN.findIndex((s) => s.id === stepOf(sorted[i - 1]!)) <= WORK_PLAN.findIndex((s) => s.id === stepOf(it))), true);
 
 // --- grouping tabs ---------------------------------------------------------------------------
@@ -59,12 +59,12 @@ const sizes = (by: Parameters<typeof groupItems>[1]) =>
 const needYou = ['today', 'safety', 'overdue', 'confirm_link', 'questions', 'not_covered', 'call', 'lawyer'];
 expect('split: need Lena / one approval / nothing today',
   [items.filter((it) => needYou.includes(stepOf(it))).length, items.filter((it) => stepOf(it) === 'batch').length,
-   items.filter((it) => ['follow_up', 'no_action'].includes(stepOf(it))).length], [144, 65, 40]);
-expect('due tab at 07:45', sizes('due'), { overdue: 16, later_today: 132, tomorrow: 60, later: 4, none: 37 });
+   items.filter((it) => ['follow_up', 'no_action'].includes(stepOf(it))).length], [151, 58, 40]);
+expect('due tab at 07:45', sizes('due'), { overdue: 21, later_today: 131, tomorrow: 60, none: 37 });
 expect('channel tab', sizes('channel'), { app: 157, email: 53, whatsapp: 26, sms: 13 });
 expect('coverage tab', sizes('coverage'), { Teilkasko: 108, Vollkasko: 112, Haftpflicht: 29 });
 expect('location tab, top three', Object.entries(sizes('location')).slice(0, 3), [['Riem', 31], ['Isarvorstadt', 27], ['Sendling', 23]]);
-expect('batch by reply channel', countBy(items.filter((it) => stepOf(it) === 'batch'), (it) => it.reply_channel), { app: 34, email: 18, whatsapp: 5, sms: 8 });
+expect('batch by reply channel', countBy(items.filter((it) => stepOf(it) === 'batch'), (it) => it.reply_channel), { app: 31, email: 16, whatsapp: 4, sms: 7 });
 const firstDue = (step: string) => items.filter((it) => stepOf(it) === step && it.next_due).map((it) => it.next_due!.due_at).sort()[0]?.slice(11);
 expect('first due in safety / batch', [firstDue('safety'), firstDue('batch')], ['18:34', '18:35']);
 expect('top-level deadlines', data.deadlines.length, 28);
@@ -76,7 +76,7 @@ expect('queue clean-up', [data.summary.queue.duplicate_claims_merged, data.summa
   [21, 189, { high: 58, medium: 11 }, 6, 11]);
 expect('storm cars that must not be driven: safety / review', [
   items.filter((it) => it.storm && it.signals.must_not_drive && it.lane === 'safety').length,
-  items.filter((it) => it.storm && it.signals.must_not_drive && it.lane === 'review').length], [21, 20]);
+  items.filter((it) => it.storm && it.signals.must_not_drive && it.lane === 'review').length], [41, 0]);
 expect('Haftpflicht storm cars', items.filter((it) => it.storm && !it.coverage_check.covers_event).length, 28);
 expect('cars at P+R Messestadt Ost', items.filter((it) => it.storm && it.location.startsWith('P+R Messestadt Ost')).length, 31);
 const stormDue = items.filter((it) => it.storm).map((it) => it.deadlines.find((x) => x.kind === 'reply_sla')!.due_at).sort();
@@ -112,13 +112,13 @@ const batch: UserAction[] = items.filter((it) => stepOf(it) === 'batch').map((it
   id: `a${i}`, at: toMin('2026-07-14T09:30'), type: 'send_reply', itemId: it.id, payload: { blockFlags: [], openSlots: 0 },
 }));
 const m1 = heroMetric(items, batch, toMin('2026-07-14T09:31'));
-expect('hero after batch approval at 09:30', [m1.inTime, (m1.share * 100).toFixed(1)], [65, '34.4']);
+expect('hero after batch approval at 09:30', [m1.inTime, (m1.share * 100).toFixed(1)], [58, '30.7']);
 const m2 = heroMetric(items, batch, toMin('2026-07-15T08:00'));
-expect('hero next morning, only the batch done', [m2.inTime, m2.missed, m2.open], [65, 124, 0]);
+expect('hero next morning, only the batch done', [m2.inTime, m2.missed, m2.open], [58, 131, 0]);
 
 // --- D-11 medium links, D-12 escalation, D-13 alerts ----------------------------------------------
 expect('items with a medium-confidence link, by step', countBy(items.filter(hasUnconfirmedLink), (it) => stepOf(it)),
-  { confirm_link: 4, questions: 4, safety: 2, not_covered: 1 });
+  { confirm_link: 3, questions: 4, safety: 3, not_covered: 1 });
 const inStep1 = (t: string) => items.filter((it) => stepOf(it, toMin(t)) === 'today').length;
 expect('step 1 size at 07:45 / 16:30 / 17:30 / 18:40', [inStep1('2026-07-14T07:45'), inStep1('2026-07-14T16:30'), inStep1('2026-07-14T17:30'), inStep1('2026-07-14T18:40')], [3, 3, 29, 60]);
 expect('lawyer deadline escalates on its day', stepOf(items.find((it) => it.id === 'KS-26-107629')!, toMin('2026-07-17T08:00')), 'today');
@@ -171,13 +171,13 @@ expect('storm coverage (I4)', data.summary.storm_coverage, { Teilkasko: 84, Voll
   expect('deadlines per hour: before 18:00, 18:00-23:59, Wed 00-04:59, Wed 05-07:45 (within 24 h)', [
     due.filter((x) => x < '2026-07-14T18:00').length, due.filter((x) => x >= '2026-07-14T18:00' && x < '2026-07-15T00:00').length,
     due.filter((x) => x >= '2026-07-15T00:00' && x < '2026-07-15T05:00').length, due.filter((x) => x >= '2026-07-15T05:00').length,
-  ], [2, 130, 16, 44]);
+  ], [2, 129, 16, 44]);
 }
 
 // P17: AI reading of the inbound texts
 const rd = data.summary.reading!;
-expect('reading: texts, valid, unread customer texts, lane changes', [rd.texts, rd.valid, rd.customer_texts_unread.length, rd.lane_changes.length], [445, 445, 0, 0]);
-expect('reading: findings both / rules only / reading only', [rd.agreement.both, rd.agreement.rules_only, rd.agreement.ai_only], [422, 28, 22]);
+expect('reading: texts, valid, unread texts, lane changes', [rd.texts, rd.valid, rd.texts_unread.length, rd.lane_changes.length], [445, 445, 0, 0]);
+expect('reading: findings both / rules only / reading only', [rd.agreement.both, rd.agreement.rules_only, rd.agreement.ai_only], [432, 28, 22]);
 const inboundWithText = data.work_items.flatMap((w) => w.timeline).filter((e) => e.kind === 'message' && e.direction === 'inbound' && e.body);
 expect('reading: every inbound message with text carries a reading', inboundWithText.filter((e) => (e as { reading?: { status: string } }).reading?.status !== 'read').length, 0);
 

@@ -9,11 +9,11 @@ from datetime import datetime, timedelta
 
 from . import replies
 from .checks import check_draft, classify, coverage_context, draft_context, verdict
-from .deadlines import detect_deadlines
+from .deadlines import ai_deadlines, detect_deadlines
 from .linking import ClaimGroup, PolicyMatch
 from .loader import Dataset
 from .signals import customer_emails, extract_signals, is_customer_message
-from .util import WorkCalendar, iso, parse_ts
+from .util import WorkCalendar, iso, matches_any, parse_ts
 
 
 def _damage_text(summary: str) -> str:
@@ -114,13 +114,13 @@ AI_FINDINGS = {
     "callback_requested": "asks for a call", "full_cover_belief": "believes they have full cover",
     "leased": "leased car", "company_car": "company car", "business_use": "used for business",
     "vulnerable": "vulnerable customer", "items_inside": "belongings in the car", "needs_car": "needs the car",
-    "frustration": "frustrated",
+    "frustration": "frustrated", "deadline": "a deadline in the text",
 }
 
 
 def _unread_reason(unread: list[str]) -> str:
     ids = ", ".join(u.split(":", 1)[1] for u in unread)
-    return (f"Not read by the AI yet ({ids}). An unread customer text never goes out in the batch: "
+    return (f"Not read by the AI yet ({ids}). An unread text never goes out in the batch: "
             "Lena reads it first.")
 
 
@@ -139,6 +139,21 @@ def build_work_items(ds: Dataset, matches: dict[str, PolicyMatch], groups: list[
         pol = ds.policies.get(g.policy_id) if g.policy_id else None
         sig = extract_signals(ds, g.members, matches, rules, until=now)
         deadlines = detect_deadlines(ds, g, matches, sig, rules, cal, now)
+        if ds.reading_mode != "rules_only":
+            extra, amounts = ai_deadlines(ds, g, deadlines, now)
+            deadlines += extra
+            sig["amounts_read"] = [{"eur": v, "quote": q, "text": src} for v, q, src in amounts]
+            reading = sig.setdefault("reading", {"texts": 0, "read": 0, "unread": [], "added_by_ai": [],
+                                                 "disagreements": []})
+            if extra:
+                reading["added_by_ai"] = list(dict.fromkeys(reading["added_by_ai"] + ["deadline"]))
+            # an unread text of anyone (workshop, lawyer, assessor too) keeps the item out of the batch
+            inbound = [("message", m["message_id"]) for cid in g.members for m in ds.msgs_for(cid)
+                       if m["direction"] == "inbound" and m["sent_at"] <= now]
+            inbound += [("call", c["call_id"]) for cid in g.members for c in [ds.call_by_claim.get(cid)]
+                        if c and c["started_at"] <= now]
+            unread = [f"{s}:{r}" for s, r in inbound if (s, r) in ds.reading_units and (s, r) not in ds.readings]
+            reading["unread"] = list(dict.fromkeys(reading["unread"] + unread))
         cov = coverage_context(ds, g.master, g.policy_id, rules)
         is_storm = master["event_type"] == storm["event_type"] and iso(master["event_date"]) == storm["event_date"]
         pending = [d for cid in g.members for d in ds.drafts_by_claim.get(cid, []) if d["status"] == "pending"]
@@ -171,6 +186,19 @@ def build_work_items(ds: Dataset, matches: dict[str, PolicyMatch], groups: list[
             unread_days = (now - parse_ts(last_out["at"])).days
         last_activity = max(ds.claims[c]["last_activity_at"] for c in g.members)
         stale_days = (now - last_activity).days
+        # review points 5-7 (6 Dec): older claims that would otherwise sit in "nothing to do"
+        invoice_at = sig["docs"].get("invoice")
+        lena_after_invoice = bool(invoice_at and last_out.get("at") and last_out["at"] > invoice_at)
+        invoice_days = ((now - parse_ts(invoice_at)).days
+                        if invoice_at and not lena_after_invoice and "closed" not in statuses.values()
+                        and any(s in ("payout_pending", "waiting_on_shop", "in_review") for s in statuses.values())
+                        else None)
+        silent_days = None
+        if last_out and not sig["unanswered_count"] and "waiting_on_customer" in statuses.values() \
+                and (last_out.get("channel") != "app" or last_out.get("read_at")):
+            silent_days = (now - parse_ts(last_out["at"])).days
+        dekra_pending = ("in_review" in statuses.values() and
+                         matches_any(rules["signals"]["dekra_pending"], last_out.get("body")))
 
         if hard_now:
             lane = "today"
@@ -196,7 +224,23 @@ def build_work_items(ds: Dataset, matches: dict[str, PolicyMatch], groups: list[
             if lena_intents:
                 reasons.append("Questions the handbook doesn't answer: " +
                                "; ".join(i["label"] for i in lena_intents))
-            if reasons:
+            if sig["glass_partial"] and not sig["must_not_drive"] and T.get("partial_glass_out_of_batch"):
+                # review point 4 (6 Dec): in doubt, a person decides; never in the batch
+                reasons.append(f"Mirror or light broken (\"{sig['glass_partial_evidence']}\"). The handbook doesn't "
+                               f"say whether that counts as broken glass (R5), so this reply isn't sent in the "
+                               f"batch: Lena decides whether to tell the customer not to drive "
+                               f"(config.yaml: partial_glass_out_of_batch, mirror_glass_counts_as_broken_glass).")
+            if sig["must_not_drive"] and T.get("do_not_drive_first"):
+                # review point 1 (6 Dec): physical risk first, whatever else is open; the other open points
+                # stay in the reasons and are answered in the same reply
+                lane = "safety"
+                also_open = list(reasons)
+                reasons[:] = ["Broken glass" + (" and water inside" if sig["water_inside"] else "") +
+                              ": the car must not be driven; offer Klarsicht (R5). Comes first (do_not_drive_first)."]
+                if sig["intake_conflict"]:
+                    reasons.append(sig["intake_conflict"])
+                reasons += [f"Also open: {r}" for r in also_open]
+            elif reasons:
                 lane = "review"
             elif sig["must_not_drive"]:
                 lane = "safety"
@@ -207,10 +251,9 @@ def build_work_items(ds: Dataset, matches: dict[str, PolicyMatch], groups: list[
             else:
                 lane = "batch"
                 reasons.append("Standard hail claim: policy checked, no glass, no open questions.")
-                if sig["glass_partial"]:
-                    reasons.append(f"Mirror or light broken (\"{sig['glass_partial_evidence']}\"). The handbook "
-                                   f"doesn't say whether mirror glass counts as broken glass (R5); "
-                                   f"switch 'mirror_glass_counts_as_broken_glass' in rules.json if it does.")
+                if sig["glass_partial"]:   # only when partial_glass_out_of_batch is switched off
+                    reasons.append(f"Mirror or light broken (\"{sig['glass_partial_evidence']}\"); sent in the batch "
+                                   f"because config.yaml says partial_glass_out_of_batch: false.")
         else:
             if lawyer:
                 lane = "review"
@@ -227,25 +270,42 @@ def build_work_items(ds: Dataset, matches: dict[str, PolicyMatch], groups: list[
             elif payout:
                 lane = "follow_up"
                 reasons += [d["detail"] for d in payout]
+            elif invoice_days is not None and invoice_days >= T["stale_days_invoice_unpaid"]:
+                lane = "follow_up"
+                reasons.append(f"Invoice received on {sig['docs']['invoice'][:10]} ({invoice_days} days ago), but the "
+                               f"claim is still {', '.join(sorted(set(statuses.values())))}. Pay it and close "
+                               f"the claim (config.yaml: stale_days_invoice_unpaid).")
             elif unread_days is not None and unread_days >= T["unread_app_message_days"]:
                 lane = "follow_up"
                 reasons.append(f"Lena's app message from {last_out['at'][:10]} was never opened "
                                f"({unread_days} days). Resend it by e-mail.")
-            elif stale_days >= T["stale_days_waiting_on_third_party"] and \
-                    any(s in ("waiting_on_assessor", "waiting_on_shop") for s in statuses.values()):
+            elif silent_days is not None and silent_days >= T["remind_customer_after_days"]:
                 lane = "follow_up"
-                who = "Dekra" if "waiting_on_assessor" in statuses.values() else "the workshop or Klarsicht"
-                reasons.append(f"No news from {who} for {stale_days} days.")
+                reasons.append(f"The customer hasn't answered Lena's message of {last_out['at'][:10]} for "
+                               f"{silent_days} days. Send a reminder (config.yaml: remind_customer_after_days).")
+            elif stale_days >= T["stale_days_waiting_on_third_party"] and (
+                    any(s in ("waiting_on_assessor", "waiting_on_shop") for s in statuses.values()) or dekra_pending):
+                lane = "follow_up"
+                who = ("Dekra" if "waiting_on_assessor" in statuses.values() or dekra_pending
+                       else "the workshop or Klarsicht")
+                reasons.append(f"No news from {who} for {stale_days} days." +
+                               (" The status says in_review, but Lena's last message says Dekra will get in touch."
+                                if dekra_pending else ""))
             else:
                 lane = "no_action"
                 reasons.append(f"Waiting ({', '.join(sorted(set(statuses.values())))}); nothing new.")
-        # A customer text without a valid AI reading never goes out unseen: it can't stay in the batch or in
+        # An inbound text (customer or third party, I15) without a valid AI reading never goes out unseen: it can't stay in the batch or in
         # "no action". A more urgent lane (today, safety, overdue) stays; the reason says what is unread.
         unread = sig.get("reading", {}).get("unread", [])
         if unread:
             if lane in ("batch", "no_action", "follow_up"):
                 lane = "review"
             reasons.append(_unread_reason(unread))
+        ai_dl = [d for d in deadlines if d["kind"] == "text_deadline"]
+        if ai_dl and lane in ("batch", "no_action", "follow_up"):
+            lane = "review"
+        reasons += [f"{d['title']} ({d['due_at'].replace('T', ' ')}): {d['detail']}" for d in ai_dl
+                    if d not in hard_now]
         added = sig.get("reading", {}).get("added_by_ai", [])
         if added:
             labels = {i["id"]: i["label"] for i in rules["intents"]}
@@ -399,15 +459,18 @@ def build_work_items(ds: Dataset, matches: dict[str, PolicyMatch], groups: list[
             coverage_line = f"{pol['coverage']}" + (f", {cov['deductible_kind']} deductible €{ded}"
                                                      if cov["deductible_kind"] and ded is not None else "")
             coverage_line += f", mobility {pol['mobility_cover']}"
-        due_candidates = [d for d in deadlines if d["hard"]] or [d for d in deadlines]
-        next_due = min(due_candidates, key=lambda d: d["due_at"]) if due_candidates else None
+        # review point 2 (6 Dec): the earliest open deadline, so an overdue reply is never hidden behind a later
+        # hard deadline; the next hard deadline is kept separately (step 1 is ordered by it)
+        next_due = min(deadlines, key=lambda d: d["due_at"]) if deadlines else None
+        hard = [d for d in deadlines if d["hard"]]
+        next_hard = min(hard, key=lambda d: d["due_at"]) if hard else None
 
         item.update({
             "lane_label": rules["lanes"]["labels"][lane],
             "headline": f"{master['event_type']}: {_damage_text(sig['damage_summary'])}".strip(": "),
             "coverage_line": coverage_line, "tags": tags, "actions": actions,
             "ai_drafts": list(draft_results.values()), "suggested_messages": msgs,
-            "auto_send_eligible": auto_ok, "next_due": next_due,
+            "auto_send_eligible": auto_ok, "next_due": next_due, "next_hard_due": next_hard,
             "attention": _attention(sig, now),
             "policy_matches": {c: matches[c].to_json() for c in g.members},
             "timeline": _timeline(ds, g, draft_results),
@@ -420,7 +483,11 @@ def build_work_items(ds: Dataset, matches: dict[str, PolicyMatch], groups: list[
         due = it["next_due"]["due_at"] if it["next_due"] else "9999"
         lane_idx = lane_order.index(it["lane"])
         if it["lane"] == "today":
-            return (lane_idx, due, 0, "", it["opened_at"])
+            hard_due = it["next_hard_due"]["due_at"] if it["next_hard_due"] else due
+            return (lane_idx, hard_due, 0, "", it["opened_at"])
+        if it["lane"] == "safety":   # the simple do-not-drive replies first, then those with more open
+            also = sum(1 for r in it["reasons"] if r.startswith("Also open:"))
+            return (lane_idx, also > 0, -it["attention"], due, it["opened_at"])
         day = due[:10] if it["lane"] in ("overdue", "review") else ""
         return (lane_idx, day, -it["attention"], due, it["opened_at"])
 

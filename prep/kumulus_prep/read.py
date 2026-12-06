@@ -13,8 +13,8 @@ Who reads:
     It needs .env (see .env.example). The pipeline, the CI and the app never call a model; they only read the file.
 
 Python never trusts a reading blindly: unknown parameters or values, a quote that isn't in the text, or a text that
-changed since it was read (hash) make the reading invalid. A customer text without a valid reading is treated as
-unread, and an unread text never goes to the batch or to "no action" (see triage).
+changed since it was read (hash) make the reading invalid. An inbound text (customer, workshop, lawyer, assessor) without a valid reading is
+treated as unread, and an unread text never goes to the batch or to "no action" (see triage).
 """
 
 from __future__ import annotations
@@ -86,6 +86,8 @@ def prompt(rules: dict) -> str:
     lines = [PROMPT_FILE.read_text(encoding="utf-8").rstrip(), "", "## Parameters", ""]
     for name, values in R["params"].items():
         lines.append(f"- `{name}`: " + "; ".join(f"`{v}` = {means.rstrip('.')}" for v, means in values.items()))
+    lines += ["", "## Lists (each entry with a quote)", ""]
+    lines += [f"- `{name}`: {text}" for name, text in R["lists"].items()]
     lines += ["", "## Question types", ""]
     lines += [f"- `{i['id']}`: {i['label']}" for i in rules["intents"]]
     lines += ["", f"Quotes: at most {R['quote_max_chars']} characters."]
@@ -95,6 +97,17 @@ def prompt(rules: dict) -> str:
 # ---------------------------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------------------------
+
+DEADLINE_RX = __import__("re").compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")
+
+
+def _valid_dt(value: str) -> bool:
+    try:
+        dt.datetime.strptime(value, "%Y-%m-%dT%H:%M")
+        return True
+    except ValueError:
+        return False
+
 
 def _check_quote(quote, raw_text: str, max_chars: int) -> str | None:
     if not isinstance(quote, str) or not quote.strip():
@@ -119,6 +132,22 @@ def check_reading(reading: dict, unit: dict | None, rules: dict) -> list[str]:
         return errors + ["params missing"]
     types = {i["id"] for i in rules["intents"]}
     for name, val in params.items():
+        if name in ("deadlines", "amounts"):
+            if not isinstance(val, list):
+                errors.append(f"{name} must be a list")
+                continue
+            for entry in val:
+                v = entry.get("value") if isinstance(entry, dict) else None
+                if name == "deadlines" and not (isinstance(v, str) and DEADLINE_RX.match(v) and _valid_dt(v)):
+                    errors.append(f"deadlines: value must be YYYY-MM-DDTHH:MM, not {v!r}")
+                    continue
+                if name == "amounts" and not (isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0):
+                    errors.append(f"amounts: value must be a positive number of euros, not {v!r}")
+                    continue
+                e = _check_quote(entry.get("quote"), unit["raw_text"], R["quote_max_chars"])
+                if e:
+                    errors.append(f"{name}: {e}")
+            continue
         if name == "questions":
             if not isinstance(val, list):
                 errors.append("questions must be a list")
@@ -223,7 +252,8 @@ def _parse_json(text: str) -> dict:
 
 def call_model(system: str, batch: list[dict], env: dict) -> tuple[list[dict], str]:
     """Send one batch of texts; return the readings and the model name."""
-    payload = json.dumps({"texts": [{"source": u["source"], "id": u["id"], "text": u["raw_text"]} for u in batch]},
+    payload = json.dumps({"texts": [{"source": u["source"], "id": u["id"], "sent_at": u["at"], "text": u["raw_text"]}
+                                    for u in batch]},
                          ensure_ascii=False)
     provider = env.get("LLM_PROVIDER", "anthropic")
     if provider == "anthropic":
@@ -310,7 +340,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.todo:
         files = [READINGS_FILE] + sorted((Path(__file__).resolve().parents[2] / "data" / "extra").glob("*.readings.json"))
         valid, _, _ = load_readings(files, units, rules)
-        todo = [{"source": u["source"], "id": u["id"], "text": u["raw_text"]} for k, u in units.items() if k not in valid]
+        todo = [{"source": u["source"], "id": u["id"], "sent_at": u["at"], "text": u["raw_text"]}
+                for k, u in units.items() if k not in valid]
         print(json.dumps({"texts": todo}, ensure_ascii=False, indent=1))
         print(f"{len(todo)} texts without a valid reading", file=sys.stderr)
         return 0

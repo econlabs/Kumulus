@@ -1,39 +1,11 @@
 {
   "version": "2026-12-04.1",
-  "description": "All business rules, thresholds and phrase lists used by kumulus_prep. Change values here instead of editing code. Regex patterns are case-insensitive Python regular expressions.",
-
-  "snapshot": {
-    "at": "2026-07-14 07:45",
-    "workday_start": "08:00",
-    "handler": "Lena Huber",
-    "timezone": "Europe/Berlin"
-  },
+  "description": "The business rules and phrase lists used by kumulus_prep. Numbers, switches and the case setting (snapshot, calendar, thresholds) are in config.yaml. Regex patterns are case-insensitive Python regular expressions.",
 
   "storm": {
     "name": "Munich hailstorm, Monday 13 July 2026, 18:20-19:00",
     "event_type": "Hail",
     "event_date": "2026-07-13"
-  },
-
-  "calendar": {
-    "working_weekdays": [0, 1, 2, 3, 4],
-    "holidays": [],
-    "note": "Weekdays use Python numbering (0 = Monday). A deadline of N working days skips weekends and holidays; a message received on a non-working day starts counting at 00:00 of the next working day."
-  },
-
-  "thresholds": {
-    "reply_sla_working_days": 1,
-    "personenschaden_handover_hours": 24,
-    "rental_max_days": 14,
-    "rental_day_one_is_start_date": true,
-    "approval_tolerance_pct": 10,
-    "assessor_threshold_eur": 2000,
-    "lawyer_deadline_days_default": 14,
-    "payout_promise_working_days_default": 5,
-    "photos_complete_min": 4,
-    "stale_days_waiting_on_third_party": 14,
-    "unread_app_message_days": 5,
-    "mirror_glass_counts_as_broken_glass": false
   },
 
   "matching": {
@@ -156,6 +128,7 @@
     "company_car": ["company car"],
     "business_use": ["self-employed", "the car is my workshop"],
     "items_inside": ["laptop", "sunglasses", "handbag", "my tools"],
+    "dekra_pending": ["Dekra will contact you", "I have asked Dekra", "asked Dekra to assess"],
     "thanks_only": ["^\\s*(thanks|thank you)[^?]*$"],
     "no_reply_needed": ["^\\s*(thanks|thank you)[^?]*$", "^\\s*(booked|done)\\b[^?]*$", "picked up the rental car[^?]*$"]
   },
@@ -188,7 +161,7 @@
   },
 
   "reading": {
-    "version": "reading-v1",
+    "version": "reading-v2",
     "description": "What a language model reads from every inbound text (messages with text, voice call transcripts). A parameter is set only when the text states it, with a verbatim quote; the pipeline checks values and quotes. Rules and reading are combined: one source is enough to raise attention (glass, injury, questions ...), both are needed to lower it (no reply needed). A customer text without a valid reading never goes to the batch or to no action.",
     "quote_max_chars": 200,
     "params": {
@@ -217,7 +190,12 @@
       "items_inside": {"yes": "Belongings inside the car were damaged or stolen."},
       "reply_needed": {"no": "Nothing to answer: only thanks, a booking or appointment confirmed, or an automatic notice (e.g. 'Invoice received'). A damage report, a question, a request, a document or an answer to the claims team's question is never 'no'."}
     },
-    "question_types": "Every id in 'intents'. status, next_steps and other are set only by the reading."
+    "question_types": "Every id in 'intents'. status, next_steps and other are set only by the reading.",
+    "lists": {
+      "questions": "Every question or request that needs an answer: {type, quote}; type from the question types.",
+      "deadlines": "Every date or time by which the claims team must do something, as the writer states it (a workshop's 'approve by', a lawyer's period, a slot that is lost otherwise): {value, quote}. value is the local date and time YYYY-MM-DDTHH:MM, worked out from the time the text was sent; a date without a time is 23:59 that day; a period ('within 14 days') counts from the send time. Not deadlines: days the customer needs the car, appointments the customer booked, dates of the accident.",
+      "amounts": "Every sum of money in euros the text names (an estimate, a claim, an invoice): {value, quote}; value is the number in euros, e.g. 3860."
+    }
   },
 
   "checks": {

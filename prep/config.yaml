@@ -1,0 +1,50 @@
+# Kumulus pipeline settings (SPEC I12).
+#
+# Every value here is a decision that can be changed without touching code: edit, re-run the pipeline
+# (or push, and CI rebuilds the site). The pipeline reads this file on every run and passes the values to the
+# app inside kumulus_data.json, so the app never has its own copy.
+#
+# What lives where:
+#   config.yaml  numbers, switches and the case setting (this file)
+#   rules.json   the rules themselves: phrase lists, intents, checks, handbook texts, matching weights
+#
+# Each value says where it comes from: "handbook" (change only if the handbook changes) or "decision"
+# (where the handbook is silent; the SPEC section that decided it is named).
+
+case:
+  snapshot: "2026-07-14 07:45"      # export time; new data can move it (I11, P19)
+  workday_start: "08:00"
+  handler: "Lena Huber"
+  timezone: "Europe/Berlin"
+
+calendar:
+  working_weekdays: [0, 1, 2, 3, 4] # 0 = Monday; a deadline of N working days skips the others
+  holidays: []                      # e.g. ["2026-08-15"]
+
+handbook:
+  reply_sla_working_days: 1          # R7: reply to every new claim within one working day
+  personenschaden_handover_hours: 24 # R2: hand a possible injury to the Personenschaden team within 24 hours
+  approval_tolerance_pct: 10         # R3: approve a repair if the estimate is at most 10 % above the assessor's
+  assessor_threshold_eur: 2000       # R1, R6: above this, wait for / send to Dekra
+  rental_max_days: 14                # mobility cover: rental car for up to 14 days
+
+decisions:
+  # --- deadlines --------------------------------------------------------------------------------------------
+  rental_day_one_is_start_date: true       # day 1 of the rental is the pick-up day (assumption, SPEC 16.1)
+  lawyer_deadline_days_default: 14         # if a lawyer's letter names no period
+  payout_promise_working_days_default: 5   # if Lena promised a transfer without naming a period
+  due_now_window_minutes: 120              # D-14: a deadline closer than this pulls the item into step 1
+
+  # --- follow-up of older claims (review of 6 Dec) ------------------------------------------------------------
+  stale_days_waiting_on_third_party: 14    # no news from Dekra, a workshop or Klarsicht for this many days
+  unread_app_message_days: 5               # Lena's app message unread this long: resend it by e-mail
+  remind_customer_after_days: 7            # the customer hasn't answered Lena's question for this long: remind
+  stale_days_invoice_unpaid: 7             # an invoice arrived and the claim is still not paid and closed
+
+  # --- what may go out in the batch (I-decisions of 6 Dec) ---------------------------------------------------
+  do_not_drive_first: true                 # every storm car that must not be driven is handled in step 2,
+                                           # whatever else is open (review point 1)
+  partial_glass_out_of_batch: true         # a broken mirror or light keeps the item out of the batch until
+                                           # it is clear whether R5 applies (review point 4)
+  mirror_glass_counts_as_broken_glass: false  # if true, a broken mirror or light means "do not drive" (R5)
+  photos_complete_min: 4                   # wording of the photo paragraph only ("that is all we need")

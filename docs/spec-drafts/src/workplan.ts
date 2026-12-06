@@ -24,8 +24,8 @@ export const WORK_PLAN: Step[] = [
     why: 'Hard deadlines of the day (repair slot, 24-hour injury handover, rental limit) and every item whose deadline falls within the next 2 hours or has passed today (D-12, D-14).',
     how: 'Check and send the prepared messages: internal handover first, then the customer.' },
   { id: 'safety', n: '2', lane: 'safety', title: 'Do-not-drive messages', mode: 'check_and_send',
-    why: 'Broken glass or water inside: the car must not be driven (R5). Customers may drive to work this morning.',
-    how: 'One glance per message, then send. Each offers Klarsicht Autoglas.' },
+    why: 'Broken glass or water inside: the car must not be driven (R5), whatever else is open (I13). Customers may drive to work this morning.',
+    how: 'One glance per simple message, then send; where something else is open, fill it in or call. Each offers Klarsicht Autoglas.' },
   { id: 'overdue', n: '3', lane: 'overdue', title: 'Customers waiting too long', mode: 'fill_in',
     why: 'Already past the one-working-day reply rule (R7). Most answered weeks ago via the noreply address.',
     how: 'Fill in the next step, then send.' },
@@ -35,8 +35,8 @@ export const WORK_PLAN: Step[] = [
   { id: 'confirm_link', n: '5a', lane: 'review', subLane: 'confirm_link', title: 'Confirm the policy link', mode: 'fill_in',
     why: 'Standard reply, but the policy was found by one identifier only (medium confidence). The reply names car and plate, so a wrong link would show a customer someone else\'s data (D-11).',
     how: 'Check the evidence, confirm the link, then send.' },
-  { id: 'questions', n: '5b', lane: 'review', subLane: 'questions', title: 'Open questions', mode: 'answer',
-    why: "Questions the handbook doesn't answer. The same few questions repeat across customers.",
+  { id: 'questions', n: '5b', lane: 'review', subLane: 'questions', title: 'Open questions and decisions', mode: 'answer',
+    why: "Questions the handbook doesn't answer, and broken mirrors or lights where Lena decides whether R5 applies (I16). The same few questions repeat across customers.",
     how: 'Answer each question type once, then check and send each reply.' },
   { id: 'not_covered', n: '5c', lane: 'review', subLane: 'not_covered', title: 'Not covered', mode: 'fill_in',
     why: 'Haftpflicht only: hail damage to the own car is not paid. Telling a customer this always needs a human.',
@@ -48,7 +48,7 @@ export const WORK_PLAN: Step[] = [
     why: "Anspruchsschreiben with a 14-day deadline. The claimant isn't the driver the customer named.",
     how: 'Check the claimant, then answer before the deadline.' },
   { id: 'follow_up', n: '6', lane: 'follow_up', title: 'Follow-up', mode: 'fill_in',
-    why: 'Promised payouts, app messages nobody opened, no news from a third party for 14 days.',
+    why: 'Promised payouts, app messages nobody opened, no news from a third party for 14 days, an invoice unpaid for 7 days, a customer silent for 7 days (I17; days in config.yaml).',
     how: 'Check and nudge.' },
   { id: 'no_action', n: '7', lane: 'no_action', title: 'Nothing to do today', mode: 'none',
     why: 'Waiting on third parties, or the customer only said thank you.',
@@ -127,7 +127,14 @@ function urgencyKey(it: WorkItem, now: Minutes): Key {
   const step = STEP_RANK.get(stepOf(it, now)) ?? 99;
   const due = dueOf(it);
   const dueMin = due ?? Number.MAX_SAFE_INTEGER;
-  if (it.lane === 'today') return [step, dueMin, 0, 0, it.opened_at]; // strictly by the clock
+  if (it.lane === 'today') {   // step 1 strictly by the clock of its hard deadline
+    const hard = it.next_hard_due ? toMin(it.next_hard_due.due_at) : dueMin;
+    return [step, hard, 0, 0, it.opened_at];
+  }
+  if (it.lane === 'safety') {  // do-not-drive first: the simple ones before those with more open (review point 1)
+    const more = it.reasons.some((r) => r.startsWith('Also open:')) ? 1 : 0;
+    return [step, more, DUE_BUCKET_RANK[dueBucket(due, now)], -it.attention, dueMin, it.opened_at];
+  }
   return [step, DUE_BUCKET_RANK[dueBucket(due, now)], -it.attention, dueMin, it.opened_at];
 }
 
