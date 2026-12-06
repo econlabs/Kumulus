@@ -19,8 +19,21 @@ Deadlines today: 12:00 KS-26-104234 repair approval; 17:12 KS-26-104111 Personen
 cd prep
 pip install -r requirements.txt
 python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output
-python -m pytest -q            # 23 tests; or: python tests/test_pipeline.py
+python -m pytest -q            # 30 tests; or: python tests/test_pipeline.py
+
+# new rows during the onsite session (any tabs, .xlsx or CSV folder): added, never overwritten
+python -m kumulus_prep.store --db output/kumulus.db --append "extra rows.xlsx"
+python -m kumulus_prep --input output/kumulus.db --out output
 ```
+
+Every run goes through a SQLite database, `output/kumulus.db`:
+
+| Layer | Tables | Content |
+|---|---|---|
+| Raw (unchanged) | `raw_claims`, `raw_policies`, `raw_messages`, `raw_attachments`, `raw_ai_drafts`, `raw_voice_calls`, `raw_voice_transcripts`, `raw_readme` | The export cell by cell; `_row` is the row in the sheet. Keys and foreign keys declared. |
+| Import | `import_log`, `import_issues` | Which file was imported when (SHA-256), rows per tab; dangling references and conflicts. |
+| Results | `tool_policy_links`, `tool_message_links`, `tool_work_items`, `tool_work_item_claims`, `tool_deadlines`, `tool_draft_checks`, `tool_rule_checks`, `tool_run` | What the pipeline derived, rebuilt on every run. |
+| Views | `v_claim_overview`, `v_open_links`, `v_unlinked_messages`, `v_policies_with_several_events` | Checks that nothing stays open. |
 
 Options:
 
@@ -35,7 +48,8 @@ Options:
 
 | Step | Module | What happens | Handbook |
 |---|---|---|---|
-| 1. Load | `loader.py` | Reads all 7 tabs, drops empty rows, types dates and numbers. xlsx and CSV give identical results. | |
+| 1. Import | `store.py` | Imports all 7 tabs unchanged into SQLite (`raw_*`), with keys and foreign keys; reports dangling references. | |
+| 1b. Load | `loader.py` | Reads the raw tables, drops empty rows, types dates and numbers. xlsx, CSV and the database give identical results. | |
 | 2. Link policies | `linking.py` | 69 claims have no `policy_id`. Each is matched by plate, phone, e-mail, name and stated policy number, with a score and a confidence. Plates the voice agent misheard (6) are matched with a one-character tolerance and flagged for correction. | R1 |
 | 3. Link orphan messages | `linking.py` | 11 messages have no `claim_id`: customers answered the noreply notification. They are linked by claim number in the subject or by the sender's address. | R7 |
 | 4. Find duplicates | `linking.py` | Same policy and same event date = one damage event. The oldest claim is the master. 21 duplicates, 189 real storm events. | R4 |

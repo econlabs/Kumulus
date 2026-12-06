@@ -234,6 +234,90 @@ def test_csv_input_matches_xlsx():
     assert strip(from_csv) == strip(_CACHE.get(None) or run(INPUT, out_dir=None))
 
 
+
+# ---------------------------------------------------------------------------
+# SQLite store (SPEC P16)
+# ---------------------------------------------------------------------------
+
+
+def _fresh_db(tmp: str) -> Path:
+    from kumulus_prep import store
+    db = Path(tmp) / "kumulus.db"
+    store.import_export(INPUT, db)
+    return db
+
+
+def test_store_keeps_every_cell_unchanged():
+    import sqlite3
+    import openpyxl
+    from kumulus_prep.store import sql_value
+    wb = openpyxl.load_workbook(INPUT, read_only=True, data_only=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        con = sqlite3.connect(_fresh_db(tmp))
+        for tab in ("claims", "policies", "messages", "attachments", "ai_drafts", "voice_calls", "voice_transcripts"):
+            rows = wb[tab].iter_rows(values_only=True)
+            header = next(rows)
+            stored = {r[0]: r for r in con.execute(f'SELECT "_row", * FROM "raw_{tab}"')}
+            cols = [d[1] for d in con.execute(f'PRAGMA table_info("raw_{tab}")')]
+            n = 0
+            for row_no, values in enumerate(rows, start=2):
+                record = {h: sql_value(v) for h, v in zip(header, values) if h}
+                if all(v is None for v in record.values()):
+                    continue
+                n += 1
+                db_row = dict(zip(cols, stored[row_no][1:]))
+                assert all(db_row[h] == v for h, v in record.items()), (tab, row_no)
+            assert n == len(stored), tab
+        con.close()
+
+
+def test_store_integrity_and_views():
+    import sqlite3
+    with tempfile.TemporaryDirectory() as tmp:
+        db = _fresh_db(tmp)
+        run(db, out_dir=None)
+        con = sqlite3.connect(db)
+        one = lambda sql: con.execute(sql).fetchone()[0]  # noqa: E731
+        assert one("SELECT COUNT(*) FROM import_issues") == 0
+        assert con.execute("PRAGMA foreign_key_check").fetchall() == []
+        assert one("SELECT COUNT(*) FROM v_open_links") == 11
+        assert one("SELECT COUNT(*) FROM v_unlinked_messages") == 0
+        assert one("SELECT COUNT(*) FROM v_policies_with_several_events") == 0
+        assert one("SELECT COUNT(*) FROM tool_rule_checks") == 249 * 11
+        assert one("SELECT COUNT(*) FROM tool_work_item_claims WHERE role = 'merged'") == 21
+        con.close()
+
+
+def test_pipeline_from_database_matches_xlsx():
+    with tempfile.TemporaryDirectory() as tmp:
+        from_db = run(_fresh_db(tmp), out_dir=None)
+    strip = lambda d: json.dumps({k: v for k, v in d.items() if k != "meta"}, sort_keys=True, default=str)  # noqa: E731
+    assert strip(from_db) == strip(_CACHE.get(None) or run(INPUT, out_dir=None))
+
+
+def test_store_append_never_overwrites():
+    import sqlite3
+    from kumulus_prep import store
+    with tempfile.TemporaryDirectory() as tmp:
+        db = _fresh_db(tmp)
+        same = store.append_export(INPUT, db)            # the same export again: nothing new
+        assert all(c["inserted"] == 0 and c["conflicts"] == 0 for c in same["rows"].values())
+        extra = Path(tmp) / "extra"
+        extra.mkdir()
+        with open(extra / "new - messages.csv", "w", newline="", encoding="utf-8") as fh:
+            w = csv.writer(fh)
+            w.writerow(["message_id", "claim_id", "sent_at", "channel", "direction", "body"])
+            w.writerow(["MSG-10712", "KS-26-104234", "2026-07-02 14:05", "email", "inbound", "changed text"])
+            w.writerow(["MSG-99999", "KS-26-110372", "2026-07-14 09:12", "app", "inbound", "Any news?"])
+        res = store.append_export(extra, db)
+        assert res["rows"]["messages"] == {"inserted": 1, "identical": 0, "conflicts": 1}
+        con = sqlite3.connect(db)
+        body = con.execute("SELECT body FROM raw_messages WHERE message_id = 'MSG-10712'").fetchone()[0]
+        assert body.startswith("I scraped along a concrete pillar")   # original kept
+        assert con.execute("SELECT COUNT(*) FROM import_issues WHERE kind = 'conflict'").fetchone()[0] == 1
+        con.close()
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in sorted(globals().items()):

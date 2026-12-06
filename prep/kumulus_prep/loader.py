@@ -101,8 +101,17 @@ def _type_rows(tab: str, rows: list[dict]) -> list[dict]:
 
 
 def load_dataset(path: str | Path) -> Dataset:
+    from . import store  # lazy: store imports TABS from this module
+
     path = Path(path)
-    raw = read_csv_dir(path) if path.is_dir() else read_xlsx(path)
+    if store.is_database(path):
+        raw = {tab: [{k: clean(v) for k, v in row.items()} for row in rows
+                     if any(clean(v) is not None for v in row.values())]
+               for tab, rows in store.read_raw(path).items()}
+        source = store.source_files(path)
+    else:
+        raw = read_csv_dir(path) if path.is_dir() else read_xlsx(path)
+        source = path.name
     typed = {tab: _type_rows(tab, rows) for tab, rows in raw.items()}
 
     messages = {m["message_id"]: m for m in typed["messages"]}
@@ -111,7 +120,7 @@ def load_dataset(path: str | Path) -> Dataset:
         m["link_method"] = "export" if m.get("claim_id") else None
 
     ds = Dataset(
-        source=path.name,
+        source=source,
         claims={c["claim_id"]: c for c in typed["claims"]},
         policies={p["policy_id"]: p for p in typed["policies"]},
         messages=messages,

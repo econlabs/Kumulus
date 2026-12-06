@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
+import tempfile
 from collections import Counter
 from datetime import date, datetime
 from pathlib import Path
 
-from . import __version__, handbook
+from . import __version__, handbook, store
 from .history import evaluate_history
 from .linking import group_claims, link_orphan_messages, resolve_policies
 from .loader import load_dataset
@@ -33,7 +34,20 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
     now = parse_ts(snapshot or rules["snapshot"]["at"])
     cal = WorkCalendar.from_rules(rules)
 
-    ds = load_dataset(input_path)
+    # Every run goes through the SQLite store (P16): the export is imported unchanged into raw_* tables,
+    # the pipeline reads from there, and its results are written next to them into tool_* tables.
+    tmp = None
+    if store.is_database(input_path):
+        db_path = Path(input_path)
+    elif out_dir:
+        db_path = Path(out_dir) / "kumulus.db"
+        store.import_export(input_path, db_path)
+    else:
+        tmp = tempfile.TemporaryDirectory()
+        db_path = Path(tmp.name) / "kumulus.db"
+        store.import_export(input_path, db_path)
+
+    ds = load_dataset(db_path)
     matches = resolve_policies(ds, rules)
     orphan_links = link_orphan_messages(ds, matches)
     groups = group_claims(ds, matches)
@@ -41,6 +55,10 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
     history = evaluate_history(ds, matches, rules)
 
     data = assemble(ds, rules, now, matches, orphan_links, groups, items, history)
+    store.write_results(db_path, data)
+    data["meta"]["database"] = db_path.name if not tmp else None
+    if tmp:
+        tmp.cleanup()
     if out_dir:
         out = Path(out_dir)
         out.mkdir(parents=True, exist_ok=True)

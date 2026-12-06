@@ -10,6 +10,7 @@ The case itself is in `docs/assignment.md`; the handbook text in `docs/handbook.
   (`prep/claude/claude_answers.json`) and pass the same checks. Regenerating them is optional and needs `.env`
   (see `.env.example`); never commit `.env`.
 - Phrase lists and thresholds live only in `prep/rules.json`. The app reads them from the JSON.
+- The export is imported unchanged into SQLite (`raw_*` tables). Never modify raw rows; derived data goes into `tool_*` tables.
 - Numbers shown in the app or written in docs come from the pipeline output, not from hand-typed values.
 - UI language is English. German insurance terms (Teilkasko, Reparaturfreigabe, Personenschaden …) stay German
   and get a tooltip from the handbook glossary.
@@ -18,6 +19,7 @@ Commands:
 
 ```bash
 cd prep && python -m pytest -q
-cd prep && python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output
+cd prep && python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output   # also writes output/kumulus.db
+cd prep && python -m kumulus_prep.store --db output/kumulus.db --append "extra.xlsx"   # new rows, never overwrites
 cd docs/spec-drafts && npm install && npm run typecheck && npm run verify   # needs prep/output first
 ```
