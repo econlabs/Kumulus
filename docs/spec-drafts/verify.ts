@@ -64,7 +64,7 @@ expect('split: need Lena / one approval / nothing today',
 expect('due tab at 07:45', sizes('due'), { overdue: 21, later_today: 131, tomorrow: 60, none: 37 });
 expect('channel tab', sizes('channel'), { app: 157, email: 53, whatsapp: 26, sms: 13 });
 expect('coverage tab', sizes('coverage'), { Teilkasko: 108, Vollkasko: 112, Haftpflicht: 29 });
-expect('location tab, top three', Object.entries(sizes('location')).slice(0, 3), [['Riem', 31], ['Isarvorstadt', 27], ['Sendling', 23]]);
+expect('location tab, top three', Object.entries(sizes('location')).slice(0, 3), [['Riem', 41], ['Isarvorstadt', 27], ['Sendling', 23]]);
 expect('batch by reply channel', countBy(items.filter((it) => stepOf(it) === 'batch'), (it) => it.reply_channel), { app: 31, email: 16, whatsapp: 4, sms: 7 });
 const firstDue = (step: string) => items.filter((it) => stepOf(it) === step && it.next_due).map((it) => it.next_due!.due_at).sort()[0]?.slice(11);
 expect('first due in safety / batch', [firstDue('safety'), firstDue('batch')], ['18:34', '18:35']);

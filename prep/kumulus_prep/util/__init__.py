@@ -16,15 +16,15 @@ Nothing here knows about claims or the handbook; that lives in the pipeline modu
 from .config import DEFAULT_CONFIG, DEFAULT_RULES, load_config, load_rules
 from .dates import (MONTHS, NUMBER_WORDS, WEEKDAYS, WorkCalendar, humanize_delta, iso, next_weekday, number,
                     parse_date, parse_day_month, parse_ts)
-from .normalise import (PLATE_RX, eur, fmt_eur, norm_email, norm_name, norm_phone, norm_plate, osa_distance,
-                        plates_in, to_int)
+from .normalise import (PLATE_RX, district_of, eur, fmt_eur, norm_email, norm_name, norm_phone, norm_plate,
+                        osa_distance, plates_in, to_int)
 from .text import clean, first_match, fold, matches_any, rx, snippet
 
 __all__ = [
     "DEFAULT_CONFIG", "DEFAULT_RULES", "load_config", "load_rules",
     "MONTHS", "NUMBER_WORDS", "WEEKDAYS", "WorkCalendar", "humanize_delta", "iso", "next_weekday", "number",
     "parse_date", "parse_day_month", "parse_ts",
-    "PLATE_RX", "eur", "fmt_eur", "norm_email", "norm_name", "norm_phone", "norm_plate", "osa_distance",
+    "PLATE_RX", "district_of", "eur", "fmt_eur", "norm_email", "norm_name", "norm_phone", "norm_plate", "osa_distance",
     "plates_in", "to_int",
     "clean", "first_match", "fold", "matches_any", "rx", "snippet",
 ]

@@ -270,6 +270,10 @@
     "Theft": {"text": "[[LENA: next step for the theft claim, e.g. confirm the keys have arrived]]", "action": "Check that the keys arrived"}
   },
 
+  "districts": {
+    "note": "One place, one name: the voice agent and the intake form sometimes name the same district differently. Used for the Location tab and the call cross-check (P13).",
+    "aliases": {"Messestadt Riem": "Riem"}
+  },
   "glossary": {
     "note": "German terms the screens keep in German (UI rule), with their meaning from the handbook. Every German term shown gets a tooltip from here (P7).",
     "terms": [

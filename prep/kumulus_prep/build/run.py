@@ -5,9 +5,9 @@
     3. link       claims -> policies (with points), orphan messages -> claims, duplicates -> groups (R4)
     4. triage     work items, once with the rules only (to show what the reading changes) and once combined
     5. history    Lena's pre-storm handling of AI drafts, compared with the checks
-    6. assemble   kumulus_data.json; readings next to every text of the timelines
+    6. assemble   kumulus_data.json; readings next to every text of the timelines; every join (P12)
     7. write      tool_* tables in kumulus.db; schema and data version (P1); kumulus_data.json, report.md and
-                  the CSV files (deadlines.csv, P11)
+                  the CSV files (deadlines.csv, joins.csv)
 """
 
 from __future__ import annotations
@@ -18,13 +18,13 @@ from pathlib import Path
 
 from .. import read, store
 from ..history import evaluate_history
-from ..linking import group_claims, link_orphan_messages, resolve_policies
+from ..linking import build_joins, group_claims, link_orphan_messages, resolve_policies
 from ..loader import load_dataset
 from ..signals import reading_comparison
 from ..triage import build_work_items
 from ..util import WorkCalendar, load_rules, parse_ts
 from .assemble import assemble, json_default
-from .csv_exports import write_deadlines_csv
+from .csv_exports import write_deadlines_csv, write_joins_csv
 from .readings import attach_readings_to_timeline, reading_files, reading_summary
 from .report import render_report
 from .versions import SCHEMA_VERSION, data_version
@@ -93,6 +93,10 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
     # 5-6. Lena's baseline, then the document.
     history = evaluate_history(ds, matches, rules)
     data = assemble(ds, rules, now, matches, orphan_links, groups, items, history)
+    # P12, P13: every join with its score, confidence and status.
+    joins = build_joins(ds, matches, orphan_links, groups, rules)
+    data["summary"]["joins"] = joins.pop("summary")
+    data["joins"] = joins
     data["summary"]["reading"] = reading_summary(ds, rules, readers, reading_issues, items, lanes_rules_only)
     attach_readings_to_timeline(data["work_items"], ds, reading_issues)
 
@@ -114,4 +118,5 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
             json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=json_default), encoding="utf-8")
         (out / "report.md").write_text(render_report(data), encoding="utf-8")
         write_deadlines_csv(data, out)
+        write_joins_csv(data, out)
     return data

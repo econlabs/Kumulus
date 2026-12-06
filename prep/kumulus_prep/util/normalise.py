@@ -100,3 +100,11 @@ def fmt_eur(value: float | None) -> str:
     if value is None:
         return "?"
     return f"€{value:,.0f}" if float(value).is_integer() else f"€{value:,.2f}"
+
+
+def district_of(location: str | None, aliases: dict[str, str]) -> str | None:
+    """The district of a location 'street, district' under its canonical name ('Messestadt Riem' -> 'Riem')."""
+    if not location:
+        return None
+    district = location.rsplit(",", 1)[-1].strip()
+    return aliases.get(district, district)

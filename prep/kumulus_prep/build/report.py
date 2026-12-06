@@ -49,6 +49,18 @@ def _queue_and_lanes(s: dict) -> list[str]:
         f"- {q['plate_corrections']} plates misheard by the voice agent, corrected from the policy.",
         f"- {q['orphan_messages_linked']} of {q['orphan_messages']} customer messages without a claim linked "
         f"(replies to the noreply notification).",
+    ]
+    j = s.get("joins")
+    if j:
+        pl, ml, cl = j["policy_links"], j["message_links"], j["call_links"]
+        lines += [
+            f"- Joins: {pl['confirmed']} policy links confirmed, {pl['needs confirmation']} need confirmation, "
+            f"{pl['open']} open; messages: {ml['two_methods_agree']} with two agreeing methods, "
+            f"{ml['one_method']} by one method; {j['merges']['confirmed']} merges; {cl['confirmed']} of "
+            f"{sum(cl[x] for x in ('confirmed', 'needs confirmation', 'open'))} calls agree with their claim. "
+            f"**Open joins: {j['open']}.**",
+        ]
+    lines += [
         "",
         "## Lanes",
         "",

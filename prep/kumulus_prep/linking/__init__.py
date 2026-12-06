@@ -16,13 +16,15 @@ Submodules:
     policies.py     scoring and linking claims to policies
     orphans.py      linking messages without a claim
     duplicates.py   grouping claims of the same damage event (R4)
+    joins.py        every join with score, confidence and status, and the voice-call cross-check (P12, P13)
 """
 
 from .duplicates import group_claims
 from .identifiers import CLAIM_ID_RX, POLICY_NO_RX, PolicyIndex, claim_identifiers
+from .joins import build_joins
 from .models import ClaimGroup, PolicyMatch
 from .orphans import link_orphan_messages
 from .policies import resolve_policies, score_candidates
 
-__all__ = ["group_claims", "CLAIM_ID_RX", "POLICY_NO_RX", "PolicyIndex", "claim_identifiers", "ClaimGroup",
+__all__ = ["build_joins", "group_claims", "CLAIM_ID_RX", "POLICY_NO_RX", "PolicyIndex", "claim_identifiers", "ClaimGroup",
            "PolicyMatch", "link_orphan_messages", "resolve_policies", "score_candidates"]

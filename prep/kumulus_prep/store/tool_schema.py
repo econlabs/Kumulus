@@ -33,7 +33,7 @@ DROP VIEW IF EXISTS v_claim_overview; DROP VIEW IF EXISTS v_open_links; DROP VIE
 DROP VIEW IF EXISTS v_policies_with_several_events;
 DROP TABLE IF EXISTS tool_rule_checks; DROP TABLE IF EXISTS tool_deadlines; DROP TABLE IF EXISTS tool_draft_checks;
 DROP TABLE IF EXISTS tool_work_item_claims; DROP TABLE IF EXISTS tool_work_items; DROP TABLE IF EXISTS tool_message_links;
-DROP TABLE IF EXISTS tool_policy_links; DROP TABLE IF EXISTS tool_run;
+DROP TABLE IF EXISTS tool_policy_links; DROP TABLE IF EXISTS tool_run; DROP TABLE IF EXISTS tool_joins;
 
 -- The run's meta data (snapshot, versions, source files ...), one key per row.
 CREATE TABLE tool_run (key TEXT PRIMARY KEY, value TEXT);
@@ -51,6 +51,13 @@ CREATE TABLE tool_message_links (
     message_id TEXT PRIMARY KEY REFERENCES raw_messages(message_id),
     claim_id TEXT REFERENCES raw_claims(claim_id),
     method TEXT, via_noreply INTEGER, sent_at TEXT, sender TEXT, notes_json TEXT);
+
+-- Every join of the run (P12, P13): policy links, message links, merges and call links, with their status.
+CREATE TABLE tool_joins (
+    kind TEXT NOT NULL CHECK (kind IN ('policy_link', 'message_link', 'merge', 'call_link')),
+    from_id TEXT NOT NULL, to_id TEXT, method TEXT, score INTEGER, confidence TEXT, points TEXT,
+    runner_up TEXT, status TEXT NOT NULL CHECK (status IN ('confirmed', 'needs confirmation', 'open')),
+    detail_json TEXT);
 
 -- One row per work item (a damage event; duplicates merged): lane, rank, next deadline, why.
 CREATE TABLE tool_work_items (
@@ -100,7 +107,7 @@ LEFT JOIN tool_policy_links l ON l.claim_id = c.claim_id
 LEFT JOIN tool_work_item_claims wc ON wc.claim_id = c.claim_id
 LEFT JOIN tool_work_items w ON w.work_item_id = wc.work_item_id;
 
--- Policy links a person still has to confirm or resolve.
+-- Policy links a person still has to confirm or resolve (the same as tool_joins with status <> 'confirmed').
 CREATE VIEW v_open_links AS
 SELECT claim_id, method, confidence, score FROM tool_policy_links
 WHERE method = 'unresolved' OR (method = 'matched' AND confidence <> 'high');

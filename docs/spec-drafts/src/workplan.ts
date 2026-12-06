@@ -193,7 +193,8 @@ const CHANNEL_TITLES: Record<ReplyChannel, string> = {
   app: 'Kumulus app', email: 'Email', whatsapp: 'WhatsApp', sms: 'SMS (voice claims)',
 };
 
-export const districtOf = (it: WorkItem): string => it.location.split(',').pop()?.trim() || 'Unknown';
+/** The district as the pipeline names it (aliases merged, P13). */
+export const districtOf = (it: WorkItem): string => it.district || 'Unknown';
 
 /** Keys an item belongs to. Only the question tab allows several groups per item. */
 function keysOf(it: WorkItem, by: GroupBy, now: Minutes): string[] {

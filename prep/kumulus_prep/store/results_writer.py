@@ -38,6 +38,7 @@ def write_results(db_path: str | Path, data: dict, reading: dict | None = None) 
         con.executemany("INSERT INTO tool_run VALUES (?, ?)", [(k, _j(v) if not isinstance(v, str) else v)
                                                               for k, v in data["meta"].items()])
         _write_links(con, data)
+        _write_joins(con, data.get("joins", {}))
         for it in data["work_items"]:
             _write_work_item(con, it)
         con.commit()
@@ -61,6 +62,23 @@ def _write_links(con: sqlite3.Connection, data: dict) -> None:
         con.execute("INSERT INTO tool_message_links VALUES (?,?,?,?,?,?,?)",
                     (o["message_id"], o["claim_id"], o["method"], int(o["via_noreply"]), o["sent_at"],
                      o["sender"], _j(o["notes"])))
+
+
+def _write_joins(con: sqlite3.Connection, joins: dict) -> None:
+    """Every join (P12): kind, from, to, method, score, confidence, points, runner-up, status, details."""
+    for r in joins.get("policy_links", []):
+        ru = r["runner_up"]
+        con.execute("INSERT INTO tool_joins VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (r["kind"], r["from"], r["to"], r["method"], r["score"], r["confidence"], r["points_text"],
+                     f"{ru['policy_id']} ({ru['score']})" if ru else None, r["status"], _j(r["points"])))
+    for r in joins.get("message_links", []):
+        con.execute("INSERT INTO tool_joins VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (r["kind"], r["from"], r["to"], r["method"], None, None, None, None, r["status"],
+                     _j({"methods": r["methods"], "agree": r["methods_agree"]})))
+    for r in joins.get("merges", []) + joins.get("call_links", []):
+        detail = {k: v for k, v in r.items() if k not in ("kind", "from", "to", "method", "status")}
+        con.execute("INSERT INTO tool_joins VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (r["kind"], r["from"], r["to"], r["method"], None, None, None, None, r["status"], _j(detail)))
 
 
 def _write_work_item(con: sqlite3.Connection, it: dict) -> None:

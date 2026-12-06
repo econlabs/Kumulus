@@ -24,7 +24,7 @@ from ..deadlines import detect_deadlines
 from ..linking import ClaimGroup, PolicyMatch
 from ..loader import Dataset
 from ..signals import extract_signals
-from ..util import WorkCalendar, iso
+from ..util import WorkCalendar, district_of, iso
 from .actions import actions_for
 from .drafts import check_pending_drafts
 from .facts import collect_facts
@@ -98,6 +98,7 @@ def _work_item(ds: Dataset, matches: dict[str, PolicyMatch], g: ClaimGroup, orph
         "opened_at": iso(min(ds.claims[c]["opened_at"] for c in g.members)),
         "member_channels": [ds.claims[c]["channel"] for c in g.members],
         "statuses": statuses, "location": master.get("location"),
+        "district": district_of(master.get("location"), rules["districts"]["aliases"]),
         "master_claim": master, "policy_row": pol, "coverage_check": cov,
         "reply_channel": channel, "signals": sig, "deadlines": deadlines,
         "lane": lane, "sub_lane": sub_lane, "reasons": reasons, "open_questions": f.questions,

@@ -3,7 +3,7 @@
     output/deadlines.csv   one row per deadline: work item, claim, kind, rule, due time, hard, source type,
                            source, quote, why
     output/joins.csv       one row per join: kind, from, to, method, score, confidence, points, runner-up,
-                           status (added with P12)
+                           status
 """
 
 from __future__ import annotations
@@ -24,6 +24,34 @@ def write_deadlines_csv(data: dict, out: Path) -> int:
             for it in data["work_items"] for d in it["deadlines"]]
     with open(out / "deadlines.csv", "w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=DEADLINE_COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+    return len(rows)
+
+
+JOIN_COLUMNS = ["kind", "from", "to", "method", "score", "confidence", "points", "runner_up", "status"]
+
+
+def write_joins_csv(data: dict, out: Path) -> int:
+    """Write output/joins.csv: policy links, message links, merges and call links; returns the number of rows."""
+    j = data["joins"]
+    rows = []
+    for r in j["policy_links"]:
+        ru = r["runner_up"]
+        rows.append({"kind": r["kind"], "from": r["from"], "to": r["to"] or "", "method": r["method"],
+                     "score": r["score"], "confidence": r["confidence"], "points": r["points_text"],
+                     "runner_up": f"{ru['policy_id']} ({ru['score']})" if ru else "", "status": r["status"]})
+    for r in j["message_links"]:
+        agree = {True: "both methods agree", False: "methods disagree", None: "one method"}[r["methods_agree"]]
+        rows.append({"kind": r["kind"], "from": r["from"], "to": r["to"] or "", "method": f"{r['method']} ({agree})",
+                     "score": "", "confidence": "", "points": "", "runner_up": "", "status": r["status"]})
+    for r in j["merges"] + j["call_links"]:
+        detail = "; ".join(f"{k} {v}" for k, v in r.get("checks", {}).items())
+        rows.append({"kind": r["kind"], "from": r["from"], "to": r["to"] or "",
+                     "method": r["method"] + (f" ({detail})" if detail else ""), "score": "", "confidence": "",
+                     "points": "", "runner_up": "", "status": r["status"]})
+    with open(out / "joins.csv", "w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=JOIN_COLUMNS)
         writer.writeheader()
         writer.writerows(rows)
     return len(rows)

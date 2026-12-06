@@ -211,6 +211,25 @@ export interface PolicyMatch {
   notes: string[];
   runner_up: { policy_id: string; score: number } | null;
   plate_discrepancy: { reported: string; policy: string } | null;
+  /** P12: points per identifier that matched, e.g. plate +4 ("M-JG 8991" vs "M-JK 8991", one character differs). */
+  points: { identifier: string; on_claim: string; on_policy: string | null; points: number; note: string | null }[];
+  rule: string;   // the confidence rule in words
+}
+
+/** P12, P13: every join of the run with its status. */
+export type JoinStatus = 'confirmed' | 'needs confirmation' | 'open';
+export interface Joins {
+  policy_links: { kind: 'policy_link'; from: string; to: string | null; channel: string; method: PolicyMatch['method'];
+    score: number; confidence: PolicyMatch['confidence']; points: PolicyMatch['points']; points_text: string;
+    runner_up: PolicyMatch['runner_up']; notes: string[]; status: JoinStatus }[];
+  message_links: { kind: 'message_link'; from: string; to: string | null; method: string | null;
+    methods: { method: string; claim_id: string | null; candidates?: string[] }[]; methods_agree: boolean | null;
+    sender: string; sent_at: LocalDateTime; notes: string[]; status: JoinStatus }[];
+  merges: { kind: 'merge'; from: string; to: string; method: string; policy_id: string; event_date: string;
+    kept_channel: string; kept_opened_at: LocalDateTime; merged_channel: string; merged_opened_at: LocalDateTime;
+    same_event_type: boolean; why_kept: string; status: JoinStatus }[];
+  call_links: { kind: 'call_link'; from: string; to: string | null; method: 'claim_id';
+    checks: Record<'name' | 'plate' | 'phone' | 'damage' | 'policy_no' | 'location', string>; status: JoinStatus }[];
 }
 
 export interface AiDraft {
@@ -332,6 +351,7 @@ export interface WorkItem {
   statuses: Record<string, string>;      // claim_id -> status
   master_claim_status: string;
   location: string;                      // "Street, District"
+  district: string | null;               // P13: the district under its canonical name ("Messestadt Riem" -> "Riem")
   coverage_check: CoverageCheck;
   reply_channel: ReplyChannel;
   signals: Signals;
@@ -480,6 +500,7 @@ export interface KumulusData {
   deadlines: QueueDeadline[];
   work_items: WorkItem[];
   claims: Record<string, Claim>;
+  joins: Joins;                          // P12, P13
   policies: Record<string, Policy>;
   orphan_messages: {
     message_id: string; claim_id: string | null; method: string; sent_at: LocalDateTime;
