@@ -1,16 +1,27 @@
-"""Load the claims export (xlsx or a folder of per-tab CSVs) into typed rows with indexes."""
+"""Load the raw tables of kumulus.db into typed rows with the indexes the pipeline needs.
+
+The export reaches the pipeline only through the SQLite store (SPEC P16): ``store`` imports the Excel file
+or CSV folder unchanged into raw_* tables, and this module reads them back. Here, and only here, values get
+their Python types: timestamps become datetimes, dates become dates, counts become ints. The raw tables
+keep the sheet's text.
+
+The ``Dataset`` holds every tab keyed by id, plus indexes (messages per claim, attachments per message,
+drafts per claim, the call of a claim, the transcript of a call) and, after the run loaded them, the AI
+readings of the inbound texts.
+"""
 
 from __future__ import annotations
 
-import csv
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .util import clean, parse_date, parse_ts, to_int
 
+# The seven tabs of the export the pipeline needs.
 TABS = ["claims", "policies", "messages", "attachments", "ai_drafts", "voice_calls", "voice_transcripts"]
 
+# Columns that get a type when loaded (everything else stays text).
 TIMESTAMP_FIELDS = {
     "claims": ["opened_at", "last_activity_at"],
     "messages": ["sent_at", "read_by_customer_at"],
@@ -28,41 +39,9 @@ INT_FIELDS = {
 }
 
 
-def _rows_from_sheet(ws) -> list[dict]:
-    rows = ws.iter_rows(values_only=True)
-    header = [clean(h) for h in next(rows)]
-    out = []
-    for values in rows:
-        record = {h: clean(v) for h, v in zip(header, values) if h}
-        if any(v is not None for v in record.values()):
-            out.append(record)
-    return out
-
-
-def read_xlsx(path: Path) -> dict[str, list[dict]]:
-    import openpyxl  # imported lazily so CSV input works without it
-
-    wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
-    missing = [t for t in TABS if t not in wb.sheetnames]
-    if missing:
-        raise ValueError(f"{path.name} is missing tabs: {missing}")
-    return {tab: _rows_from_sheet(wb[tab]) for tab in TABS}
-
-
-def read_csv_dir(path: Path) -> dict[str, list[dict]]:
-    data = {}
-    for tab in TABS:
-        candidates = list(path.glob(f"*{tab}*.csv"))
-        if not candidates:
-            raise ValueError(f"No CSV for tab '{tab}' in {path}")
-        with open(candidates[0], encoding="utf-8-sig", newline="") as fh:
-            data[tab] = [{k: clean(v) for k, v in row.items()} for row in csv.DictReader(fh)
-                         if any(clean(v) for v in row.values())]
-    return data
-
-
 @dataclass
 class Dataset:
+    """The export as typed rows, keyed by id, with indexes; the input of every pipeline step."""
     source: str
     claims: dict[str, dict]
     policies: dict[str, dict]
@@ -75,14 +54,14 @@ class Dataset:
     drafts_by_claim: dict[str, list[dict]] = field(default_factory=dict)
     call_by_claim: dict[str, dict] = field(default_factory=dict)
     msgs_by_claim: dict[str, list[dict]] = field(default_factory=dict)
-    # AI reading of the inbound texts (P17): valid readings keyed (source, id), the texts, rules vs reading
+    # AI reading of the inbound texts (P17): valid readings keyed (source, id), the texts, rules vs reading.
     readings: dict = field(default_factory=dict)
     reading_units: dict = field(default_factory=dict)
     reading_comparison: dict = field(default_factory=dict)
     reading_mode: str = "combined"      # "rules_only" only to show what the reading changed
 
     def reindex_messages(self) -> None:
-        """Rebuild the claim -> messages index from claim_ref (export link or our own link)."""
+        """Rebuild the claim -> messages index from ``claim_ref`` (export link or our own link)."""
         index = defaultdict(list)
         for m in self.messages.values():
             if m.get("claim_ref"):
@@ -91,10 +70,12 @@ class Dataset:
                               for k, v in index.items()}
 
     def msgs_for(self, claim_id: str) -> list[dict]:
+        """The messages of a claim in time order (empty list if none)."""
         return self.msgs_by_claim.get(claim_id, [])
 
 
 def _type_rows(tab: str, rows: list[dict]) -> list[dict]:
+    """Give the timestamp, date and integer columns of a tab their Python types (in place)."""
     for row in rows:
         for f in TIMESTAMP_FIELDS.get(tab, []):
             row[f] = parse_ts(row.get(f))
@@ -105,42 +86,22 @@ def _type_rows(tab: str, rows: list[dict]) -> list[dict]:
     return rows
 
 
-def load_dataset(path: str | Path) -> Dataset:
-    from . import store  # lazy: store imports TABS from this module
+def _link_messages_to_claims(messages: dict[str, dict], claim_ids: set[str]) -> None:
+    """Set ``claim_ref`` and ``link_method`` from the export's claim_id where that claim exists.
 
-    path = Path(path)
-    if store.is_database(path):
-        raw = {tab: [{k: clean(v) for k, v in row.items()} for row in rows
-                     if any(clean(v) is not None for v in row.values())]
-               for tab, rows in store.read_raw(path).items()}
-        source = store.source_files(path)
-    else:
-        raw = read_csv_dir(path) if path.is_dir() else read_xlsx(path)
-        source = path.name
-    typed = {tab: _type_rows(tab, rows) for tab, rows in raw.items()}
-
-    messages = {m["message_id"]: m for m in typed["messages"]}
-    claim_ids = {c["claim_id"] for c in typed["claims"]}
+    A message without a claim, or one that names a claim not in the data (possible in rows added onsite),
+    gets no claim_ref; the orphan linking (linking/orphans.py) links it, so the message isn't lost.
+    """
     for m in messages.values():
-        # resolved claim; empty for orphans, which linking fills. A claim_id that names no claim in the
-        # data (possible in rows added onsite) is treated like a missing one, so the message isn't lost.
         known = m.get("claim_id") in claim_ids
         m["claim_ref"] = m.get("claim_id") if known else None
         m["link_method"] = "export" if known else None
 
-    ds = Dataset(
-        source=source,
-        claims={c["claim_id"]: c for c in typed["claims"]},
-        policies={p["policy_id"]: p for p in typed["policies"]},
-        messages=messages,
-        attachments=typed["attachments"],
-        drafts={d["draft_id"]: d for d in typed["ai_drafts"]},
-        calls={c["call_id"]: c for c in typed["voice_calls"]},
-        transcripts={},
-    )
 
+def _build_indexes(ds: Dataset, transcript_rows: list[dict]) -> None:
+    """Transcripts per call (spoken order), attachments per message, drafts per claim, call per claim, messages."""
     turns = defaultdict(list)
-    for t in typed["voice_transcripts"]:
+    for t in transcript_rows:
         turns[t["call_id"]].append(t)
     ds.transcripts = {k: sorted(v, key=lambda t: t["t_seconds"] or 0) for k, v in turns.items()}
 
@@ -156,4 +117,31 @@ def load_dataset(path: str | Path) -> Dataset:
 
     ds.call_by_claim = {c["claim_id"]: c for c in ds.calls.values()}
     ds.reindex_messages()
+
+
+def load_dataset(db_path: str | Path) -> Dataset:
+    """Read the raw tables of a kumulus.db into a typed, indexed Dataset."""
+    # Imported here: the store imports TABS from this module.
+    from . import store
+
+    db_path = Path(db_path)
+    # Empty strings become None, and rows without any value are dropped (as in the sheet).
+    raw = {tab: [{k: clean(v) for k, v in row.items()} for row in rows
+                 if any(clean(v) is not None for v in row.values())]
+           for tab, rows in store.read_raw(db_path).items()}
+    typed = {tab: _type_rows(tab, rows) for tab, rows in raw.items()}
+
+    messages = {m["message_id"]: m for m in typed["messages"]}
+    _link_messages_to_claims(messages, {c["claim_id"] for c in typed["claims"]})
+    ds = Dataset(
+        source=store.source_files(db_path),
+        claims={c["claim_id"]: c for c in typed["claims"]},
+        policies={p["policy_id"]: p for p in typed["policies"]},
+        messages=messages,
+        attachments=typed["attachments"],
+        drafts={d["draft_id"]: d for d in typed["ai_drafts"]},
+        calls={c["call_id"]: c for c in typed["voice_calls"]},
+        transcripts={},
+    )
+    _build_indexes(ds, typed["voice_transcripts"])
     return ds

@@ -1,4 +1,10 @@
-"""Lena's pre-storm handling of AI drafts as ground truth: what did she change, and would our checks have caught it?"""
+"""Lena's pre-storm handling of AI drafts as ground truth: what did she change, and would our checks have caught it?
+
+Before the storm Lena handled 91 AI drafts: sent unchanged, edited, or discarded. Each draft is checked as
+of the moment it was written (only what the AI could know then), and the result is compared with what Lena
+did. The evidence for How it works: the checks flag the drafts she changed and leave the ones she sent
+unchanged clean, and an edit removes exactly the flags the checks raised.
+"""
 
 from __future__ import annotations
 
@@ -10,29 +16,36 @@ from .loader import Dataset
 from .signals import extract_signals
 
 
+def _check_handled_draft(ds: Dataset, d: dict, matches: dict[str, PolicyMatch], rules: dict) -> dict:
+    """One handled draft: its flags as of its creation, Lena's action, and which flags her edit removed."""
+    sig = extract_signals(ds, [d["claim_id"]], matches, rules, until=d["created_at"])
+    ctx = draft_context(ds, d["claim_id"], None, matches, sig, rules, now=d["created_at"],
+                        reply_channel=d.get("reply_channel"))
+    flags = check_draft(d["draft_text"], ctx, rules)
+    v = verdict(flags, classify(d["draft_text"], rules), rules)
+    # What Lena's edit removed: the flags of the draft that her sent text no longer has.
+    removed = []
+    if d["status"] == "edited" and d.get("sent_text"):
+        after = {f["id"] for f in check_draft(d["sent_text"], ctx, rules)}
+        removed = sorted({f["id"] for f in flags} - after)
+    return {
+        "draft_id": d["draft_id"], "claim_id": d["claim_id"], "event_type": ds.claims[d["claim_id"]]["event_type"],
+        "lena_action": d["status"], "lena_changed": d["status"] in ("edited", "discarded"),
+        "flagged": v["verdict"] != "ok", "verdict": v["verdict"], "category": v["category"],
+        "flags": [f["id"] for f in flags], "flags_removed_by_lena": removed,
+    }
+
+
 def evaluate_history(ds: Dataset, matches: dict[str, PolicyMatch], rules: dict) -> dict:
+    """Compare the checks with Lena's decisions on every handled draft (see the module docstring)."""
     handled = sorted((d for d in ds.drafts.values() if d["status"] != "pending"), key=lambda d: d["created_at"])
-    rows = []
-    for d in handled:
-        sig = extract_signals(ds, [d["claim_id"]], matches, rules, until=d["created_at"])
-        ctx = draft_context(ds, d["claim_id"], None, matches, sig, rules, now=d["created_at"],
-                            reply_channel=d.get("reply_channel"))
-        flags = check_draft(d["draft_text"], ctx, rules)
-        v = verdict(flags, classify(d["draft_text"], rules), rules)
-        removed = []
-        if d["status"] == "edited" and d.get("sent_text"):
-            after = {f["id"] for f in check_draft(d["sent_text"], ctx, rules)}
-            removed = sorted({f["id"] for f in flags} - after)
-        rows.append({
-            "draft_id": d["draft_id"], "claim_id": d["claim_id"], "event_type": ds.claims[d["claim_id"]]["event_type"],
-            "lena_action": d["status"], "lena_changed": d["status"] in ("edited", "discarded"),
-            "flagged": v["verdict"] != "ok", "verdict": v["verdict"], "category": v["category"],
-            "flags": [f["id"] for f in flags], "flags_removed_by_lena": removed,
-        })
+    rows = [_check_handled_draft(ds, d, matches, rules) for d in handled]
 
     def count(pred):
+        """Rows for which ``pred`` is true."""
         return sum(1 for r in rows if pred(r))
 
+    # The 2 x 2 table: flagged by the checks x changed by Lena.
     confusion = {
         "flagged_and_changed": count(lambda r: r["flagged"] and r["lena_changed"]),
         "flagged_but_sent_unchanged": count(lambda r: r["flagged"] and not r["lena_changed"]),
