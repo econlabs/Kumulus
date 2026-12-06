@@ -30,7 +30,8 @@ from .links import apply_link_decisions, confirmed_links, split_claims
 from .messages import add_sent_messages
 from .reader import SCHEMA_FILE, SCHEMA_VERSION, Workspace, read_workspace
 from .resolve import resolve
+from .summary import workspace_summary
 
 __all__ = ["apply_closed", "check_named_deadlines", "deadlines_met", "hold_overlay", "last_inbound_at",
            "apply_link_decisions", "confirmed_links", "split_claims", "add_sent_messages", "SCHEMA_FILE",
-           "SCHEMA_VERSION", "Workspace", "read_workspace", "resolve"]
+           "SCHEMA_VERSION", "Workspace", "read_workspace", "resolve", "workspace_summary"]

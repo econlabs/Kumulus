@@ -29,6 +29,9 @@ def _parser() -> argparse.ArgumentParser:
                         help="Extra readings file (AI reading of new texts); repeatable. The committed "
                              "prep/claude/message_readings.json and '<file>.readings.json' next to every "
                              "--append file are always used.")
+    parser.add_argument("--workspace", default=None, metavar="FILE",
+                        help="workspace.db downloaded from the app ('Download my work'): Lena's sent replies, "
+                             "handovers, holds, closed cases and link decisions count in this run (P18)")
     parser.add_argument("--config", default=None, help="config.yaml (default: the one next to the package)")
     parser.add_argument("--rules", default=None, help="rules.json (default: the one next to the package)")
     parser.add_argument("--snapshot", default=None,
@@ -43,9 +46,19 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
 
     data = run(args.input, rules_path=args.rules, snapshot=args.snapshot, out_dir=args.out, append=args.append,
-               readings=args.readings, config=args.config)
+               readings=args.readings, config=args.config, workspace=args.workspace)
     # The moment the run works as of, and where it came from (P19).
     print(f"Snapshot {data['meta']['snapshot_at'].replace('T', ' ')} (from {data['meta']['snapshot_from']})")
+    # Lena's work read back from the app (P18).
+    w = data["meta"].get("workspace")
+    if w:
+        print(f"Workspace {w['file']} ({w['actions']} actions, made on data {w['data_version']}): "
+              f"replies counted {w['replies_counted']}, deadlines met {w['deadlines_met']}, on hold {w['on_hold']}, "
+              f"closed {w['closed']}, links rejected {w['links_rejected']}, claims split {w['claims_split']}")
+        for label, rows in (("made after the snapshot, not counted yet", w["later"]),
+                            ("not found in this data", w["not_found"]), ("not applied", w["not_applied"])):
+            if rows:
+                print(f"  {len(rows)} {label}: " + "; ".join(rows[:3]) + (" ..." if len(rows) > 3 else ""))
     # What was imported, and any problem with it.
     for imp in data["meta"]["imports"]:
         rows = ", ".join(f"{t} +{c['inserted']}" for t, c in imp["rows"].items() if c["inserted"])

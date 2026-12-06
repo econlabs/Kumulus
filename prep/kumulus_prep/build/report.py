@@ -1,7 +1,7 @@
 """The Markdown report (``output/report.md``): the run's numbers for humans, the memo and the CI summary.
 
-Sections in order: imports into the database (with a warning about data later than the snapshot), the
-queue clean-up and joins, lanes, the AI reading, the plausibility checks, the handbook check per work item, deadlines, the pending AI
+Sections in order: imports into the database (with a warning about data later than the snapshot), Lena's
+work read back from the app (only with --workspace), the queue clean-up and joins, lanes, the AI reading, the plausibility checks, the handbook check per work item, deadlines, the pending AI
 drafts, our suggested replies, Lena's pre-storm handling as ground truth, the top of Lena's list, and the
 questions to answer once.
 """
@@ -31,6 +31,27 @@ def _imports(meta: dict) -> list[str]:
         lines += [""] + [f"**Warning: data later than the snapshot {meta['snapshot_at'].replace('T', ' ')} is not used.** "
                          "Re-run with a later `--snapshot` to include it."]
         lines += [f"- {a['tab']}.{a['column']}: {a['rows']} row(s), latest {a['latest']}" for a in meta["after_snapshot"]]
+    return lines
+
+
+def _workspace(w: dict | None) -> list[str]:
+    """Lena's work read back from the app (P18): what counted, and rows whose claims are no longer in the data."""
+    if not w:
+        return []
+    lines = ["", "## Lena's work read back from the app", "",
+             f"Workspace `{w['file']}`: {w['actions']} actions, made on data version {w['data_version']}.", "",
+             "| Counted in this run | Number |", "|---|---:|",
+             f"| Replies to customers, counted as outbound (R7 met) | {w['replies_counted']} |",
+             f"| Deadlines met by a handover or a message | {w['deadlines_met']} |",
+             f"| On hold (in follow-up until the date) | {w['on_hold']} |",
+             f"| Closed by Lena | {w['closed']} |",
+             f"| Policy links rejected (ask the customer) | {w['links_rejected']} |",
+             f"| Claims split from a merged case | {w['claims_split']} |"]
+    if w["later"] or w["not_found"] or w["not_applied"]:
+        lines += ["", "Not counted:"]
+    lines += [f"- Made after the snapshot, not counted yet: {x}" for x in w["later"]]
+    lines += [f"- Not found in this data: {x}" for x in w["not_found"]]
+    lines += [f"- Not applied: {x}" for x in w["not_applied"]]
     return lines
 
 
@@ -179,6 +200,7 @@ def render_report(data: dict) -> str:
         "",
     ]
     lines += _imports(meta)
+    lines += _workspace(meta.get("workspace"))
     lines += [""] + _queue_and_lanes(s)
     lines += _reading(s.get("reading"))
     lines += _consistency(s)

@@ -2,7 +2,8 @@
 
     1. store      import the export into SQLite unchanged (raw layer), append extra rows (never overwrite)
     2. load       read the raw tables into a Dataset; load and check the AI readings
-    3. link       claims -> policies (with points), orphan messages -> claims, duplicates -> groups (R4)
+    3. link       claims -> policies (with points), orphan messages -> claims, duplicates -> groups (R4);
+                  with --workspace, Lena's link decisions and sent messages count first (P18)
     4. triage     work items, once with the rules only (to show what the reading changes) and once combined;
                   then Claude's texts replace templates where they are current and pass the checks (P5)
     5. history    Lena's pre-storm handling of AI drafts, compared with the checks
@@ -27,6 +28,8 @@ from ..loader import load_dataset
 from ..signals import reading_comparison
 from ..triage import build_work_items
 from ..util import WorkCalendar, load_rules, parse_ts
+from ..workspace import (add_sent_messages, apply_link_decisions, check_named_deadlines, read_workspace, resolve,
+                         split_claims, workspace_summary)
 from .assemble import assemble, json_default
 from .csv_exports import write_deadlines_csv, write_joins_csv
 from .readings import attach_readings_to_timeline, reading_files, reading_summary
@@ -74,11 +77,13 @@ class Prepared:
     groups: list
     items: list
     lanes_rules_only: dict
+    workspace: dict | None = None     # what was read back from workspace.db (P18)
 
 
 def prepare(input_path: str | Path, rules_path: str | Path | None = None, snapshot: str | None = None,
             out_dir: str | Path | None = "output", append: list[str | Path] | None = None,
-            readings: list[str | Path] | None = None, config: str | Path | dict | None = None) -> Prepared:
+            readings: list[str | Path] | None = None, config: str | Path | dict | None = None,
+            workspace: str | Path | None = None) -> Prepared:
     """Steps 1-4: store, load, link and triage. Used by ``run`` and by the Claude-answers tool, which needs the
     work items with their template texts. See ``run`` for the arguments."""
     rules = load_rules(rules_path, config)
@@ -96,10 +101,17 @@ def prepare(input_path: str | Path, rules_path: str | Path | None = None, snapsh
     ds.readings, reading_issues, readers = read.load_readings(files, ds.reading_units, rules)
     ds.reading_comparison = reading_comparison(ds.reading_units, ds.readings, rules)
 
-    # 3. Links and groups.
+    # 3. Links and groups. With --workspace, Lena's work counts first where it changes them (P18): her link
+    #    decisions, her replies to customers, the claims she split from a merged case.
+    ws = resolve(read_workspace(workspace), ds.claims, now) if workspace else None
+    check_named_deadlines(ws, rules)
     matches = resolve_policies(ds, rules)
+    rejected = apply_link_decisions(matches, ws)
     orphan_links = link_orphan_messages(ds, matches)
-    groups = group_claims(ds, matches)
+    added = add_sent_messages(ds, ws)
+    ds.workspace = ws
+    split = split_claims(ws)
+    groups = group_claims(ds, matches, split)
 
     # 4. Triage: once without the reading, to show what the reading changed; then for real.
     ds.reading_mode = "rules_only"
@@ -107,14 +119,15 @@ def prepare(input_path: str | Path, rules_path: str | Path | None = None, snapsh
                                                                         cal, now)}
     ds.reading_mode = "combined"
     items = build_work_items(ds, matches, groups, orphan_links, rules, cal, now)
+    counted = {"replies_counted": added, "links_rejected": rejected, "claims_split": len(split)}
     return Prepared(rules, now, snapshot_from, db_path, tmp, ds, reading_issues, readers, files, matches,
-                    orphan_links, groups, items, lanes_rules_only)
+                    orphan_links, groups, items, lanes_rules_only, workspace_summary(ws, items, counted))
 
 
 def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: str | None = None,
         out_dir: str | Path | None = "output", append: list[str | Path] | None = None,
         readings: list[str | Path] | None = None, config: str | Path | dict | None = None,
-        answers: str | Path | None = ANSWERS_FILE) -> dict:
+        answers: str | Path | None = ANSWERS_FILE, workspace: str | Path | None = None) -> dict:
     """Run the whole pipeline and return the JSON document (also written to ``out_dir`` if given).
 
     Args:
@@ -126,8 +139,9 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
         append: extra export files to add to the database, in order.
         readings: extra readings files, loaded after the committed one.
         answers: the Claude-written texts (P5); None runs with the template texts only.
+        workspace: a workspace.db downloaded from the app: Lena's work counts in this run (P18).
     """
-    p = prepare(input_path, rules_path, snapshot, out_dir, append, readings, config)
+    p = prepare(input_path, rules_path, snapshot, out_dir, append, readings, config, workspace)
     rules, now, ds, matches, orphan_links, groups, items = (p.rules, p.now, p.ds, p.matches, p.orphan_links,
                                                             p.groups, p.items)
     db_path, tmp, readers, reading_issues, lanes_rules_only = p.db_path, p.tmp, p.readers, p.reading_issues, \
@@ -154,10 +168,12 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
     data["meta"]["imports"] = store.imports(db_path)
     data["meta"]["after_snapshot"] = store.rows_after(db_path, now.strftime("%Y-%m-%d %H:%M"))
     data["meta"]["snapshot_from"] = p.snapshot_from
+    data["meta"]["workspace"] = p.workspace
     # P1: the app checks the schema, and keys Lena's saved work by the data version.
     data["meta"]["schema_version"] = SCHEMA_VERSION
     data["meta"]["data_version"] = data_version(data["meta"]["imports"], rules,
-                                                p.readings_files + ([Path(answers)] if answers else []))
+                                                p.readings_files + ([Path(answers)] if answers else []) +
+                                                ([Path(workspace)] if workspace else []))
     if tmp:
         tmp.cleanup()
     if out_dir:
