@@ -156,6 +156,24 @@ show.forEach((s) => console.log('  ' + s));
 expect(`check parity on ${drafts} AI drafts (mismatches)`, draftMismatch, 0);
 expect(`check parity on ${msgs} suggested replies (mismatches)`, msgMismatch, 0);
 
+// Overview pane (SPEC section 9, I4, I7)
+expect('storm coverage (I4)', data.summary.storm_coverage, { Teilkasko: 84, Vollkasko: 77, Haftpflicht: 28 });
+{
+  const W = data.work_items;
+  const sig = (w: (typeof W)[number]) => w.signals;
+  expect("don't miss: must not drive (all, storm), injury, vulnerable, needs car, wants a call, frustrated, lawyer letters", [
+    W.filter((w) => sig(w).must_not_drive).length, W.filter((w) => w.storm && sig(w).must_not_drive).length,
+    W.filter((w) => sig(w).injury).length, W.filter((w) => sig(w).vulnerable).length,
+    W.filter((w) => sig(w).needs_car.length > 0).length, W.filter((w) => sig(w).callback_requested).length,
+    W.filter((w) => sig(w).frustration > 0).length, data.deadlines.filter((d) => d.kind === 'lawyer_response').length,
+  ], [46, 41, 1, 1, 38, 26, 45, 4]);
+  const due = W.map((w) => w.next_due?.due_at).filter((x): x is string => !!x && x >= '2026-07-14T07:45' && x <= '2026-07-15T07:45');
+  expect('deadlines per hour: before 18:00, 18:00-23:59, Wed 00-04:59, Wed 05-07:45 (within 24 h)', [
+    due.filter((x) => x < '2026-07-14T18:00').length, due.filter((x) => x >= '2026-07-14T18:00' && x < '2026-07-15T00:00').length,
+    due.filter((x) => x >= '2026-07-15T00:00' && x < '2026-07-15T05:00').length, due.filter((x) => x >= '2026-07-15T05:00').length,
+  ], [2, 130, 16, 44]);
+}
+
 // P17: AI reading of the inbound texts
 const rd = data.summary.reading!;
 expect('reading: texts, valid, unread customer texts, lane changes', [rd.texts, rd.valid, rd.customer_texts_unread.length, rd.lane_changes.length], [445, 445, 0, 0]);

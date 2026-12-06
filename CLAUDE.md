@@ -14,6 +14,9 @@ The case itself is in `docs/assignment.md`; the handbook text in `docs/handbook.
   without a valid reading never stays in the batch. `python -m kumulus_prep.read` can produce the file via API.
 - Phrase lists and thresholds live only in `prep/rules.json`. The app reads them from the JSON.
 - The export is imported unchanged into SQLite (`raw_*` tables). Never modify raw rows; derived data goes into `tool_*` tables.
+- The web app writes only `workspace.db` (Lena's work, SQLite WASM in the browser, OPFS). It opens `kumulus.db`
+  read-only and never writes the Excel files, `raw_*` or `tool_*` tables (SPEC I3, section 14.2).
+- Four panes: Overview, Claims, Activity, How it works (SPEC I1). Every count in the app is in work items (249), not claims (I2).
 - Numbers shown in the app or written in docs come from the pipeline output, not from hand-typed values.
 - UI language is English. German insurance terms (Teilkasko, Reparaturfreigabe, Personenschaden …) stay German
   and get a tooltip from the handbook glossary.
