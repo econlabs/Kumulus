@@ -324,5 +324,28 @@
       "follow_up": "Internal follow-up, not urgent",
       "no_action": "Nothing to do today"
     }
+  },
+  "workspace": {
+    "note": "P18: how Lena's work from workspace.db counts in the next pipeline run. A reply to the customer (R7) is met by any reply she sent to the customer or a logged call. Every other deadline is met only by the action named here, to the party named here ('any' = any party); the app offers only these when Lena says which deadline an action answers. Anything else is reported, never counted.",
+    "deadline_met_by": {
+      "personenschaden_handover": {"handover": "personenschaden"},
+      "repair_approval": {"handover": "workshop"},
+      "rental_limit": {"handover": "team_lead"},
+      "lawyer_response": {"message": "lawyer"},
+      "text_deadline": {"handover": "any", "message": "any"}
+    },
+    "teams": {
+      "personenschaden": "Personenschaden team",
+      "workshop": "Workshop",
+      "team_lead": "Team lead",
+      "dekra": "Dekra"
+    },
+    "parties": {
+      "customer": "Customer",
+      "lawyer": "Lawyer",
+      "workshop": "Workshop",
+      "assessor": "Assessor",
+      "other": "Someone else"
+    }
   }
 }

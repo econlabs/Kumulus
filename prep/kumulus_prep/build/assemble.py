@@ -24,7 +24,7 @@ from .summary import drafts_summary, lane_summary, queue_summary, question_clust
 # The sections of the rules the app needs: handbook texts, numbers and switches, autonomy, lanes, cover logic,
 # the check patterns and question types (live checks, P6), matching weights, the reading schema and the glossary (P7).
 _EXPORTED_RULES = ("handbook", "thresholds", "autonomy", "lanes", "coverage", "checks", "intents", "intent_handling",
-                   "matching", "reading", "glossary", "config")
+                   "matching", "reading", "glossary", "config", "workspace")
 
 # Lena's baseline: which keys of the history evaluation go into the summary.
 _BASELINE_KEYS = ("handled_drafts", "status_counts", "unchanged_rate", "checker_vs_lena", "recall_on_lena_changes",
