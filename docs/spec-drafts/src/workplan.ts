@@ -20,8 +20,8 @@ export interface Step {
 
 /** Order = consequence of delay first, then customers served per minute (decision D-2). */
 export const WORK_PLAN: Step[] = [
-  { id: 'today', n: '1', lane: 'today', title: 'Hard deadlines today', mode: 'check_and_send',
-    why: 'A handbook deadline falls today. Missing it costs the repair slot, breaks the 24-hour injury handover or the rental limit.',
+  { id: 'today', n: '1', lane: 'today', title: 'Due now', mode: 'check_and_send',
+    why: 'Hard deadlines of the day (repair slot, 24-hour injury handover, rental limit) and every item whose deadline falls within the next 2 hours or has passed today (D-12, D-14).',
     how: 'Check and send the prepared messages: internal handover first, then the customer.' },
   { id: 'safety', n: '2', lane: 'safety', title: 'Do-not-drive messages', mode: 'check_and_send',
     why: 'Broken glass or water inside: the car must not be driven (R5). Customers may drive to work this morning.',
@@ -79,8 +79,18 @@ export function hasHardDeadlineToday(it: WorkItem, now: Minutes): boolean {
   return it.deadlines.some((d) => d.hard && toMin(d.due_at) < endOfDay(now));
 }
 
+/** D-14: any deadline that falls due within the next 2 hours, or passed earlier today, pulls its item into step 1. */
+export const DUE_NOW_WINDOW = 120;
+export function isDueNow(it: WorkItem, now: Minutes): boolean {
+  const startOfDay = Math.floor(now / 1440) * 1440;
+  return it.deadlines.some((d) => {
+    const due = toMin(d.due_at);
+    return due >= startOfDay && due <= now + DUE_NOW_WINDOW;
+  });
+}
+
 export function stepOf(it: WorkItem, now?: Minutes): StepId {
-  if (now !== undefined && hasHardDeadlineToday(it, now)) return 'today';
+  if (now !== undefined && (hasHardDeadlineToday(it, now) || isDueNow(it, now))) return 'today';
   // Until P10 lands in the pipeline, batch items with a medium link are moved here.
   if (it.lane === 'batch' && hasUnconfirmedLink(it)) return 'confirm_link';
   return it.lane === 'review' ? (subLaneOf(it) as StepId) : (it.lane as StepId);

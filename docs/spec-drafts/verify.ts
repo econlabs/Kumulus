@@ -107,8 +107,8 @@ expect('hero next morning, only the batch done', [m2.inTime, m2.missed, m2.open]
 // --- D-11 medium links, D-12 escalation, D-13 alerts ----------------------------------------------
 expect('items with a medium-confidence link, by step', countBy(items.filter(hasUnconfirmedLink), (it) => stepOf(it)),
   { confirm_link: 4, questions: 4, safety: 2, not_covered: 1 });
-expect('no lawyer deadline is pulled into step 1 before Wed 08:00',
-  items.filter((it) => stepOf(it, toMin('2026-07-15T08:00')) === 'today').length, 3);
+const inStep1 = (t: string) => items.filter((it) => stepOf(it, toMin(t)) === 'today').length;
+expect('step 1 size at 07:45 / 16:30 / 17:30 / 18:40', [inStep1('2026-07-14T07:45'), inStep1('2026-07-14T16:30'), inStep1('2026-07-14T17:30'), inStep1('2026-07-14T18:40')], [3, 3, 29, 60]);
 expect('lawyer deadline escalates on its day', stepOf(items.find((it) => it.id === 'KS-26-107629')!, toMin('2026-07-17T08:00')), 'today');
 const al = (t: string) => deadlineAlerts(items, toMin(t), () => false);
 expect('alerts at 07:45 (all overdue)', [al('2026-07-14T07:45').length, al('2026-07-14T07:45').filter((a) => a.hard).length], [21, 0]);

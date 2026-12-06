@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 2 for review by Max (D-11, D-12, D-13 approved). Nothing is built from this spec until Max approves it. |
+| Status | Draft 3 (D-2, D-3, D-11 to D-14 decided; repo goes public). Nothing is built from this spec until Max approves it. |
 | Date | 6 December 2026 |
 | Repository | `econlabs/Kumulus` (private while we build, public when GitHub Pages goes live) |
 | Data basis | `data/Kumulus - Claims Export 14 July 2026.xlsx`, pipeline `kumulus_prep 0.1.0`, rules version `2026-12-04.1`, snapshot Tue 14 July 2026, 07:45 |
@@ -105,7 +105,7 @@ The work plan is the order in which Lena works. The dashboard shows it, the work
 
 | Step | Items ✓ | What it is | Why it comes here | How Lena clears it | Due |
 |---|---:|---|---|---|---|
-| 1 Hard deadlines today | 3 | Reparaturfreigabe, Personenschaden handover, rental day 14 | Missing any of them has consequences: the workshop slot is lost, the 24-hour injury rule is broken, or the rental becomes unapproved cost. | Check and send the prepared messages, internal first, then the customer | 12:00, 17:12, 23:59 |
+| 1 Due now | 3 at 07:45 | The hard deadlines of the day (Reparaturfreigabe, Personenschaden handover, rental day 14), plus every item whose deadline falls within the next 2 hours or has passed today (D-14). At 17:30 that is 29 items, at 18:40 it is 60 if nothing was done ✓ | Missing any of them has consequences: the workshop slot is lost, the 24-hour injury rule is broken, or the rental becomes unapproved cost. | Check and send the prepared messages, internal first, then the customer | 12:00, 17:12, 23:59 |
 | 2 Do-not-drive messages | 21 | Broken glass or water inside, with nothing else open | Physical risk now: customers may drive to work this morning (R5). | One glance per message, then send. Each one offers Klarsicht Autoglas | This morning (R7: from 18:34) |
 | 3 Customers waiting too long | 13 | Already past R7, 11 of them for weeks | They are already in breach, and every hour makes it worse. | Fill in the next step, then send | Overdue |
 | 4 Ready for batch approval | 65 | Standard hail claims: policy linked by at least two identifiers, no glass, no open question, every check passes | A few minutes of sampling secure 65 of 189 first replies (34.4 % of the one number ✓). | Read samples, approve all | First due 18:35 |
@@ -177,8 +177,8 @@ The plan splits the 249 items three ways ✓: **144 need Lena** (steps 1, 2, 3 a
 | ID | Decision | Reason |
 |---|---|---|
 | D-1 | The repo is named `Kumulus`, not "Cumulus" | It matches the company in the case. Max created it under that name. |
-| D-2 | Work-plan order: today, safety, overdue, batch, review (confirm link, questions, not covered, calls, lawyers), follow-up, no action | Section 3. This changes `lanes.order` in `rules.json` (P2). |
-| D-3 | The clock slider runs from Tue 07:45 to Wed 08:00, not 08:00–20:00 | 60 storm first replies fall due overnight ✓. With 20:00 as the end, the slider could never show them. Ticks mark the working day. |
+| D-2 | **Approved by Max (6 Dec): the most urgent work first.** Work-plan order: today, safety, overdue, batch, review (confirm link, questions, not covered, calls, lawyers), follow-up, no action | Section 3. This changes `lanes.order` in `rules.json` (P2). |
+| D-3 | **Left to Claude by Max (6 Dec).** The clock slider runs from Tue 07:45 to Wed 08:00, not 08:00–20:00 | 60 storm first replies fall due overnight ✓. With 20:00 as the end, the slider could never show them. Ticks mark the working day. |
 | D-4 | CSS Modules with design tokens, plus Radix UI primitives. No Tailwind. | Full control over a distinct, calm look. Radix gives accessible tooltips, tabs, dialogs and sliders. |
 | D-5 | Hash routing (`#/item/KS-26-104234`) | Deep links work on GitHub Pages without server rewrites, which helps the onsite walkthrough. |
 | D-6 | Generated JSON is not committed. CI builds it from the data. | One source of truth, and no 2.6 MB diffs in every commit |
@@ -188,6 +188,7 @@ The plan splits the 249 items three ways ✓: **144 need Lena** (steps 1, 2, 3 a
 | D-10 | Review sub-lanes use the precedence lawyer > not covered > call > questions > confirm link | An item goes into the step whose work dominates. Example: a not-covered customer who also asked a question still needs the "not covered" message first. |
 | D-11 | **Approved by Max (6 Dec).** Only items whose policy link rests on at least two identifiers can be batch-approved. The 11 links found by the phone number alone need Lena's confirmation before any reply goes out: 4 move from the batch to step 5a, and the other 7 keep their step but get the same gate. | We work with personal data. The standard reply names the car and the plate, so a wrong link would show a customer someone else's data. In doubt, a human checks. |
 | D-12 | **Approved by Max (6 Dec).** A hard deadline that falls due on the (simulated) day pulls its item into step 1, whatever its lane. | No hard deadline may hide in a later step. Today this changes nothing, because the three hard deadlines are already in step 1 and the lawyer deadlines fall on 17–24 July. It matters for a later export or a new deadline onsite. ✓ (KS-26-107629 moves to step 1 on 17 July.) |
+| D-14 | **Follows Max's rule "no deadline may be missed" (6 Dec).** Any item whose deadline falls within the next 2 hours, or has passed earlier today, moves into step 1 ("Due now"), whatever its step, and is sorted there by due time. | The work plan orders the day by consequence and speed, but a deadline always wins: an item due at 18:47 in step 5d can't wait behind items due at 22:00 in step 5b. ✓ (step 1 holds 3 items at 07:45, 29 at 17:30, 60 at 18:40 if nothing was done) |
 | D-13 | **Approved by Max (6 Dec).** A deadline bar under the top bar on every screen: overdue count, the next hard deadline with its countdown, and anything due within 2 hours. It turns critical when a hard deadline is less than 2 hours away. Clicking it filters the worklist. | Deadlines stay in view even when Lena is deep in the batch or the answers view (section 10.5). |
 
 ---
@@ -321,7 +322,7 @@ GitHub Pages serves project sites under `/<repo>/`. `vite.config.ts` reads `BASE
 
 ### 6.4 Going public (M7)
 
-1. Max decides that it is time (section 21, point 4).
+1. Decided on 6 Dec: public now, for testing.
 2. Settings → General → Change visibility → Public.
 3. Settings → Pages → Source: "GitHub Actions".
 4. Re-run the latest workflow on `main` (or push). The deploy job now runs, and the site is at `https://econlabs.github.io/Kumulus/`.
@@ -420,7 +421,7 @@ All timestamps are Europe/Berlin wall-clock strings without an offset (`2026-07-
 │   129 due by midnight               │                                                                        │
 ├─────────────────────────────────────┴────────────────────────────────────────────────────────────────────────┤
 │ Work plan   144 need you   65 ready to approve in one go   40 nothing to send today        0 of 249 done     │
-│ ┌1 Hard deadlines┐┌2 Do-not-drive───┐┌3 Waiting──────┐┌4 Batch───────────┐┌5 Needs judgement────┐┌6───┐┌7───┐│
+│ ┌1 Due now───────┐┌2 Do-not-drive───┐┌3 Waiting──────┐┌4 Batch───────────┐┌5 Needs judgement────┐┌6───┐┌7───┐│
 │ │ 3   next 12:00 ││ 21  this morning││ 13  overdue   ││ 65  first 18:35  ││ 4 confirm link      ││ 14 ││ 26 ││
 │ │ ▕░░░░▏ 0 of 3  ││ ▕░░░░▏ 0 of 21  ││ ▕░░░░▏ 0 of 13││ [Review, approve]││ 49 open questions   ││    ││    ││
 │ │                ││                 ││               ││ ▕░░░░▏ 0 of 65   ││ 28 not covered      ││    ││    ││
@@ -442,7 +443,7 @@ With "Why the list looks like this" collapsed, the worklist starts about 420 px 
 
 | # | Tile | Value at 07:45 | Where | Click |
 |---|---|---|---|---|
-| 1 | Hard deadlines today | 3, next at 12:00 with countdown | Work plan, step 1 | Opens the first item |
+| 1 | Due now (hard deadlines today) | 3, next at 12:00 with countdown | Work plan, step 1 | Opens the first item |
 | 2 | Queue clean-up | 270 claims → 249 work items: 21 duplicates merged, 69 policies linked, 6 plates corrected, 11 messages linked | Evidence row | How it works, section "Clean-up" |
 | 3 | AI drafts blocked | 213 of 213, with the top three reasons | Evidence row | Chart d |
 | 4 | Ready for batch approval | 65 | Work plan, step 4, with the "Review and approve" button | Batch view |
@@ -480,7 +481,7 @@ The tabs sit above the table. Switching a tab keeps the selection, the filters a
 
 | Tab | Groups |
 |---|---|
-| **Work plan** (default) | 1 Hard deadlines today 3, 2 Do-not-drive messages 21, 3 Customers waiting too long 13, 4 Ready for batch approval 65, 5a Confirm the policy link 4, 5b Open questions 49, 5c Not covered 28, 5d Calls 22, 5e Lawyer letters 4, 6 Follow-up 14, 7 Nothing to do today 26 |
+| **Work plan** (default) | 1 Due now 3, 2 Do-not-drive messages 21, 3 Customers waiting too long 13, 4 Ready for batch approval 65, 5a Confirm the policy link 4, 5b Open questions 49, 5c Not covered 28, 5d Calls 22, 5e Lawyer letters 4, 6 Follow-up 14, 7 Nothing to do today 26 |
 | **Due** | Overdue 16, Due later today 132, Due tomorrow 60, Due later 4, No deadline 37. The groups are recomputed as the clock moves: "Due in the next 2 hours" appears once a deadline comes close. Empty groups are hidden. |
 | **Question** | Please call me 26, Rental car 14, Can I still drive it? 13, Flat amount 10, PDR 9, Leasing 8, Registration document 5, Workshop booked out 4, Premium 4, Holiday 3, Drive-in assessment 2, Parked under a tree 2, Cost estimate 1, No open question 163. Items with two questions appear in both groups. |
 | **Channel** | Kumulus app 157, Email 53, WhatsApp 26, SMS (voice claims) 13 |
@@ -523,15 +524,17 @@ The filter row sits above the table and applies to the whole worklist: status (n
 
 Every deadline is computed by the pipeline per work item, from all claims, messages and calls of the merged group. Each one carries its rule, its due time, whether it is *hard*, and the message it comes from. The earliest open one becomes `next_due`, and all of them form the top-level list of 28 ✓.
 
-| Deadline | Rule | Source in the data | Due time | Items | When |
-|---|---|---|---|---:|---|
-| Reparaturfreigabe | R3 | The workshop's message (approve by 12:00; slot 14 Jul 13:00; next free slot 4 Aug) and the assessor's figure | as stated by the workshop | 1 | Tue 12:00 |
-| Personenschaden handover | R2 | The customer's message of 13 Jul 17:12 (cyclist, ambulance) | report + 24 hours | 1 | Tue 17:12 |
-| Rental day 14 | MOB | Rental start 1 Jul (Isar Mobil); the car is ready only around 22 Jul | end of day 14 | 1 | Tue 23:59 |
-| Lawyer letter | R1 | Anspruchsschreiben "within 14 days" | letter date + 14 days | 4 | 17, 23, 23, 24 Jul ✓ |
-| Promised payout | Lena's own promise | Her message "transfer within five working days", status still `payout_pending` | promise + 5 working days | 3 | overdue since 24 Jun – 8 Jul |
-| First reply | R7 | Claim opened, or the first unanswered customer message | + 1 working day (weekends and holidays from `rules.json`) | 208 | storm: Tue 18:34 – Wed 07:36 ✓; 18 already overdue |
-| Customer dates (soft) | – | "I need the car on Wednesday", "leaving on holiday on Saturday" | not a deadline; +2 attention | 10 | Wed 15 / Sat 18 Jul |
+| Deadline | Rule | Source in the data | Due time | Date comes from | Items | When |
+|---|---|---|---|---|---:|---|
+| Reparaturfreigabe | R3 | The workshop's message (approve by 12:00; slot 14 Jul 13:00; next free slot 4 Aug) and the assessor's figure | as stated by the workshop | **text**: the workshop names the time | 1 | Tue 12:00 |
+| Personenschaden handover | R2 | The customer's message of 13 Jul 17:12 (cyclist, ambulance) | report + 24 hours | **mixed**: text detects the injury, the rule sets 24 h from the message time | 1 | Tue 17:12 |
+| Rental day 14 | MOB | Claim note "Rental: Isar Mobil since 01.07."; the workshop: ready around 22 Jul | end of day 14 | **mixed**: start date from the note, 14 days from the handbook | 1 | Tue 23:59 |
+| Lawyer letter | R1 | Anspruchsschreiben "within 14 days" | letter date + 14 days | **text**: the lawyer sets the period; 14 days is the default in `rules.json` | 4 | 17, 23, 23, 24 Jul ✓ |
+| Promised payout | Lena's own promise | Her message "transfer within five working days", status still `payout_pending` | promise + 5 working days | **text**: Lena's own words | 3 | overdue since 24 Jun – 8 Jul |
+| First reply | R7 | Claim opened, or the first unanswered customer message | + 1 working day (weekends and holidays from `rules.json`) | **computed** from timestamps and the handbook rule, no text needed | 208 | storm: Tue 18:34 – Wed 07:36 ✓; 18 already overdue |
+| Customer dates (soft) | – | "I need the car on Wednesday", "leaving on holiday on Saturday" | not a deadline; +2 attention | **text**: the customer's words | 10 | Wed 15 / Sat 18 Jul |
+
+**Two kinds of deadline.** Only one is computed purely from data fields: the first reply (R7), from the claim's opening time or the customer's message time plus one working day. The claim ids carry no dates, and the export has no due-date column. Everything else needs text: a workshop, a lawyer, Lena herself or the customer names a time or a period, the pipeline finds it with the patterns in `rules.json → deadline_patterns`, and where the handbook sets the period (24 hours for R2, 14 days for the rental) the rule supplies the rest. A new kind of deadline onsite means a new pattern in `rules.json`, not new code.
 
 The only deadline before noon is the Reparaturfreigabe. If it is missed, the workshop drops the slot of 14 July and the next free one is 4 August, three weeks later.
 
@@ -878,7 +881,7 @@ Commits follow the milestones, one or more per milestone with clear messages, be
 
 | # | Risk | Mitigation |
 |---|---|---|
-| 1 | The scope against a three-day window | Build order in section 19. The deploy job is ready from M3, so the link works the moment the repo goes public (section 21, point 4). Until then Max gets screenshots. |
+| 1 | The scope against a three-day window | Build order in section 19. The deploy job is ready from M3, so the link works the moment the repo goes public (section 21, point 2). Until then Max gets screenshots. |
 | 2 | A public repo exposes the case material (export, handbook, assignment text), which other candidates could find | Max decides when to go public. Alternative: the source stays private and only `web/dist` is published (section 6.4). The built site contains the derived data either way. |
 | 3 | The rule-based checks are tuned to this export; onsite, new phrasings may slip through | Phrase lists in `rules.json`; push and the site rebuilds in about 2 minutes; parity tests keep app and pipeline aligned |
 | 4 | Claude texts go stale after a data change | Input hash guard (15.4); the template is the fallback |
@@ -891,11 +894,8 @@ Commits follow the milestones, one or more per milestone with clear messages, be
 ## 21. Open points for Max
 
 1. **Status colours (F5):** send the palette. Placeholders are in place, and only `tokens.css` changes.
-2. **Work-plan order (D-2):** today, safety, overdue, batch, review, follow-up, no action. Confirm, or keep the pipeline's current order (today, overdue, review, safety, batch).
-3. **Clock range (D-3):** Tue 07:45 to Wed 08:00. Confirm.
-4. **Going public:** when should the repo switch to public (before submission, at M7)? Or would you rather keep the source private and publish only the built site (section 20, risk 2)?
-5. **Submission date:** the assignment gives three days. Which date and time is the deadline? It decides how far down the build order we go before the feedback round.
-6. **Footer links (H4):** shown once public. OK?
+2. **Going public (decided 6 Dec):** public now so Max can test the live site; possibly private again at the end. Claude can't change repository settings through its GitHub connection, so Max switches it (section 6.4, steps 2 and 3).
+3. **Footer links (H4):** shown once public. OK?
 
 ---
 
