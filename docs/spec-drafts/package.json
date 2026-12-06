@@ -1,0 +1,15 @@
+{
+  "name": "kumulus-spec-drafts",
+  "private": true,
+  "type": "module",
+  "description": "Verified code drafts for SPEC.md. They move to web/src/domain/ in milestone M3.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "verify": "tsx verify.ts ../../prep/output/kumulus_data.json ../../prep/rules.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,443 @@
+// Data contract for kumulus_data.json, written by prep/kumulus_prep (schema_version 1).
+// The app never changes this data; Lena's actions live in a separate log (see store.ts).
+
+/** Europe/Berlin wall-clock time without offset, e.g. "2026-07-14T08:00". */
+export type LocalDateTime = string;
+/** "2026-07-14" */
+export type LocalDate = string;
+
+export type Lane = 'today' | 'overdue' | 'review' | 'safety' | 'batch' | 'follow_up' | 'no_action';
+/** Review is split in four (decision D5). Set by the pipeline (P3); derived in the app until then. */
+export type SubLane = 'lawyer' | 'not_covered' | 'call' | 'questions';
+export type Cover = 'Haftpflicht' | 'Teilkasko' | 'Vollkasko';
+export type Channel = 'app' | 'email' | 'whatsapp' | 'voice' | 'phone' | 'system' | 'sms';
+export type ReplyChannel = 'app' | 'email' | 'whatsapp' | 'sms';
+export type Severity = 'block' | 'warn' | 'info';
+export type Verdict = 'block' | 'review' | 'ok';
+export type PipelineDueState = 'overdue' | 'today' | 'upcoming';
+export type ApprovalMode = 'fill_in' | 'batch' | 'check_and_send';
+export type Recipient = 'customer' | 'workshop' | 'personenschaden_team' | 'team_lead';
+export type MessageCategory =
+  | 'acknowledgement' | 'document_request' | 'status_update' | 'closure'
+  | 'coverage_or_amount' | 'approval' | 'other';
+export type DeadlineKind =
+  | 'reply_sla' | 'repair_approval' | 'personenschaden_handover'
+  | 'rental_limit' | 'lawyer_response' | 'payout_promise';
+export type ActionType =
+  | 'replace_draft' | 'link_policy' | 'send' | 'call' | 'merge' | 'discard_draft' | 'reply'
+  | 'link_message' | 'fix_plate' | 'before_reply' | 'lawyer' | 'close' | 'check_payout'
+  | 'repair_approval' | 'personenschaden_handover' | 'rental_limit';
+
+export interface Flag {
+  id: string;            // e.g. "COVER_STATEMENT"
+  severity: Severity;
+  rule: string;          // "R1" … "R7", "MOB", "Handbook", "Quality", "Autonomy"
+  message: string;
+  evidence: string | null;
+}
+
+export interface CheckResult {
+  verdict: Verdict;
+  category: MessageCategory;
+  auto_send_eligible: boolean;
+  flags: Flag[];
+}
+
+export interface Deadline {
+  kind: DeadlineKind;
+  rule: string;          // "R7", "R3", "R2", "MOB", "R1", "Promise"
+  due_at: LocalDateTime;
+  hard: boolean;         // hard = a handbook deadline with consequences (R2, R3, MOB, lawyer)
+  state: PipelineDueState; // as of the snapshot; the app recomputes it for the simulated clock
+  countdown: string;
+  title: string;
+  detail: string;
+  claim_id: string;
+  message_id?: string;
+  assumption?: string;
+  data?: Record<string, string | number | boolean>;
+}
+
+/** Entry of the top-level `deadlines` list. */
+export interface QueueDeadline extends Deadline {
+  work_item_id: string;
+  lane: Lane;
+  customer: string;
+}
+
+/** A question or intent found in a customer text, with the quote. */
+export interface Quote {
+  id: string;
+  label: string;
+  evidence: string;
+  at: LocalDateTime;
+}
+
+export interface Docs {
+  photos: number;
+  police_ref: string | null;
+  assessor_report: string | null;
+  cost_estimate: string | null;
+  invoice: string | null;
+  police_report: string | null;
+  sketch: string | null;
+  game_certificate: string | null;
+  lawyer_letter: string | null;
+}
+
+export interface Signals {
+  damage_summary: string;
+  glass_broken: boolean;
+  glass_evidence: string | null;
+  glass_partial: boolean;
+  glass_partial_evidence: string | null;
+  water_inside: boolean;
+  water_evidence: string | null;
+  intake_conflict: string | null;
+  drivable: 'yes' | 'no' | 'unknown' | null;
+  must_not_drive: boolean;
+  glass_repaired: boolean;
+  injury: boolean;
+  injury_evidence: string | null;
+  injury_message: string | null;
+  injury_reported_at: LocalDateTime | null;
+  police_involved: boolean;
+  docs: Docs;
+  location_given: boolean;
+  vulnerable: string | null;
+  callback_requested: boolean;
+  frustration: number;
+  frustration_evidence: string[];
+  reported_before: boolean;
+  needs_car: string[];
+  customer_dates: { date: LocalDate; label: string; evidence: string }[];
+  intents: Quote[];
+  full_cover_belief: boolean;
+  leased: boolean;
+  company_car: boolean;
+  business_use: boolean;
+  items_inside: string | null;
+  first_inbound_at: LocalDateTime | null;
+  last_inbound_at: LocalDateTime | null;
+  last_outbound: { at: LocalDateTime; channel: Channel; body: string; read_at: LocalDateTime | null } | null;
+  unanswered_since: LocalDateTime | null;
+  unanswered_count: number;
+  open_asks: string[];   // e.g. "asks_police_ref": Lena asked, customer hasn't answered
+  thanks_only: boolean;
+  no_reply_needed: boolean;
+  channels: Channel[];
+}
+
+export interface CoverageCheck {
+  event_type: string;
+  required_cover: Cover;
+  coverage: Cover;
+  covers_event: boolean;
+  deductible: number | null;
+  deductible_kind: string | null;
+  mobility_cover: 'yes' | 'no';
+}
+
+export interface Customer {
+  name: string;
+  title: string;
+  phone: string;
+  email: string;
+  contact: string;
+  reported_names: string[];
+}
+
+export interface Policy {
+  policy_id: string;
+  holder_name: string;
+  holder_title: string;
+  holder_email: string;
+  holder_phone: string;
+  plate: string;
+  vehicle: string;
+  vehicle_year: number;
+  coverage: Cover;
+  deductible_teilkasko_eur: number;
+  deductible_vollkasko_eur: number;
+  mobility_cover: 'yes' | 'no';
+  policy_start: LocalDate;
+}
+
+export interface PolicyMatch {
+  policy_id: string | null;
+  method: 'export' | 'matched' | 'unresolved';
+  confidence: 'high' | 'medium' | 'low' | null;
+  score: number;
+  evidence: string[];
+  notes: string[];
+  runner_up: { policy_id: string; score: number } | null;
+  plate_discrepancy: { reported: string; policy: string } | null;
+}
+
+export interface AiDraft {
+  draft_id: string;
+  claim_id: string;
+  reply_channel: ReplyChannel;
+  created_at: LocalDateTime;
+  text: string;
+  flags: Flag[];
+  verdict: Verdict;
+  category: MessageCategory;
+  auto_send_eligible: boolean;
+}
+
+export type MessageOrigin = 'template' | 'resend_of_lena_message' | 'claude';
+
+export interface SuggestedMessage {
+  to: Recipient;
+  channel: string;
+  recipient: string;
+  subject: string | null;
+  /** Contains [[LENA: …]] slots where Lena must decide; P4 adds a key: [[LENA#flat_amount: …]]. */
+  text: string;
+  placeholders: string[];
+  before_sending: string[];
+  needs_lena: boolean;
+  basis: string[];
+  internal: boolean;
+  check: CheckResult | null;     // null for internal handover messages
+  approval_mode?: ApprovalMode;  // missing for internal handover messages
+  origin?: MessageOrigin;        // missing = template
+  handbook_gap?: boolean;        // P5: Claude text answers something the handbook does not settle
+}
+
+export interface WorkAction {
+  type: ActionType;
+  rule: string | null;
+  text: string;
+  due_at?: LocalDateTime;
+}
+
+export interface Attachment { name: string; type: string; size_kb: number }
+
+export interface MessageEvent {
+  kind: 'message';
+  id: string;
+  claim_id: string;
+  at: LocalDateTime;
+  channel: Channel;
+  direction: 'inbound' | 'outbound';
+  author: string;
+  sender: string;
+  recipient: string;
+  subject: string | null;
+  body: string;
+  read_at: LocalDateTime | null;
+  linked_by_tool: boolean;
+  link_method: string;
+  attachments: Attachment[];
+}
+
+export interface DraftEvent {
+  kind: 'draft';
+  id: string;
+  claim_id: string;
+  at: LocalDateTime;
+  status: 'pending' | 'sent_unchanged' | 'edited' | 'discarded';
+  reply_channel: ReplyChannel;
+  text: string;
+  sent_text: string | null;
+  sent_at: LocalDateTime | null;
+  handled_by: string | null;
+  in_reply_to: string | null;
+  check?: CheckResult;
+}
+
+export interface CallEvent {
+  kind: 'call';
+  id: string;
+  claim_id: string;
+  at: LocalDateTime;
+  duration_s: number;
+  caller_phone: string;
+  captured: { name: string; plate: string; policy_id: string | null; location: string; damage: string };
+  transcript: { t: number; speaker: string; text: string }[];
+}
+
+export type TimelineEvent = MessageEvent | DraftEvent | CallEvent;
+
+export interface WorkItem {
+  id: string;                    // = master claim id
+  rank: number;                  // pipeline order (1 = first)
+  master_claim_id: string;
+  claim_ids: string[];
+  duplicate_claim_ids: string[];
+  duplicate_reason: string | null;
+  storm: boolean;
+  event_type: string;
+  event_date: LocalDate;
+  opened_at: LocalDateTime;
+  member_channels: Channel[];
+  statuses: Record<string, string>;      // claim_id -> status
+  master_claim_status: string;
+  location: string;                      // "Street, District"
+  coverage_check: CoverageCheck;
+  reply_channel: ReplyChannel;
+  signals: Signals;
+  deadlines: Deadline[];
+  next_due: Deadline | null;
+  lane: Lane;
+  lane_label: string;
+  sub_lane?: SubLane;                    // P3
+  reasons: string[];
+  open_questions: Quote[];
+  customer: Customer;
+  headline: string;
+  coverage_line: string;
+  tags: string[];
+  actions: WorkAction[];
+  ai_drafts: AiDraft[];
+  suggested_messages: SuggestedMessage[];
+  auto_send_eligible: boolean;
+  attention: number;
+  policy_matches: Record<string, PolicyMatch>; // claim_id -> match
+  policy: Policy;
+  timeline: TimelineEvent[];
+}
+
+export interface Claim {
+  claim_id: string;
+  opened_at: LocalDateTime;
+  channel: Channel;
+  event_type: string;
+  event_date: LocalDate;
+  policy_id: string | null;
+  reported_name: string | null;
+  reported_plate: string | null;
+  reported_phone: string | null;
+  reported_email: string | null;
+  location: string | null;
+  intake_summary: string | null;
+  status: string;
+  last_activity_at: LocalDateTime | null;
+  notes: string | null;
+  pending_draft_id: string | null;
+  assigned_to: string | null;
+  work_item_id: string;
+  duplicate_of: string | null;
+  policy_match: PolicyMatch;
+}
+
+export interface QuestionCluster {
+  intent: string;
+  label: string;
+  count: number;
+  hint: string;
+  work_items: { work_item_id: string; evidence: string }[];
+  answer?: { text: string; origin: MessageOrigin; handbook_gap: boolean }; // P5
+}
+
+export interface Summary {
+  queue: {
+    claims: number; storm_claims: number; pre_storm_claims: number; work_items: number;
+    storm_damage_events: number; duplicate_groups: number; duplicate_claims_merged: number;
+    policies_linked_by_tool: number; policy_link_confidence: Record<string, number>;
+    policies_unresolved: number; plate_corrections: number;
+    orphan_messages: number; orphan_messages_linked: number;
+  };
+  lanes: Record<Lane, { label: string; work_items: number; claims: number; storm_work_items: number }>;
+  storm_coverage: Record<Cover, number>;
+  pending_drafts: {
+    total: number; verdicts: Partial<Record<Verdict, number>>;
+    flag_counts: Record<string, number>; storm_drafts_confirming_cover: number;
+  };
+  suggested_customer_replies: {
+    total: number; auto_send_eligible: number; need_lena: number;
+    with_block_flags: number; resends_of_lena_text: number;
+  };
+  question_clusters: QuestionCluster[];
+  lena_baseline: {
+    handled_drafts: number;
+    status_counts: Record<string, number>;
+    unchanged_rate: number;
+    checker_vs_lena: {
+      flagged_and_changed: number; flagged_but_sent_unchanged: number;
+      not_flagged_but_changed: number; not_flagged_and_unchanged: number;
+    };
+    recall_on_lena_changes: number;
+    clean_rate_on_unchanged: number;
+    flags_removed_by_lena_edits: Record<string, number>;
+    flags_on_discarded_drafts: Record<string, number>;
+    categories_sent_unchanged: Record<string, number>;
+  };
+}
+
+export interface Meta {
+  generator: string;
+  generated_at: LocalDateTime;
+  source: string;
+  rules_version: string;
+  snapshot_at: LocalDateTime;
+  workday_start: string;
+  handler: string;
+  timezone: string;
+  storm: { name: string; event_type: string; event_date: LocalDate };
+  language_note: string;
+  schema_version?: number;  // P1
+  data_version?: string;    // P1: hash of input + rules + Claude answers; keys the saved state
+}
+
+export interface KumulusData {
+  meta: Meta;
+  rules: {
+    handbook: { source: string; covers: Record<string, string>; rules: Record<string, string> };
+    thresholds: Record<string, number | boolean>;
+    autonomy: { note: string; auto_send_lanes: Lane[]; allowed_categories: MessageCategory[]; never_auto: string[] };
+    lanes: { order: Lane[]; labels: Record<Lane, string> };
+    coverage: Record<string, unknown>;
+    checks?: CheckPatterns;            // P6: patterns for the live checks
+    intents?: IntentSpec[];            // P6
+    glossary?: Record<string, string>; // P7: German terms -> English explanation
+  };
+  summary: Summary;
+  deadlines: QueueDeadline[];
+  work_items: WorkItem[];
+  claims: Record<string, Claim>;
+  policies: Record<string, Policy>;
+  orphan_messages: {
+    message_id: string; claim_id: string | null; method: string; sent_at: LocalDateTime;
+    sender: string; recipient: string; via_noreply: boolean; notes: string[];
+  }[];
+  lena_history: Summary['lena_baseline'] & {
+    rows: {
+      draft_id: string; claim_id: string; event_type: string; lena_action: string;
+      lena_changed: boolean; flagged: boolean; verdict: Verdict; category: MessageCategory;
+      flags: string[]; flags_removed_by_lena: string[];
+    }[];
+  };
+}
+
+/** rules.json "checks" section (shipped in the JSON by P6). */
+export interface CheckPatterns {
+  cover_statement: string[];
+  negative_cover: string[];
+  no_cost_promise: string[];
+  amount: string[];
+  unsupported_promises: { id: string; pattern: string; label: string }[];
+  mobility_statement: string[];
+  tone: string[];
+  weekend_words: string[];
+  drive_warning: string[];
+  klarsicht: string[];
+  injury_handover: string[];
+  fault_talk: string[];
+  asks_photos: string[];
+  asks_location: string[];
+  asks_police_ref: string[];
+  asks_game_certificate: string[];
+  asks_sketch: string[];
+  defers_action: string[];
+  third_party_greeting: string[];
+}
+
+export interface IntentSpec {
+  id: string;
+  label: string;
+  patterns: string[];
+  draft_answers: string[];
+}
