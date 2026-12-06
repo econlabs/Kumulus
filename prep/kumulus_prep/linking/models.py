@@ -38,6 +38,7 @@ class ClaimGroup:
     members: list[str]
     policy_id: str | None
     reason: str | None = None   # why the claims were merged (None for a single claim)
+    split_note: str | None = None   # P18: Lena split this claim from a merged case ("not the same damage")
 
     @property
     def duplicates(self) -> list[str]:

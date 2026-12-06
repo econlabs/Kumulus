@@ -13,12 +13,21 @@ from ..loader import Dataset
 from .models import ClaimGroup, PolicyMatch
 
 
-def group_claims(ds: Dataset, matches: dict[str, PolicyMatch]) -> list[ClaimGroup]:
-    """One group per real damage event, sorted by the opening time of the kept claim."""
+def group_claims(ds: Dataset, matches: dict[str, PolicyMatch], split: dict[str, str] | None = None) -> list[ClaimGroup]:
+    """One group per real damage event, sorted by the opening time of the kept claim.
+
+    Args:
+        split: claims Lena split from their case ("not the same damage", P18) with the note to show; each
+            becomes a group of its own, whatever its policy and event date say.
+    """
+    split = split or {}
     buckets = defaultdict(list)
     for cid, c in ds.claims.items():
         pid = matches[cid].policy_id
-        key = (pid, c.get("event_date")) if pid else ("unresolved", cid)
+        if cid in split:
+            key = ("split", cid)
+        else:
+            key = (pid, c.get("event_date")) if pid else ("unresolved", cid)
         buckets[key].append(cid)
 
     groups = []
@@ -32,6 +41,6 @@ def group_claims(ds: Dataset, matches: dict[str, PolicyMatch]) -> list[ClaimGrou
             reason = (f"Same policy and event date, reported {len(members)} times via "
                       f"{', '.join(channels)}. Merge into the oldest claim {master} (R4).")
         groups.append(ClaimGroup(group_id=master, master=master, members=members,
-                                 policy_id=matches[master].policy_id, reason=reason))
+                                 policy_id=matches[master].policy_id, reason=reason, split_note=split.get(master)))
     groups.sort(key=lambda g: ds.claims[g.master]["opened_at"])
     return groups
