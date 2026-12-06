@@ -17,7 +17,8 @@ from .importer import append_export, import_export
 
 def main(argv: list[str] | None = None) -> int:
     """Parse the arguments, run the import or append, and print the summary. Returns the exit code."""
-    parser = argparse.ArgumentParser(description="Import an export into the SQLite store, or append extra rows.")
+    parser = argparse.ArgumentParser(prog="python -m kumulus_prep.store",
+                                     description="Import an export into the SQLite store, or append extra rows.")
     parser.add_argument("--db", required=True, help="SQLite file, e.g. output/kumulus.db")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--import", dest="full", help="complete export (.xlsx or CSV folder): builds a fresh database")
