@@ -12,6 +12,7 @@ Submodules:
     assemble.py  the JSON document: meta, rules, summary, deadlines, work items, claims, policies
     summary.py   the counts in ``summary`` (queue, lanes, drafts, replies, question clusters)
     report.py    the Markdown report for humans (``output/report.md``)
+    versions.py  schema version and data version of the JSON (P1)
 """
 
 from .run import run

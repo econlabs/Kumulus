@@ -6,7 +6,7 @@
     4. triage     work items, once with the rules only (to show what the reading changes) and once combined
     5. history    Lena's pre-storm handling of AI drafts, compared with the checks
     6. assemble   kumulus_data.json; readings next to every text of the timelines
-    7. write      tool_* tables in kumulus.db, kumulus_data.json and report.md in the output folder
+    7. write      tool_* tables in kumulus.db; schema and data version (P1); kumulus_data.json and report.md
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from ..util import WorkCalendar, load_rules, parse_ts
 from .assemble import assemble, json_default
 from .readings import attach_readings_to_timeline, reading_files, reading_summary
 from .report import render_report
+from .versions import SCHEMA_VERSION, data_version
 
 
 def _open_store(input_path: str | Path, out_dir: str | Path | None, append: list | None):
@@ -99,6 +100,9 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
     data["meta"]["database"] = db_path.name if not tmp else None
     data["meta"]["imports"] = store.imports(db_path)
     data["meta"]["after_snapshot"] = store.rows_after(db_path, now.strftime("%Y-%m-%d %H:%M"))
+    # P1: the app checks the schema, and keys Lena's saved work by the data version.
+    data["meta"]["schema_version"] = SCHEMA_VERSION
+    data["meta"]["data_version"] = data_version(data["meta"]["imports"], rules, reading_files(append, readings))
     if tmp:
         tmp.cleanup()
     if out_dir:
