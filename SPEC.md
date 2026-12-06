@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 2 for review by Max (D-11 approved). Nothing is built from this spec until Max approves it. |
+| Status | Draft 2 for review by Max (D-11, D-12, D-13 approved). Nothing is built from this spec until Max approves it. |
 | Date | 6 December 2026 |
 | Repository | `econlabs/Kumulus` (private while we build, public when GitHub Pages goes live) |
 | Data basis | `data/Kumulus - Claims Export 14 July 2026.xlsx`, pipeline `kumulus_prep 0.1.0`, rules version `2026-12-04.1`, snapshot Tue 14 July 2026, 07:45 |
@@ -187,8 +187,8 @@ The plan splits the 249 items three ways ✓: **144 need Lena** (steps 1, 2, 3 a
 | D-9 | Counting rules for the one number: a logged call counts as a first reply, while resends and internal messages don't | R7 says "reply". A call is a reply. Section 13. |
 | D-10 | Review sub-lanes use the precedence lawyer > not covered > call > questions > confirm link | An item goes into the step whose work dominates. Example: a not-covered customer who also asked a question still needs the "not covered" message first. |
 | D-11 | **Approved by Max (6 Dec).** Only items whose policy link rests on at least two identifiers can be batch-approved. The 11 links found by the phone number alone need Lena's confirmation before any reply goes out: 4 move from the batch to step 5a, and the other 7 keep their step but get the same gate. | We work with personal data. The standard reply names the car and the plate, so a wrong link would show a customer someone else's data. In doubt, a human checks. |
-| D-12 | **Proposed.** A hard deadline that falls due on the (simulated) day pulls its item into step 1, whatever its lane. | No hard deadline may hide in a later step. Today this changes nothing, because the three hard deadlines are already in step 1 and the lawyer deadlines fall on 17–24 July. It matters for a later export or a new deadline onsite. ✓ (KS-26-107629 moves to step 1 on 17 July.) |
-| D-13 | **Proposed.** A deadline bar under the top bar on every screen: overdue count, the next hard deadline with its countdown, and anything due within 2 hours. It turns critical when a hard deadline is less than 2 hours away. Clicking it filters the worklist. | Deadlines stay in view even when Lena is deep in the batch or the answers view (section 10.5). |
+| D-12 | **Approved by Max (6 Dec).** A hard deadline that falls due on the (simulated) day pulls its item into step 1, whatever its lane. | No hard deadline may hide in a later step. Today this changes nothing, because the three hard deadlines are already in step 1 and the lawyer deadlines fall on 17–24 July. It matters for a later export or a new deadline onsite. ✓ (KS-26-107629 moves to step 1 on 17 July.) |
+| D-13 | **Approved by Max (6 Dec).** A deadline bar under the top bar on every screen: overdue count, the next hard deadline with its countdown, and anything due within 2 hours. It turns critical when a hard deadline is less than 2 hours away. Clicking it filters the worklist. | Deadlines stay in view even when Lena is deep in the batch or the answers view (section 10.5). |
 
 ---
 
@@ -396,7 +396,7 @@ All timestamps are Europe/Berlin wall-clock strings without an offset (`2026-07-
 
 **Top bar (56 px, on every screen):** wordmark (cloud glyph, "Kumulus" and "Claims Cockpit") on the left, then the navigation. On the right are the clock ("Tue 14 Jul, 07:45" with a "Simulate the day" popover containing the slider and quick jumps) and "Start the morning again" (reset, with a confirmation).
 
-**Deadline bar (D-13, proposed):** directly under the top bar on every screen, for example "21 deadlines overdue (oldest 23 Jun). Next hard deadline: Reparaturfreigabe 12:00, in 4 h 15 min." ✓ Details in section 10.5.
+**Deadline bar (D-13):** directly under the top bar on every screen, for example "21 deadlines overdue (oldest 23 Jun). Next hard deadline: Reparaturfreigabe 12:00, in 4 h 15 min." ✓ Details in section 10.5.
 
 **Footer:** "Prototype with synthetic data from the case. Nothing is sent." Links to the repo and the work log appear once the repo is public (H4).
 
@@ -544,7 +544,15 @@ The only deadline before noon is the Reparaturfreigabe. If it is missed, the wor
 5. **The Due tab and the Due-time sort** give a pure deadline view at any moment.
 6. **The one number counts missed replies,** so a missed R7 deadline shows up as a number, not just a colour.
 
-The honest limit: the data says *when* things are due, not how long each takes. Whether one handler can finish 144 decisions before the first storm replies fall due at 18:34 is a staffing question. The work plan front-loads the fast work, and the timeline shows early if the evening wave will be missed. That is also a point for the memo.
+**The honest limit: the data says *when* things are due, not how long they take.** What the export does contain about time, and why none of it measures effort:
+
+| Data | Values | Why it is not handling time |
+|---|---|---|
+| AI draft created → Lena sent it (`ai_drafts.created_at`, `sent_at`, 78 sent drafts) | 4 to 240 minutes | Waiting time in her queue, not working time. Discarded drafts have no time at all. |
+| Gaps between Lena's sends on one day | median 61 min, at most 11 sends a day | Normal days with 60 claims; she did other work in between. It says nothing about her maximum pace. |
+| Voice-agent calls (`voice_calls.duration_s`, 40 calls) | 170 to 240 s | Intake by a bot, not a human callback with explanations. |
+
+So the tool estimates urgency (computed from the data) but not effort, and shows no invented minutes per item. Whether one handler can finish 144 decisions before 18:34 is a staffing question; the work plan front-loads the fast work, and the timeline shows early if the evening wave will be missed. Because every action is logged with its time (section 14.1), real handling times per step would be measured after the first day in production. That is a point for the memo.
 
 ---
 
@@ -888,7 +896,6 @@ Commits follow the milestones, one or more per milestone with clear messages, be
 4. **Going public:** when should the repo switch to public (before submission, at M7)? Or would you rather keep the source private and publish only the built site (section 20, risk 2)?
 5. **Submission date:** the assignment gives three days. Which date and time is the deadline? It decides how far down the build order we go before the feedback round.
 6. **Footer links (H4):** shown once public. OK?
-7. **Deadline safeguards (D-12, D-13):** escalate hard deadlines into step 1 on their day, and show the deadline bar on every screen. Confirm.
 
 ---
 
