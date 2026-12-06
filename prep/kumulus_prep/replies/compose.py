@@ -1,13 +1,30 @@
 """Building blocks of every suggested message: greeting, photo paragraph, placeholders, the record itself.
 
-A message record is a dict: {to, channel, recipient, subject, text, placeholders, before_sending, needs_lena,
-basis, internal}. ``basis`` lists the handbook rules the text rests on (shown next to the message);
+A message record is a dict: {to, channel, recipient, subject, text, placeholders, slots, before_sending,
+needs_lena, basis, internal}. ``slots`` are the [[LENA]] parts in order, each with its key: the question type
+for a customer question ([[LENA#flat_amount: ...]], SPEC P4), None for any other decision. ``basis`` lists the handbook rules the text rests on (shown next to the message);
 ``needs_lena`` is true when there is a [[LENA]] part to fill in or a step to do before sending.
 """
 
 from __future__ import annotations
 
+import re
+
 from .texts import CHANNEL_WORDS, FOUR_SIDES, INTENT_ANSWERS, SIGN_OFF
+
+# A slot: [[LENA: prompt]] or, for a customer question, [[LENA#<question type>: prompt]] (SPEC P4).
+SLOT_RX = re.compile(r"\[\[LENA(?:#([a-z_]+))?:\s*(.*?)\]\]", re.S)
+
+
+def slot(prompt: str, key: str | None = None) -> str:
+    """A slot for Lena in a message text; ``key`` is the question type, so "answer once" can fill every
+    slot of that type with the same approved answer (D6)."""
+    return f"[[LENA#{key}: {prompt}]]" if key else f"[[LENA: {prompt}]]"
+
+
+def slots_in(text: str) -> list[dict]:
+    """The slots of a text in order: [{key (question type or None), prompt}]."""
+    return [{"key": m.group(1), "prompt": m.group(2).strip()} for m in SLOT_RX.finditer(text or "")]
 
 
 def open_questions(sig: dict, pol: dict | None, cov: dict, rules: dict) -> list[dict]:
@@ -72,10 +89,10 @@ def photo_paragraph(photos: int, channel: str, complete_min: int) -> str:
 
 def message(to, channel, recipient, text, placeholders, basis, subject=None, internal=False,
             before_sending=None) -> dict:
-    """The message record (see the module docstring)."""
+    """The message record (see the module docstring); ``slots`` lists its [[LENA]] slots with their keys."""
     before_sending = before_sending or []
     return {"to": to, "channel": channel, "recipient": recipient, "subject": subject, "text": text,
-            "placeholders": placeholders, "before_sending": before_sending,
+            "placeholders": placeholders, "slots": slots_in(text), "before_sending": before_sending,
             "needs_lena": bool(placeholders or before_sending), "basis": basis, "internal": internal}
 
 

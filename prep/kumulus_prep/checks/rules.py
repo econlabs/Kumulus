@@ -150,7 +150,7 @@ def _asks_again(flags: list, text: str, sig: dict, C: dict) -> None:
 def _open_questions(flags: list, text: str, sig: dict, rules: dict) -> None:
     """A customer question the text neither answers nor quotes in a [[LENA: ...]] slot."""
     specs = {i["id"]: i for i in rules["intents"]}
-    placeholder_text = " ".join(re.findall(r"\[\[LENA:(.*?)\]\]", text, re.S))
+    placeholder_text = " ".join(re.findall(r"\[\[LENA(?:#[a-z_]+)?:(.*?)\]\]", text, re.S))
     missing = [i for i in sig.get("intents", []) if not first_match(specs[i["id"]].get("draft_answers", []), text)
                and i["evidence"] not in placeholder_text]
     if missing:

@@ -11,7 +11,7 @@ still applies. It is never sent without Lena reading it.
 
 from __future__ import annotations
 
-from .compose import compose, greeting, join_channels, message, open_questions, photo_paragraph, placeholder
+from .compose import compose, greeting, join_channels, message, open_questions, photo_paragraph, placeholder, slot
 from .texts import INTENT_ANSWERS, R5_COVERED, R5_NOT_COVERED, R5_WATER
 
 _SORRY = " I'm sorry for the wait: we received far more claims than usual after Monday's storm."
@@ -53,14 +53,17 @@ def storm_reply(item: dict, rules: dict) -> dict:
                                           rules["thresholds"]["photos_complete_min"]))
     paragraphs.append("An assessor from Dekra will look at the damage and will contact you to arrange an appointment.")
 
-    # Questions: handbook-grounded answers as text, everything else as a slot for Lena.
+    # Questions: handbook-grounded answers as text, everything else as a slot for Lena, keyed by question type.
     for intent in sig["intents"]:
         mode, text = INTENT_ANSWERS.get(intent["id"], ("lena", None))
         if mode == "auto" and text:
             paragraphs.append(text)
-    placeholders += [placeholder(i) for i in open_questions(sig, pol, cov, rules)]
-    for ph in placeholders:
-        paragraphs.append(f"[[LENA: {ph}]]")
+    keys = [None] * len(placeholders)
+    for i in open_questions(sig, pol, cov, rules):
+        placeholders.append(placeholder(i))
+        keys.append(i["id"])
+    for ph, key in zip(placeholders, keys):
+        paragraphs.append(slot(ph, key))
 
     paragraphs.append("Once the assessor's report is in, I will contact you about the next steps.")
     return message("customer", item["reply_channel"], item["customer"]["contact"],
@@ -92,7 +95,10 @@ def not_covered_reply(item: dict, rules: dict) -> dict:
         context.append("the customer believes they have full cover")
     if context:
         placeholders.append("Context: " + "; ".join(context) + ".")
-    placeholders += [placeholder(i, not_covered=True) for i in open_questions(sig, pol, cov, rules)]
+    keys = [None] * len(placeholders)
+    for i in open_questions(sig, pol, cov, rules):
+        placeholders.append(placeholder(i, not_covered=True))
+        keys.append(i["id"])
     paragraphs = [intro, body]
     if any(i["id"] in ("assessment_visit", "where_to_send_photos") for i in sig["intents"]):
         paragraphs.append("As the damage to your car isn't covered, you don't need to send photos and no "
@@ -101,7 +107,7 @@ def not_covered_reply(item: dict, rules: dict) -> dict:
     if sig["must_not_drive"]:
         paragraphs.append(R5_NOT_COVERED + (R5_WATER if sig["water_inside"] else ""))
         basis.append("R5 (safety applies whatever the cover)")
-    paragraphs += [f"[[LENA: {p}]]" for p in placeholders] + [
+    paragraphs += [slot(p, key) for p, key in zip(placeholders, keys)] + [
         "I'm sorry I can't give you better news. If you have any questions, just reply to this message."]
     return message("customer", item["reply_channel"], item["customer"]["contact"],
                    compose(greeting(pol, item["master_claim"]), paragraphs), placeholders, basis)
