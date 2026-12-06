@@ -75,9 +75,32 @@ def _compare(a, b, norm=lambda v: v) -> str:
     return "equal" if norm(a) == norm(b) else "differs"
 
 
+# What the voice agent captured, and the claim field it must match (with the normaliser for comparing).
+CALL_FIELDS = {
+    "name": ("captured_name", "reported_name", norm_name),
+    "plate": ("captured_plate", "reported_plate", norm_plate),
+    "phone": ("caller_phone", "reported_phone", norm_phone),
+    "damage": ("captured_damage", "intake_summary", lambda v: v),
+    "location": ("captured_location", "location", lambda v: v),
+}
+
+
+def call_checks(call: dict, claim: dict, matches: dict[str, PolicyMatch], rules: dict) -> dict[str, str]:
+    """Each captured field against the claim: equal, differs, not captured, or district named differently."""
+    checks = {f: _compare(call.get(a), claim.get(b), norm) for f, (a, b, norm) in CALL_FIELDS.items()}
+    # A policy number the caller stated must be the policy the claim is linked to.
+    checks["policy_no"] = _compare(call.get("captured_policy_id"), matches[claim["claim_id"]].policy_id)
+    # Same street, district named differently ('Messestadt Riem' vs 'Riem'): the same place.
+    aliases = rules["districts"]["aliases"]
+    if checks["location"] == "differs" and \
+            district_of(call.get("captured_location"), aliases) == district_of(claim.get("location"), aliases) and \
+            call["captured_location"].split(",")[0] == claim["location"].split(",")[0]:
+        checks["location"] = "district named differently"
+    return {f: checks[f] for f in ("name", "plate", "phone", "damage", "policy_no", "location")}
+
+
 def call_links(ds: Dataset, matches: dict[str, PolicyMatch], rules: dict) -> list[dict]:
     """P13: every call joins its claim directly (claim_id); what the voice agent captured is checked against it."""
-    aliases = rules["districts"]["aliases"]
     rows = []
     for call in ds.calls.values():
         c = ds.claims.get(call["claim_id"])
@@ -85,19 +108,7 @@ def call_links(ds: Dataset, matches: dict[str, PolicyMatch], rules: dict) -> lis
             rows.append({"kind": "call_link", "from": call["call_id"], "to": None, "method": "claim_id",
                          "checks": {}, "status": "open"})
             continue
-        checks = {
-            "name": _compare(call.get("captured_name"), c.get("reported_name"), norm_name),
-            "plate": _compare(call.get("captured_plate"), c.get("reported_plate"), norm_plate),
-            "phone": _compare(call.get("caller_phone"), c.get("reported_phone"), norm_phone),
-            "damage": _compare(call.get("captured_damage"), c.get("intake_summary")),
-            "policy_no": _compare(call.get("captured_policy_id"), matches[c["claim_id"]].policy_id),
-            "location": _compare(call.get("captured_location"), c.get("location")),
-        }
-        # Same street, district named differently ('Messestadt Riem' vs 'Riem'): the same place.
-        if checks["location"] == "differs" and \
-                district_of(call.get("captured_location"), aliases) == district_of(c.get("location"), aliases) and \
-                call["captured_location"].split(",")[0] == c["location"].split(",")[0]:
-            checks["location"] = "district named differently"
+        checks = call_checks(call, c, matches, rules)
         rows.append({"kind": "call_link", "from": call["call_id"], "to": c["claim_id"], "method": "claim_id",
                      "checks": checks, "status": "confirmed" if "differs" not in checks.values() else
                      "needs confirmation"})
