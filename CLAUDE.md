@@ -1,0 +1,23 @@
+# Notes for Claude sessions in this repository
+
+Read `SPEC.md` before changing anything. It holds the decisions (A1–H5, D-1 …), the data contract and the build plan.
+The case itself is in `docs/assignment.md`; the handbook text in `docs/handbook.md`.
+
+- The Python pipeline in `prep/` decides everything: links, duplicates, lanes, deadlines, checks, suggested texts.
+  The web app renders, sorts, groups, re-evaluates time-dependent states for the simulated clock and runs the
+  live checks while Lena edits. Business rules never move into the app.
+- No language-model calls at build time or in the app. Claude-written texts are committed files
+  (`prep/claude/claude_answers.json`) and pass the same checks. Regenerating them is optional and needs `.env`
+  (see `.env.example`); never commit `.env`.
+- Phrase lists and thresholds live only in `prep/rules.json`. The app reads them from the JSON.
+- Numbers shown in the app or written in docs come from the pipeline output, not from hand-typed values.
+- UI language is English. German insurance terms (Teilkasko, Reparaturfreigabe, Personenschaden …) stay German
+  and get a tooltip from the handbook glossary.
+
+Commands:
+
+```bash
+cd prep && python -m pytest -q
+cd prep && python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output
+cd docs/spec-drafts && npm install && npm run typecheck && npm run verify   # needs prep/output first
+```

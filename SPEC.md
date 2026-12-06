@@ -1,0 +1,1136 @@
+# Kumulus Claims Cockpit: specification
+
+| | |
+|---|---|
+| Status | Draft 1 for review by Max. Nothing is built from this spec until Max approves it. |
+| Date | 6 December 2026 |
+| Repository | `econlabs/Kumulus` (private while we build, public when GitHub Pages goes live) |
+| Data basis | `data/Kumulus - Claims Export 14 July 2026.xlsx`, pipeline `kumulus_prep 0.1.0`, rules version `2026-12-04.1`, snapshot Tue 14 July 2026, 07:45 |
+| Verified drafts | `docs/spec-drafts/` (TypeScript, `npm run verify` checks every number marked ✓ against the real data) |
+
+Every decision in this document has a reason next to it. Numbers come from the pipeline output. A ✓ means the number is asserted by `docs/spec-drafts/verify.ts` or by a pipeline test.
+
+## Contents
+
+1. [The situation in the data](#1-the-situation-in-the-data)
+2. [Goals, non-goals and the four memo questions](#2-goals-non-goals-and-the-four-memo-questions)
+3. [Lena's morning: the work plan](#3-lenas-morning-the-work-plan)
+4. [Decision log](#4-decision-log)
+5. [Architecture](#5-architecture)
+6. [Build, CI and hosting](#6-build-ci-and-hosting)
+7. [Data contract and pipeline changes](#7-data-contract-and-pipeline-changes)
+8. [Screens and navigation](#8-screens-and-navigation)
+9. [Cockpit, part 1: the dashboard](#9-cockpit-part-1-the-dashboard)
+10. [Cockpit, part 2: the worklist](#10-cockpit-part-2-the-worklist)
+11. [Detail panel](#11-detail-panel)
+12. [Batch approval and answer once](#12-batch-approval-and-answer-once)
+13. [The one number](#13-the-one-number)
+14. [Actions, state, clock and live checks](#14-actions-state-clock-and-live-checks)
+15. [Claude-written answers and the API key](#15-claude-written-answers-and-the-api-key)
+16. [How it works page and raw data view](#16-how-it-works-page-and-raw-data-view)
+17. [Visual design](#17-visual-design)
+18. [Quality and tests](#18-quality-and-tests)
+19. [Delivery plan and build order](#19-delivery-plan-and-build-order)
+20. [Risks](#20-risks)
+21. [Open points for Max](#21-open-points-for-max)
+- [Appendix A: code drafts](#appendix-a-code-drafts)
+- [Appendix B: CI workflow and config](#appendix-b-ci-workflow-and-config)
+
+---
+
+## 1. The situation in the data
+
+The case (full text in `docs/assignment.md`): a hailstorm hit Munich on Monday 13 July 2026 between 18:20 and 19:00. Lena Huber starts at 08:00 on Tuesday with 270 claims, 210 from the storm and 60 older ones. For every incoming message an AI has already drafted a reply. She sends it, changes it or deletes it. We build the tool she should use this morning.
+
+What the pipeline found, and what each finding means for the tool:
+
+| # | Finding in the export | Consequence for the tool |
+|---|---|---|
+| F1 | 270 claims are 249 damage events: 21 customers reported the same damage twice (R4). ✓ | One work item per damage event. Duplicates are merged, and the customer gets one reply. |
+| F2 | 69 claims arrived without a policy. The pipeline links all 69: 58 with high and 11 with medium confidence. In 6 cases the voice agent misheard the plate. ✓ | R1 (check the policy first) is only possible after linking. Each linked claim shows its evidence and asks Lena to confirm. |
+| F3 | All 213 pending AI drafts break at least one rule. All 210 storm drafts confirm cover before anyone has assessed the damage (R1). 72 promise "you won't pay anything" despite a deductible. 124 ask again for photos the customer already sent. 40 promise a glass repair "within 48 hours", which the handbook doesn't back. ✓ | Lena must not simply send the AI drafts. The tool shows why each one is blocked and offers a checked replacement. |
+| F4 | 28 storm cars have only Haftpflicht, so the hail damage is not covered. Every AI draft for them says it is. ✓ | A separate step. Telling a customer "not covered" always needs a human. |
+| F5 | 3 hard deadlines fall today: Reparaturfreigabe (repair approval) to Autohaus Brandl by 12:00, Personenschaden (injury) handover by 17:12, and the rental car reaches day 14 at 23:59. ✓ | These three are pinned to the top with a countdown, and their messages are prepared. |
+| F6 | 11 customers answered weeks ago (20 June – 10 July) by replying to the noreply address. Their claims still say "waiting on customer". ✓ | They have waited longest, so they get their own step: "Customers waiting too long". |
+| F7 | 41 storm cars must not be driven (broken glass or water inside, R5): 21 with nothing else open, 20 with other questions. ✓ | The do-not-drive message (with the Klarsicht offer) comes early in the morning, before people drive to work. |
+| F8 | 101 open questions fall into 13 types: 26 "please call me", 14 rental car, 13 "can I still drive it?", 10 "do you pay a flat amount?" and so on. ✓ | Lena answers each type once, and the answer fills every reply that needs it. |
+| F9 | All 189 storm customers need a first reply within one working day (R7). The first is due Tue 18:34, 129 are due by midnight, 60 overnight, and the last Wed 07:36. ✓ | The one number and the day timeline are built around these deadlines. |
+| F10 | Lena's own history serves as the test: of her 91 handled pre-storm drafts, the checks flag all 56 she edited or discarded. They leave 34 of the 35 she sent unchanged clean; the one exception names an amount. ✓ | Evidence that the checks match her judgement. It is also the basis of the autonomy policy: what she sent unchanged (document requests, status updates, acknowledgements, closures) is what the AI may send alone. |
+| F11 | 31 storm cars stood at one place, the P+R Messestadt Ost in Riem. ✓ | A location tab makes such clusters visible. One Dekra visit on site could assess all 31; that is an idea for the memo, not a feature. |
+
+---
+
+## 2. Goals, non-goals and the four memo questions
+
+### 2.1 Goals
+
+| ID | Goal | How we know it is met |
+|---|---|---|
+| G1 | Within 10 seconds Lena sees what is due today, what is overdue, what needs her, and what can go out in one batch. | The dashboard answers all four without scrolling at 1440 × 900. |
+| G2 | No message leaves that breaks a handbook rule. | Every outgoing text passes the same checks: Python at build time, TypeScript live while editing. The parity test shows both give the same flags on 421 texts ✓. |
+| G3 | Every item explains itself. | Each row and detail shows the step, the reason, the rule (R1–R7, MOB) and the quote it is based on. |
+| G4 | Lena works through the list from the top down, as in a table. | There is one ordered worklist with grouping tabs, select-all and batch approval. |
+| G5 | The tool shows whether the morning is going well. | The one number (section 13) changes with every reply. |
+| G6 | It opens from a link with nothing to install. | The app is a static site, loads in under 2 seconds, and has no login. |
+| G7 | It is reproducible. | Each push runs tests, rebuilds the data and deploys the site. |
+
+### 2.2 Non-goals (what we leave out, and why)
+
+| Left out | Why |
+|---|---|
+| Really sending messages | It is a prototype with synthetic data, and real channels need integration and sign-off. Every action is simulated and logged (E1). |
+| Login, roles, several handlers | The case is one handler on one morning. Roles add effort and show nothing new. |
+| Editing policies or claims | The system of record stays Kumulus's core system. The tool only proposes links and merges and lets Lena confirm them. |
+| Live data and integration | The case gives an export snapshot. A new export is a new run of the pipeline. |
+| A view for the team lead (H2) | The rental extension is prepared as a request to the team lead. Approving it happens in their own tool. |
+| A language model running in the app | Determinism, cost, data protection, and the case's own question 3. Claude-written texts are files that pass the same checks (section 15). |
+| Dark mode (F2) and phone layout | Lena works on a laptop. The app still works on a phone, but isn't designed for it. |
+
+### 2.3 Where the app answers the memo questions
+
+| Memo question | Answer in the product |
+|---|---|
+| What does your tool do for Lena this morning, and what in the data made you choose that? | The work plan (section 3) with its reasons, backed by findings F1–F11. |
+| What did you leave out, and why? | Section 2.2, also on the How it works page. |
+| Which messages may the AI send without a human, and which never? | The autonomy policy from `rules.json`. **May send alone:** acknowledgements, document requests, status updates and closures that pass every check (today: the 69 batch replies). **Never:** cover, amounts, deductibles or payouts (R1); repair approvals and rental extensions; anything involving a possibly injured person or fault (R2); messages to workshops, lawyers or other third parties; "not covered"; answers the handbook doesn't settle; customers who asked for a call or can't use the app; duplicates. It is shown on the batch view and the How it works page. |
+| Which one number would tell Kumulus that the tool works? | The share of storm customers with a rule-compliant first reply within one working day (section 13). |
+
+---
+
+## 3. Lena's morning: the work plan
+
+The work plan is the order in which Lena works. The dashboard shows it, the worklist follows it, and the default sort uses it.
+
+**Principle (decision D-2):** first, what has consequences if it waits. Then the most customers served per minute. The slow judgement work comes last.
+
+| Step | Items ✓ | What it is | Why it comes here | How Lena clears it | Due |
+|---|---:|---|---|---|---|
+| 1 Hard deadlines today | 3 | Reparaturfreigabe, Personenschaden handover, rental day 14 | Missing any of them has consequences: the workshop slot is lost, the 24-hour injury rule is broken, or the rental becomes unapproved cost. | Check and send the prepared messages, internal first, then the customer | 12:00, 17:12, 23:59 |
+| 2 Do-not-drive messages | 21 | Broken glass or water inside, with nothing else open | Physical risk now: customers may drive to work this morning (R5). | One glance per message, then send. Each one offers Klarsicht Autoglas | This morning (R7: from 18:34) |
+| 3 Customers waiting too long | 13 | Already past R7, 11 of them for weeks | They are already in breach, and every hour makes it worse. | Fill in the next step, then send | Overdue |
+| 4 Ready for batch approval | 69 | Standard hail claims: policy linked, no glass, no open question, every check passes | A few minutes of sampling secure 69 of 189 first replies (36.5 % of the one number ✓). | Read samples, approve all | First due 18:35 |
+| 5a Open questions | 49 | Questions the handbook doesn't answer | 13 question types repeat, so answering each type once is the fastest path. | Answer once, then check and send | R7 |
+| 5b Not covered | 28 | Haftpflicht only | "Not covered" is never sent automatically. The wording matters, but the text is similar each time. | Check each reply, then send | R7 |
+| 5c Calls | 22 | Asked for a call, or vulnerable | This is the slowest work: each call takes minutes, a checked reply seconds. | Call, log the call, send a short summary | R7 |
+| 5d Lawyer letters | 4 | Anspruchsschreiben (lawyer's claim letter). The claimant is not the driver the customer named | The deadlines are later in the week. | Check the claimant, then answer | 17 – 24 July |
+| 6 Follow-up | 14 | Promised payouts, unread app messages, no news for 14 days | Not urgent today | Check and nudge | – |
+| 7 Nothing to do today | 26 | Waiting on third parties, or a thank-you only | – | Close where possible | – |
+
+The plan splits the 249 items three ways ✓: **140 need Lena** (steps 1, 2, 3 and 5), **69 can go out in one approval** (step 4), and **40 need nothing sent today** (steps 6 and 7).
+
+> **Change to the pipeline (P2):** the pipeline currently orders the lanes today, overdue, review, safety, batch. The work plan moves safety and batch ahead of review, for the two reasons in the table: physical risk in the morning, and 69 first replies for a few minutes of work. This changes `rules.json` only (`lanes.order`). Max to confirm (section 21).
+
+---
+
+## 4. Decision log
+
+### 4.1 Decisions made with Max (questions A1–H5, 6 Dec 2026)
+
+| ID | Topic | Decision | Reason |
+|---|---|---|---|
+| A1 | App technology | React + TypeScript + Vite, built as a static site | Clean structure, fast, standard tooling. Streamlit falls asleep after 12 hours without visitors and looks like an analysis tool, not a work tool. |
+| A2 | Hosting | GitHub Pages, free, from a public repo. The repo stays private while we build and goes public when Pages goes live. Docker or another host may come later. | GitHub Free serves Pages only from public repositories. |
+| A3 | Account and push | `econlabs/Kumulus`. Claude pushes directly | Max's private account, with no tie to his employer |
+| A4 | Data refresh | A GitHub Action runs the Python pipeline on every push and rebuilds the site | When "the situation changes" onsite: edit the data or rules, push, and the site is updated in 1–2 minutes. |
+| A5 | Repo layout | `data/`, `prep/`, `web/`, `docs/`, `.github/workflows/` in one repository | One place for the data, the logic, the app and the record |
+| B1 | Secrets | A plain `.env` file (not encrypted), with `.env.example` committed with placeholders. `.env` is git-ignored, and only the Python script reads it. | A key in a static website is readable by every visitor. |
+| B2 | What Claude writes in advance | Answers for the 13 question types, plus replies for today (3), overdue (13) and not covered (28). Everything else uses the checked template texts. | Quality where it matters, and a review surface we can still check |
+| B3 | Questions the handbook doesn't settle | Claude proposes an answer, marked "Not covered by the handbook – Lena decides" | Lena gets a starting point, and the gap stays visible. |
+| B4 | Checks on Claude texts | The same checks as the AI drafts. A text with a block flag never reaches the app. | One standard for every text |
+| B5 | LLM provider for the optional script | Both Anthropic and any OpenAI-compatible API (e.g. LiteLLM). The choice is made only in `.env` (`LLM_PROVIDER`) and is invisible in the app. | Swappable, and it works with Max's LiteLLM setup |
+| B6 | Text provenance | Badges: "AI draft (Kumulus)", "Template (rules)", "Claude suggestion", "Edited by Lena", "Lena's earlier message" | Lena and the assessors always see where a text comes from. |
+| C1 | KPI tiles | All eight (section 9) | |
+| C2 | Charts | a) day timeline, b) storm intake per hour by channel, c) Sankey of the queue, d) why AI drafts are blocked, e) question types, g) day progress | f) coverage and h) districts were not chosen; districts are available as a grouping tab instead. |
+| C3 | The one number | Share of storm customers with a rule-compliant first reply within one working day. It starts at 0 of 189 | Section 13 |
+| C4 | Clock | Snapshot Tue 07:45, plus a "simulate the day" slider | Range extended to Wed 08:00 (D-3) |
+| C5 | Chart library | Apache ECharts | Timelines, Sankey, tooltips and an SVG renderer all come out of the box. |
+| D1 | Layout | Inbox: worklist (a table) on the left, detail on the right | Lena works through rows the way she would in a table, and the detail stays in view. |
+| D2 | Grouping | Tabs above the list: Work plan, Due, Question, Channel, Coverage, Location | Max: "very interactive, by groups" |
+| D3 | Sorting | Urgency by default. Switchable to due time, received or attention. Grouping and sorting are independent. | Section 10.3 |
+| D4 | Detail view | Timeline, the AI draft with its problems marked, the suggestion side by side, and the actions | |
+| D5 | Review split | Questions 49, not covered 28, calls 22, lawyers 4 ✓ | Four different kinds of work |
+| D6 | Answer once | Yes | F8 |
+| D7 | Batch approval | Yes: samples, then select all | |
+| E1 | Actions | Simulated. Nothing is sent. | |
+| E2 | State | Saved in the browser (localStorage), with a reset button | |
+| E3 | Live checks while editing | Yes. The TypeScript version of all checks is verified against Python (section 14.4). | |
+| E4 | Internal messages | Handover cards (workshop, Personenschaden team, team lead) | |
+| F1 | Style | Calm and professional: light, greys, one accent. It should look high quality, clean and tidy. | |
+| F2 | Dark mode | No | |
+| F3 | Brand | A fictional Kumulus wordmark with a small cloud glyph | Kumulus is a fictional company. |
+| F4 | Name | Kumulus Claims Cockpit | |
+| F5 | Status colours | **Open:** Max will send a palette. Until then, placeholder tokens from the dataviz status palette are used. Colour is never used alone; there is always an icon and a label. | |
+| F6 | Screen | Laptop first, at 1440 px. It works on a phone but isn't optimised for one. | |
+| G1 | Language | English | The case, the data and the assessors are English. |
+| G2 | German terms | They stay German, with an English explanation in a tooltip taken from the handbook glossary | |
+| G3 | "How it works" page | Yes | For the assessors |
+| G4 | Raw data view | Yes, all 7 tabs, searchable | Proves the prototype uses the sheet data |
+| H1 | Left out | Real sending, login and roles, several handlers, editing policies, live data | Section 2.2 |
+| H2 | Team-lead view | No | |
+| H3 | QA | Screenshots, plus TypeScript tests that prove Python and the app judge the same | |
+| H4 | Footer | Links to the repo and the work log, shown once the repo is public | |
+| H5 | Delivery | One build, interim screenshots after the dashboard, one feedback round | |
+
+### 4.2 Decisions Claude made while writing this spec (please confirm)
+
+| ID | Decision | Reason |
+|---|---|---|
+| D-1 | The repo is named `Kumulus`, not "Cumulus" | It matches the company in the case. Max created it under that name. |
+| D-2 | Work-plan order: today, safety, overdue, batch, review (questions, not covered, calls, lawyers), follow-up, no action | Section 3. This changes `lanes.order` in `rules.json` (P2). |
+| D-3 | The clock slider runs from Tue 07:45 to Wed 08:00, not 08:00–20:00 | 60 storm first replies fall due overnight ✓. With 20:00 as the end, the slider could never show them. Ticks mark the working day. |
+| D-4 | CSS Modules with design tokens, plus Radix UI primitives. No Tailwind. | Full control over a distinct, calm look. Radix gives accessible tooltips, tabs, dialogs and sliders. |
+| D-5 | Hash routing (`#/item/KS-26-104234`) | Deep links work on GitHub Pages without server rewrites, which helps the onsite walkthrough. |
+| D-6 | Generated JSON is not committed. CI builds it from the data. | One source of truth, and no 2.6 MB diffs in every commit |
+| D-7 | The deploy job runs only when the repo is public | No failed runs while it is private. Pages switches on automatically after the switch. |
+| D-8 | Build order with priorities (section 19) | Three-day window: the link must work early and improve with each step. |
+| D-9 | Counting rules for the one number: a logged call counts as a first reply, while resends and internal messages don't | R7 says "reply". A call is a reply. Section 13. |
+| D-10 | Review sub-lanes use the precedence lawyer > not covered > call > questions | An item goes into the step whose work dominates. Example: a not-covered customer who also asked a question still needs the "not covered" message first. |
+
+---
+
+## 5. Architecture
+
+### 5.1 Overview
+
+```
+   data/ (the sheet as received)                   prep/claude/claude_answers.json
+   Claims Export .xlsx ────────────┐               (written by Claude in advance, checked)
+                                   ▼                               │
+                     ┌────────────────────────────┐                │
+                     │ prep/  kumulus_prep        │◄───────────────┘
+                     │ Python, deterministic      │◄── prep/rules.json (rules, phrase lists, thresholds)
+                     │ link, merge, signals,      │
+                     │ deadlines, checks, lanes,  │    .env (optional, never in git):
+                     │ suggested replies          │    LLM key only for prep/claude/generate.py
+                     └─────────────┬──────────────┘
+                                   │ kumulus_data.json (2.6 MB, 228 KB gzip), raw_tabs.json
+                                   ▼
+                     ┌────────────────────────────┐
+                     │ web/  React + TypeScript   │  renders, sorts, groups, simulated clock,
+                     │ static build (Vite)        │  live checks (same patterns from the JSON),
+                     │ ECharts                    │  Lena's actions in localStorage
+                     └─────────────┬──────────────┘
+                                   ▼
+                     GitHub Pages: https://econlabs.github.io/Kumulus/
+
+   GitHub Action on every push: pytest → pipeline → vitest → vite build → deploy (when public)
+```
+
+### 5.2 Principles
+
+1. **One brain.** Python decides links, duplicates, lanes, deadlines, checks and suggested texts. The app renders, sorts, groups, re-evaluates what depends on the clock (due states, countdowns, the one number) and checks the texts Lena edits.
+2. **No AI at runtime.** Claude-written texts are files in the repo, checked like everything else.
+3. **One set of rules for both languages.** The phrase lists live only in `rules.json` and travel inside the JSON. TypeScript ports only the logic. A parity test runs on every text the pipeline checked.
+4. **Deterministic.** The same input always gives the same JSON. xlsx, CSV and the raw upload give identical output (tested).
+5. **Nothing secret in the browser.**
+6. **Time is a parameter.** Snapshot plus simulated "now". The viewer's own time zone never shifts a deadline (sections 7.3 and 14.3).
+
+### 5.3 Repository layout
+
+```
+Kumulus/
+├── README.md               overview, status, quick start
+├── SPEC.md                 this document
+├── CLAUDE.md               rules for Claude sessions in this repo
+├── .env.example            placeholder keys for the optional answer script (M2)
+├── data/                   the case files as received + README (hashes, tabs)
+├── docs/
+│   ├── assignment.md       the case text
+│   ├── handbook.md         the handbook as plain text
+│   ├── spec-drafts/        verified TypeScript drafts (move to web/src/domain in M3)
+│   ├── memo.md             (M8) the one-page memo
+│   └── worklog.md          (M8) record of how we worked, tools used
+├── prep/
+│   ├── kumulus_prep/       loader, linking, signals, deadlines, checks, replies, triage, history, build
+│   ├── claude/             (M2) claude_answers.json, prompts/, generate.py, export_context.py
+│   ├── rules.json          all business rules and phrase lists
+│   ├── tests/              pytest
+│   └── output/             generated, git-ignored
+├── web/                    (M3) the app
+│   ├── public/data/        generated by CI or `npm run data`, git-ignored
+│   ├── src/
+│   │   ├── domain/         types, time, workplan, metric, placeholders, checks (from docs/spec-drafts)
+│   │   ├── state/          store (Zustand), selectors
+│   │   ├── components/     UI building blocks
+│   │   ├── charts/         ECharts wrapper, theme, the six charts
+│   │   ├── pages/          Cockpit, Batch, Answers, HowItWorks, RawData
+│   │   └── styles/         tokens.css, global.css
+│   └── tests/              vitest + Playwright
+└── .github/workflows/ci.yml
+```
+
+### 5.4 Runtime
+
+The browser loads `index.html` and the JS bundle, then fetches `data/kumulus_data.json` (228 KB gzip ✓). `raw_tabs.json` loads only when the raw data view opens. Load sequence: fetch, then check `meta.schema_version`, then build indexes (work item by id, claim to item), then render. If loading fails, the app shows what went wrong and the command that fixes it.
+
+### 5.5 Technology choices
+
+| Concern | Choice | Reason |
+|---|---|---|
+| UI | React 19, TypeScript strict | Standard and typed. The data contract is checked at compile time. |
+| Build | Vite | Fast, static output, base path per environment |
+| Charts | Apache ECharts (tree-shaken imports, SVG renderer) | Timelines, Sankey, tooltips, crisp text |
+| Table | TanStack Table + TanStack Virtual | Grouping, sorting, row selection, virtual rows for the raw data |
+| Accessible primitives | Radix UI (tooltip, tabs, dialog, popover, slider, checkbox, collapsible) | Keyboard and screen-reader behaviour built in; we own the look |
+| State | Zustand with the persist middleware | Small, explicit, localStorage built in |
+| Routing | React Router, hash router | Deep links on GitHub Pages (D-5) |
+| Styling | CSS Modules + `tokens.css` custom properties | D-4 |
+| Font | IBM Plex Sans, self-hosted via Fontsource | Section 17.3. No external font CDN. |
+| Icons | Lucide | Consistent 1.5 px stroke, MIT |
+| Tests | Vitest, Testing Library, Playwright | Unit, parity, component and screenshot tests |
+| Lint | ESLint (typescript-eslint), Prettier | |
+
+Versions are the current stable ones at build time, pinned in `web/package-lock.json`.
+
+---
+
+## 6. Build, CI and hosting
+
+### 6.1 Local commands
+
+```bash
+# pipeline
+cd prep && pip install -r requirements.txt
+python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output
+python -m pytest -q
+
+# web (M3)
+cd web && npm install
+npm run data        # runs the pipeline and copies prep/output/*.json to web/public/data/
+npm run dev         # http://localhost:5173
+npm test            # vitest (domain, parity, components)
+npm run e2e         # Playwright screenshots at 1440 × 900
+npm run build       # web/dist
+```
+
+### 6.2 CI
+
+One workflow, three jobs (full YAML in appendix B):
+
+1. **pipeline:** Python 3.13, `pytest`, then the pipeline. The JSON is uploaded as an artifact. This job exists already and runs on every push.
+2. **web** (M3): Node 22, `npm ci`, typecheck, lint, vitest including the parity test, then `vite build` with `BASE_PATH=/<repo>/`. On `main` the site is uploaded as the Pages artifact.
+3. **deploy** (M7): only on `main` and only when the repository is public (D-7), using `actions/deploy-pages`.
+
+### 6.3 Base path
+
+GitHub Pages serves project sites under `/<repo>/`. `vite.config.ts` reads `BASE_PATH` (CI sets it from the repo name), so a rename of the repo doesn't break the site. Data is fetched relative to `import.meta.env.BASE_URL`.
+
+### 6.4 Going public (M7)
+
+1. Max decides that it is time (section 21, point 4).
+2. Settings → General → Change visibility → Public.
+3. Settings → Pages → Source: "GitHub Actions".
+4. Re-run the latest workflow on `main` (or push). The deploy job now runs, and the site is at `https://econlabs.github.io/Kumulus/`.
+
+Alternative if the case material should stay private: keep this repository private and publish only the built site (`web/dist`) to a second, public repository with Pages, or host on a service that deploys from private repositories. Section 20, risk 2.
+
+### 6.5 Later: Docker
+
+A `Dockerfile` that serves `web/dist` with nginx is about ten lines. It is out of scope now (A2).
+
+---
+
+## 7. Data contract and pipeline changes
+
+### 7.1 Files
+
+| File | Written by | Read by | Committed |
+|---|---|---|---|
+| `prep/output/kumulus_data.json` | pipeline | app | no (D-6) |
+| `prep/output/raw_tabs.json` (P8) | pipeline | raw data view | no |
+| `prep/output/report.md` | pipeline | memo, humans | no |
+| `prep/claude/claude_answers.json` (P5) | Claude (in advance), or `generate.py` | pipeline | yes |
+| `.env` | Max | `generate.py` only | never |
+
+### 7.2 `kumulus_data.json` (schema version 1)
+
+| Key | Content | Used for |
+|---|---|---|
+| `meta` | snapshot 07:45, workday start, handler, storm, rules version, generator; P1 adds `schema_version`, `data_version` | clock, state key |
+| `rules` | handbook texts (R1–R7, MOB, covers), thresholds, autonomy policy, lanes, coverage logic; P6 adds `checks` and `intents`, P7 adds `glossary` | tooltips, live checks, How it works |
+| `summary` | queue clean-up, lane counts, storm coverage, pending-draft flag counts, suggested-reply stats, question clusters, Lena baseline | tiles, charts |
+| `deadlines` | 28 deadlines with work item, lane and customer ✓ | timeline markers |
+| `work_items` | 249 items in pipeline order (`rank`) | worklist, detail |
+| `claims` | 270 claims keyed by id, each with `work_item_id`, `duplicate_of` and `policy_match` | intake chart, raw view links |
+| `policies` | 249 policies keyed by id | detail |
+| `orphan_messages` | how each of the 11 unlinked messages was linked | detail, How it works |
+| `lena_history` | per handled draft: Lena's action, our verdict, flags, what her edit removed | evidence tile, How it works |
+
+A work item carries: ids (master and duplicates), storm flag, event, opened time, intake channels, statuses, location, coverage check, reply channel, signals (glass, water, injury, documents, questions, dates, frustration…), deadlines and `next_due`, lane, reasons, open questions, customer, headline, coverage line, tags, actions, AI drafts with flags and verdict, suggested messages with check and approval mode, attention score, policy matches, policy and timeline (messages, drafts, calls with transcript). The complete TypeScript types are in `docs/spec-drafts/src/types.ts` (appendix A1). `verify.ts` reads the real JSON through these types, and all its assertions pass ✓.
+
+### 7.3 Time handling
+
+All timestamps are Europe/Berlin wall-clock strings without an offset (`2026-07-14T08:00`), as in the sheet. The app maps them to "wall-clock minutes" with `Date.UTC` and formats with `timeZone: 'UTC'`, so a viewer in New York sees the same 18:34 as one in Munich. 13–15 July has no daylight-saving change, so no offset is needed.
+
+### 7.4 Pipeline changes for the app (milestone M2)
+
+| ID | Change | Why | Test |
+|---|---|---|---|
+| P1 | `meta.schema_version = 1`. `meta.data_version` = first 12 hex characters of SHA-256(export bytes + rules.json + claude_answers.json) | The app refuses unknown schemas. Saved state is keyed by data version, so a new export (onsite) starts fresh. | version changes when rules change |
+| P2 | `rules.json → lanes.order = [today, safety, overdue, batch, review, follow_up, no_action]` (D-2); `rank` follows | The work plan | first 3 ranks are today, ranks 4–24 safety |
+| P3 | `work_items[].sub_lane` for review items (precedence D-10), counts in `summary.lanes.review.sub_lanes`, labels in `rules.json → lanes.review_sub_lanes` | D5 | 49 / 28 / 22 / 4 ✓ |
+| P4 | Keyed slots: `[[LENA#<intent>: …]]` for question slots, plus `suggested_messages[].slots = [{key, prompt}]` (`placeholders` stays for compatibility) | Answer once can fill all slots of a type. | slot count by key matches question clusters |
+| P5 | Merge `prep/claude/claude_answers.json` (section 15.4): check each text, drop it if blocked or stale, set `origin: "claude"` and `handbook_gap`, add answers to `question_clusters[].answer` | B2–B4, B6 | stale hash dropped; block dropped; count report |
+| P6 | Export `rules.checks` and `rules.intents` into the JSON | Live checks use the same patterns (E3) | parity test in CI |
+| P7 | `rules.json → glossary` from the handbook ("German terms in the data" + covers + Selbstbeteiligung, Reparaturfreigabe, Dekra, Klarsicht Autoglas), exported | G2 tooltips | every German tag in the UI has a glossary entry |
+| P8 | `output/raw_tabs.json`: README text and the 7 tabs as `{columns, rows}`, values as in the sheet | G4 | row counts 270 / 249 / 583 / 741 / 304 / 40 / 868 |
+| P9 | Net amounts confirmed: the repair-approval deadline says "Both amounts are net (confirmed)" instead of the assumption, and the README assumption 1 is updated | Max confirmed the numbers are net. €3,860 estimate against €3,910 assessor: within 10 %, so Lena may approve (R3). | text check |
+
+---
+
+## 8. Screens and navigation
+
+| Route | Screen | Purpose |
+|---|---|---|
+| `#/` | Cockpit | Dashboard on top, worklist and detail below. Lena spends her morning here. |
+| `#/item/KS-26-104234` | Cockpit with this item selected | Deep link for the walkthrough |
+| `#/batch` | Batch approval | Review samples, approve the 69 in one go |
+| `#/answers` | Answer once | One answer per question type, filled into every reply that needs it |
+| `#/how` | How it works | For the assessors: pipeline, rules, evidence, autonomy policy, assumptions |
+| `#/data/claims` (and the other tabs) | Raw data | The 7 sheet tabs, searchable, cross-linked |
+
+**Top bar (56 px, on every screen):** wordmark (cloud glyph, "Kumulus" and "Claims Cockpit") on the left, then the navigation. On the right are the clock ("Tue 14 Jul, 07:45" with a "Simulate the day" popover containing the slider and quick jumps) and "Start the morning again" (reset, with a confirmation).
+
+**Footer:** "Prototype with synthetic data from the case. Nothing is sent." Links to the repo and the work log appear once the repo is public (H4).
+
+---
+
+## 9. Cockpit, part 1: the dashboard
+
+### 9.1 Layout at 1440 × 900
+
+```
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ ☁ Kumulus Claims Cockpit   Cockpit  Answer once  Batch approval  How it works  Raw data   Tue 14 Jul, 07:45 ▾│
+├─────────────────────────────────────┬────────────────────────────────────────────────────────────────────────┤
+│ Storm customers with a rule-        │ Today                                                                  │
+│ compliant first reply in time       │ 08   10   12◆  14   16  17:12◆ 18   20   22  23:59◆ 00   02   04   06  │
+│                                     │ │now                        ▂▅█▆█▁            ▁▁▁▁  ▃▆▂                │
+│   0 of 189                          │ │             First replies due per hour (R7), now-line moves          │
+│   ▕░░░░░░░░░░░░░░░░░░░░░░░░░░░▏     │                                                                        │
+│   Next due 18:34                    │                                                                        │
+│   129 due by midnight               │                                                                        │
+├─────────────────────────────────────┴────────────────────────────────────────────────────────────────────────┤
+│ Work plan   140 need you   69 ready to approve in one go   40 nothing to send today        0 of 249 done     │
+│ ┌1 Hard deadlines┐┌2 Do-not-drive───┐┌3 Waiting──────┐┌4 Batch───────────┐┌5 Needs judgement───┐┌6───┐┌7───┐ │
+│ │ 3   next 12:00 ││ 21  this morning││ 13  overdue   ││ 69  first 18:35  ││ 49 open questions  ││ 14 ││ 26 │ │
+│ │ ▕░░░░▏ 0 of 3  ││ ▕░░░░▏ 0 of 21  ││ ▕░░░░▏ 0 of 13││ [Review, approve]││ 28 not covered     ││    ││    │ │
+│ │                ││                 ││               ││ ▕░░░░▏ 0 of 69   ││ 22 calls 4 lawyers ││    ││    │ │
+│ └────────────────┘└─────────────────┘└───────────────┘└──────────────────┘└────────────────────┘└────┘└────┘ │
+├──────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ ▾ Why the list looks like this                                                                               │
+│  [270 claims → 249 work items]    [All 213 AI drafts are blocked]    [The checks agree with Lena]            │
+│  [Storm intake per hour, by channel]              [Where the 249 work items go]                              │
+│  [Why the AI drafts are blocked]                  [What customers ask]                                       │
+├──────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Worklist (section 10) and detail panel (section 11)                                                          │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+With "Why the list looks like this" collapsed, the worklist starts about 420 px from the top and is visible without scrolling. The section is open on the first visit, and its state is remembered. When Lena scrolls into the worklist, a slim sticky bar keeps the one number, the step counts and the clock in view.
+
+### 9.2 The eight tiles (C1) and where they sit
+
+| # | Tile | Value at 07:45 | Where | Click |
+|---|---|---|---|---|
+| 1 | Hard deadlines today | 3, next at 12:00 with countdown | Work plan, step 1 | Opens the first item |
+| 2 | Queue clean-up | 270 claims → 249 work items: 21 duplicates merged, 69 policies linked, 6 plates corrected, 11 messages linked | Evidence row | How it works, section "Clean-up" |
+| 3 | AI drafts blocked | 213 of 213, with the top three reasons | Evidence row | Chart d |
+| 4 | Ready for batch approval | 69 | Work plan, step 4, with the "Review and approve" button | Batch view |
+| 5 | Customers waiting too long | 13 | Work plan, step 3 | Filters the worklist |
+| 6 | Not covered | 28 | Work plan, step 5 (sub-count) | Filters the worklist |
+| 7 | The one number | 0 of 189 | Hero (left) | Section 13 explanation |
+| 8 | The checks agree with Lena | 56 of 56 changed drafts flagged; 34 of 35 unchanged sends clean | Evidence row | How it works, section "Evidence" |
+
+The work-plan header answers Max's four questions in one line: **how many need you (140), what can go in one approval (69), what needs nothing today (40), and how much is done.** Each step shows what is due by when.
+
+Tile contract (from the dataviz guidance): a sentence-case label without a colon, the value in semibold proportional figures, an optional sub-line, and an optional meter. No delta arrows, because there is no previous period.
+
+### 9.3 The six charts (C2)
+
+Every chart has a title that states the finding, a tooltip on each mark, and a "Show as table" toggle. Charts never depend on colour alone.
+
+| Chart | Question it answers | Data | Form and encoding | Interaction |
+|---|---|---|---|---|
+| **a Day timeline** (hero row) | "What falls due when today, and where are we now?" | storm R7 due times per hour ✓ (first 18:34, 129 by midnight, 60 overnight), the three hard deadlines, the simulated now | Columns per hour (Tue 07:45 → Wed 08:00), stacked into answered in time (good), open (neutral) and missed (critical). Diamonds with labels mark the hard deadlines, and a 2 px accent line marks "now". | Click a column to filter the worklist to items due in that hour. Click a diamond to open the item. |
+| **b Storm intake per hour** | "Why does the evening wave hit tonight?" | 210 storm claims by `opened_at` hour and intake channel: app 112, voice 40, email 34, WhatsApp 24 ✓. Peaks 20:00–22:59, second wave 05:00–07:45 | Stacked columns, 4 categorical slots in fixed order, with a legend | Hover. The subtitle notes that R7 makes the same wave fall due 24 hours later. |
+| **c Where the work items go** | "What happened to the 270 claims?" | `summary.queue` + lanes | Sankey: 270 claims → 21 merged duplicates and 249 work items → the 7 steps, with neutral grey links and step nodes in status colours with labels | Click a step node to filter the worklist. |
+| **d Why the AI drafts are blocked** | "What would have gone out wrong?" | `summary.pending_drafts.flag_counts`: confirms cover 178, asks for photos again 124, unanswered questions 78, deductible ignored 72, no Klarsicht offer 43, glass in 48 h 40, cover the policy doesn't give 34 … | Ranked horizontal bars, one hue. The label shows the rule (R1, R5, …) and a severity icon. The top 10, with the rest folded into "Other". | Click a bar to filter the worklist to items with that flag. |
+| **e What customers ask** | "Which answers save the most time?" | `summary.question_clusters`: 26, 14, 13, 10, 9, 8, 5, 4, 4, 3, 2, 2, 1 ✓ | Ranked horizontal bars. Answered types get a check mark. | Click a bar to open Answer once for that type. |
+| **g Day progress** | "How far is Lena?" | the action log | A meter in the work-plan header ("x of 249 done") and one thin meter per step | Live |
+
+ECharts settings follow the dataviz rules: bars at most 24 px thick with 4 px rounded data ends, 2 px surface gaps between stacked segments, solid hairline gridlines, no dual axis, text in text colours (never in the series colour), and tooltips that also work on keyboard focus.
+
+---
+
+## 10. Cockpit, part 2: the worklist
+
+### 10.1 Grouping tabs (D2)
+
+The tabs sit above the table. Switching a tab keeps the selection, the filters and the scroll position of the selected row. Counts are at 07:45 ✓:
+
+| Tab | Groups |
+|---|---|
+| **Work plan** (default) | 1 Hard deadlines today 3, 2 Do-not-drive messages 21, 3 Customers waiting too long 13, 4 Ready for batch approval 69, 5a Open questions 49, 5b Not covered 28, 5c Calls 22, 5d Lawyer letters 4, 6 Follow-up 14, 7 Nothing to do today 26 |
+| **Due** | Overdue 16, Due later today 132, Due tomorrow 60, Due later 4, No deadline 37. The groups are recomputed as the clock moves: "Due in the next 2 hours" appears once a deadline comes close. Empty groups are hidden. |
+| **Question** | Please call me 26, Rental car 14, Can I still drive it? 13, Flat amount 10, PDR 9, Leasing 8, Registration document 5, Workshop booked out 4, Premium 4, Holiday 3, Drive-in assessment 2, Parked under a tree 2, Cost estimate 1, No open question 163. Items with two questions appear in both groups. |
+| **Channel** | Kumulus app 157, Email 53, WhatsApp 26, SMS (voice claims) 13 |
+| **Coverage** | Teilkasko 108, Vollkasko 112, Haftpflicht (own car not covered) 29 |
+| **Location** | Riem 31, Isarvorstadt 27, Sendling 23, … (district from the claim location) |
+
+Each group header shows the title, `x of n done`, and the group's action where one applies: "Approve n selected" (batch), "Answer once" (questions), "Call list" (calls).
+
+### 10.2 Table columns (rows 40 px, tabular figures)
+
+| Column | Content |
+|---|---|
+| ☐ | Selection. The header checkbox selects every *ready* row in the group: no block flag and no open slot. |
+| Status | Icon and label: *Needs you*, *Ready*, *Blocked*, *Done*. Colours follow F5. |
+| Due | Countdown ("in 4 h 15 min", "overdue by 24 days"), with the exact time on hover |
+| Customer | Name, claim id and a "+1 merged" chip for duplicates |
+| Damage | Headline, e.g. "Hail: dents on all panels; drivable" |
+| Why here | The first reason and rule badges (R1 … R7, MOB) |
+| Reply | Provenance badge, plus "2 to fill" when slots are open |
+| Channel | Icon (app, email, WhatsApp, SMS) |
+
+Done rows fade and sink to the end of their group. "Show done" toggles them. Keyboard: `j`/`k` next/previous, `Enter` open, `x` select, `a` approve (only when ready), `e` edit, `/` search, `Esc` close.
+
+### 10.3 Sorting, in one paragraph (D3)
+
+**Default: urgency.** The list is ordered by four keys, one after the other:
+
+1. **Work-plan step** (section 3): hard deadlines first, nothing-to-do last.
+2. **Due state against the simulated clock:** overdue before due in the next 2 hours before later today before tomorrow before later before none. In step 1 the exact due time decides instead (12:00, then 17:12, then 23:59 ✓).
+3. **Attention score**, highest first. This is a sum from the signals: possible injury +5, vulnerable customer +3, frustration 0–3 (chased twice, "on hold for forty minutes"), needs the car +1, asked for a call +1, must not drive +1, and +2 for each customer date within 4 days (holiday, "need the car on Wednesday"). In this export it ranges from 0 to 5.
+4. **Due time**, then **oldest claim first**.
+
+Lena can switch to **Due time** (earliest deadline across all steps), **Received** (first come, first served) or **Attention** (most fragile customers first). Grouping and sorting are independent: any tab with any sort. The sort menu explains each option in one line. Because the due state is computed against the simulated clock, items move up by themselves as their deadline passes. The code is `comparator()` in `docs/spec-drafts/src/workplan.ts` (appendix A2).
+
+### 10.4 Filters and search
+
+The filter row sits above the table and applies to the whole worklist: status (needs you, ready, blocked, done), tags (glass broken, wants a call, reported twice, plate misheard, needs the car …), channel, coverage, flag (from chart d), and due hour (from chart a). Search covers name, plate, claim id, policy id, e-mail and phone. Active filters show as removable chips, with "Clear all".
+
+---
+
+## 11. Detail panel
+
+The panel sits on the right, sticky, with its own scroll. Its sections, in order:
+
+1. **Header.** Title and name ("Ms Ursula Popescu"), claim id and merged duplicates, plate and vehicle, the policy id with a link chip ("From the export", or "Linked by the tool, high confidence" with the evidence on hover, e.g. for KS-26-114474: plate, phone and name match the policy), the coverage line with German terms as tooltips, and the deadline chip with countdown.
+2. **Why this is here.** Step and reasons, each with its rule badge and the customer's own words. Example from the data (KS-26-117501): Glass broken (R5), "Crack right across the windscreen, from the hail." (WhatsApp, Tue 05:31).
+3. **What to do.** A checklist built from `actions`: merge, link policy, fix plate, link message, discard the AI draft, call, send. Each has a button (simulated) and a done state, and the order is the order of the actions.
+4. **Reply.** Two columns:
+   - **Left: the AI draft (Kumulus),** read-only. Problems are underlined at the flag's evidence. Hovering or focusing an underline shows the rule and message, for example "R1: Confirms cover before anyone has checked policy and damage". Flags without a text position ("Doesn't offer Klarsicht", "Doesn't answer: Can I still drive it?") are listed under the text as "Missing".
+   - **Right: the suggestion,** with its provenance badge. `[[LENA]]` slots appear as inline fields showing the customer's quote and the hint. Live check bar: *Ready*, *Needs your input (n)* or *Blocked (n)*, with the reasons.
+   - **Buttons:** "Approve and send" (enabled only without block flags and open slots), "Edit", "Discard AI draft". The AI draft can be edited too, but it can only be sent once the live check is clear.
+5. **Internal handovers (E4).** One card per internal message: Reparaturfreigabe to Autohaus Brandl, handover to the Personenschaden team, approval request to the team lead. Each card shows the recipient, subject, text, due time and "Send handover".
+6. **Timeline.** Inbound messages on the left and outbound on the right, each with a channel icon, time, read receipt and attachments. Lena's earlier draft decisions appear (sent unchanged, edited, discarded). Calls appear with the captured fields and a collapsible transcript.
+7. **Policy and linking** (collapsed). Policy fields, match evidence, the runner-up, and the plate discrepancy ("reported M-JG 8991, policy M-JK 8991").
+
+---
+
+## 12. Batch approval and answer once
+
+### 12.1 Batch approval (D7), `#/batch`
+
+```
+┌ Ready for batch approval ──────────────────────────────────────────────────────────────────────────────────────┐
+│ 69 standard hail replies. Every check passes, and none needs a decision.                                       │
+│ What every one of them has: a policy that was checked, no cover or amount statement, no broken glass or water, │
+│ no open question, duplicates merged into one reply, and no request for photos the customer already sent.       │
+│ Under the autonomy policy the AI may send these on its own. Today Lena approves them as one batch.             │
+├────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Samples  [Show 5 others]                                                                                       │
+│ ▸ Mr Huber, KS-26-110372 (app). Reported twice, merged. "Thank you for reporting the hail damage to your…"     │
+│ ▸ …                                                                                                            │
+├────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ ☑ All 69 (by channel: app 34, email 18, WhatsApp 9, SMS 8)          [Approve and send 69 replies]              │
+└────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Samples are random, and "Show 5 others" draws new ones. Each sample expands to the full text with its checks. Lena can untick single items. These fall back to the worklist as "Needs you". The confirmation toast is "Sent 69 replies (simulated)", with "Undo" for 10 seconds. The same approval is available from the worklist: select the batch group, then "Approve n selected".
+
+### 12.2 Answer once (D6), `#/answers`
+
+One row per question type, ordered by count. Each type shows:
+- the customers' quotes (all of them, collapsible) and how many replies contain the slot
+- the basis: a handbook rule (e.g. R5 for "Can I still drive it?", MOB for the rental car) or the badge "Not covered by the handbook – Lena decides" (B3)
+- the suggested answer, written by Claude in advance (section 15), editable, with live checks
+- "Use this answer in n replies". Approving it fills every open slot with this key (P4) and logs `approve_answer`. Replies Lena has already edited by hand are not overwritten; they show "An approved answer is available" instead.
+
+"Please call me" (26) is not a text answer. The row shows the call guide and links to step 5c (Calls).
+
+---
+
+## 13. The one number
+
+**Definition.** The share of storm damage events (189 ✓, with duplicates counted once) whose first response was *rule-compliant* and arrived *in time*:
+
+- **Rule-compliant:** a customer reply sent without any block flag and without an open `[[LENA]]` slot at the moment of sending, or a logged phone call. R7 says "reply", and a call is a reply (D-9). Internal messages and resends of older texts don't count.
+- **In time:** at or before the item's R7 due time (24 hours after the report, skipping weekends).
+
+**Display.** "0 of 189" (≥ 48 px, the only hero number on the screen), a meter in three parts (in time, open, missed), and the sub-line "Next due 18:34. 129 due by midnight." ✓
+
+**Behaviour** ✓ (verify run): 0 of 189 at 07:45. After the batch approval at 09:30 it is 69 of 189 (36.5 %). If nothing else happened until Wed 08:00, the result would be 69 in time and 120 missed.
+
+**Why this number.** It joins speed (R7) and correctness (R1–R7) in one figure, and it measures what the customer experiences. It can't be gamed: a fast but wrong reply doesn't count (blocked texts can't be sent), and a correct but late one doesn't count either.
+
+**In production** (for the memo): the same figure from the send log, per day of the Kumul (storm event), with a weekly audited sample of sent replies to confirm that "no block flag" really means "correct". Target ≥ 95 %. Secondary, shown only on How it works: the share of AI drafts sent unchanged (Lena's baseline 38.5 %).
+
+---
+
+## 14. Actions, state, clock and live checks
+
+### 14.1 Simulated actions (E1)
+
+| Button | Logged as | Effect |
+|---|---|---|
+| Approve and send | `send_reply` with the live-check result | Item done; counts for the one number |
+| Approve n replies | one `send_reply` per item, with a shared `batchId` | as above |
+| Log call | `log_call` (optional note) | Counts as the first reply; item stays open until the summary is sent or it is marked done |
+| Send handover / Request approval / Send Reparaturfreigabe | `send_internal` | Deadline marked met |
+| Use this answer in n replies | `approve_answer` | Fills keyed slots |
+| Merge, link policy, fix plate, link message, discard AI draft | the action's own type | Checklist item done |
+| Mark as done / Reopen | `mark_done` / `reopen` | |
+
+Every action records the simulated time. Undo removes the action from the log.
+
+### 14.2 State (E2)
+
+- **Immutable:** the data from the JSON.
+- **Lena's state:** an append-only action log, edited texts per item, approved answers per question type, the clock offset, and UI settings (tab, sort, filters, selected item, "Why" section open).
+- **Persistence:** Zustand `persist` in localStorage under the key `kumulus-cockpit/v1/<data_version>`. A new data version (the onsite scenario) starts fresh, and the old state stays untouched. "Start the morning again" clears the state for the current version after a confirmation.
+- **Derived values** (pure functions in `domain/`, memoised selectors): done set, the one number, step progress, due buckets, live checks.
+
+### 14.3 The simulated clock (C4, D-3)
+
+"Now" is the snapshot (07:45) plus an offset. The slider runs from Tue 07:45 to Wed 08:00 in 5-minute steps, with ticks for the working day and quick jumps to 08:00, 12:00, 17:12, 18:34 (first R7), 23:59 and Wed 08:00. Moving the clock recomputes due states, countdowns, sort order and the one number immediately, and never changes the action log. The clock doesn't tick by itself, so the walkthrough stays reproducible.
+
+### 14.4 Live checks (E3)
+
+The TypeScript port (`docs/spec-drafts/src/checks.ts`, appendix A4) implements every check of `checks.py::check_draft`:
+
+- duplicate
+- the three cover checks and items covered
+- the two deductible checks
+- not covered
+- amount
+- the five unsupported promises
+- mobility
+- the R5 checks (no drive warning, no Klarsicht offer, intake conflict, drive warning without glass)
+- the R2 checks (injury ignored, fault talk)
+- the five "asks again" checks
+- unanswered questions
+- deferring a hard deadline
+- third-party recipient
+- tone
+- stale wording
+- vulnerable customer and callback requested
+
+It adds one new check, **OPEN_SLOT** (block), so that no reply leaves with a `[[LENA]]` part. The patterns come from the JSON (P6), never from a copy.
+
+**Parity result ✓: 0 differences between Python and TypeScript on all 213 AI drafts and all 208 suggested customer replies.** CI repeats this test on every push.
+
+While Lena types, the check runs debounced (150 ms). Inline marks follow the match positions, and the check bar updates. "Approve and send" stays disabled while a block flag or an open slot remains, and the reason is shown next to the button.
+
+---
+
+## 15. Claude-written answers and the API key
+
+### 15.1 What Claude writes (B2)
+
+| Set | Count | Content |
+|---|---:|---|
+| Answer-once texts | 13 | 12 text answers, one per question type, plus a short call guide for "Please call me" (what to cover on the phone). Where the handbook has no rule (flat amount, premium, leasing, registration document, drive-in points, tree, holiday), the answer is marked as a handbook gap (B3). |
+| Today | 6 | The customer reply and the internal message for each of the 3 hard deadlines |
+| Overdue | 13 | Apology for the wait, confirmation of what the customer sent (police reference, certificate, sketch) and the next step |
+| Not covered | 28 | A clear, kind "your Haftpflicht doesn't cover hail damage to your own car", with answers to the customer's other questions in the same text |
+
+Everything else keeps the checked template texts.
+
+### 15.2 How (no API call needed)
+
+1. `prep/claude/export_context.py` writes the input context per target (customer messages, policy, signals, the handbook rules that apply, the template text) and its SHA-256 hash.
+2. Claude writes the texts **in this development session** and commits `prep/claude/claude_answers.json` together with the prompts used (`prep/claude/prompts/*.md`). The prompts and the chat are part of the work record.
+3. The pipeline merges them (P5, 15.4).
+
+### 15.3 Optional regeneration via API (B1, B5)
+
+`prep/claude/generate.py` reads `.env`, calls the configured provider with the same prompts, and writes the same file. It is never run in CI or in the app.
+
+```dotenv
+# .env.example: copy to .env and fill in. .env is git-ignored.
+# Only prep/claude/generate.py reads this file. The web app and CI never do.
+
+# "anthropic" or "openai_compatible" (e.g. a LiteLLM proxy)
+LLM_PROVIDER=anthropic
+
+ANTHROPIC_API_KEY=your-anthropic-api-key
+ANTHROPIC_MODEL=claude-opus-5-5
+
+OPENAI_BASE_URL=http://localhost:4000/v1
+OPENAI_API_KEY=your-api-key
+OPENAI_MODEL=your-model-name
+```
+
+### 15.4 Merge rules (P5)
+
+```jsonc
+// prep/claude/claude_answers.json
+{
+  "prompt_version": "1",
+  "written_with": "Claude Opus 5.5 (claude.ai session, 2026-12-0x)",
+  "answers": [
+    { "key": "question:flat_amount", "text": "…", "handbook_gap": true, "basis": [], "input_hash": "3f9a…" },
+    { "key": "item:KS-26-104234:customer", "text": "…", "handbook_gap": false, "basis": ["R3"], "input_hash": "a81c…" }
+  ]
+}
+```
+
+1. **Stale guard:** if `input_hash` differs from the current context hash (because the data changed, e.g. onsite), the text is dropped and the template is used. The report lists it.
+2. **Checks:** `check_draft` runs on the text with the item's context. Any block flag means the text is dropped and listed in `report.md`.
+3. **Provenance:** merged texts get `origin: "claude"` and `handbook_gap`. They replace the template message for that item, or fill `question_clusters[].answer`.
+4. **Never auto-send:** a Claude text is never batch-eligible. Lena approves each one.
+
+---
+
+## 16. How it works page and raw data view
+
+### 16.1 How it works (G3)
+
+This page is written for the assessors and reads top to bottom:
+
+1. The morning in numbers (findings F1–F11)
+2. What the tool does: the 10 pipeline steps, with a diagram
+3. The rules: R1–R7, MOB and the covers, with the check that enforces each one
+4. The autonomy policy: what the AI may send alone and what never (memo question 3)
+5. Evidence: the checks against Lena's 91 decisions as a 2 × 2 table, plus which flags her edits removed
+6. The one number and how to measure it in production
+7. Assumptions (net amounts confirmed; rental day 1 is the pick-up day; a working day is 24 hours skipping weekends; hail goes to Dekra; a repair invoice ends "do not drive"; texts are English translations; `payout_pending` means not paid yet)
+8. What we left out, and why
+9. Glossary of German terms
+
+### 16.2 Raw data (G4)
+
+Tabs for README and the 7 sheets, with row counts. The table is virtualised, with a search box and per-column filters. Id cells link across: a claim id jumps to its row or work item, a policy id to the policy, a message id to the message. Rows the tool changed carry a badge, for example "Policy linked by the tool" on 69 claims and "Linked by the tool" on 11 messages. This view proves that the prototype uses the data from the sheet.
+
+---
+
+## 17. Visual design
+
+### 17.1 Direction
+
+**A quiet instrument panel for a stormy morning.** Calm surfaces, one accent, and precise typography. The data carries the colour. One element is allowed to be expressive: the **day timeline** in the hero row, Lena's day on a clock with the "now" line moving through it. Everything around it stays disciplined: hairlines instead of heavy cards, few shadows, sentence case throughout.
+
+What we avoid on purpose: cream backgrounds, serif display type, card grids with one radius and shadow everywhere, ALL-CAPS eyebrow labels, monospace data labels, decorative gradients, and entrance animations.
+
+### 17.2 Colour tokens
+
+| Token | Hex | Use | Contrast on white |
+|---|---|---|---|
+| `--page` | `#F5F7FA` | page background (cool, not cream) | |
+| `--surface` | `#FFFFFF` | panels, table, charts | |
+| `--surface-sunken` | `#EEF1F4` | table header, inputs | |
+| `--ink` | `#15202B` | primary text | 16.5 : 1 |
+| `--ink-2` | `#4A5866` | secondary text | 7.3 : 1 |
+| `--ink-3` | `#6B7785` | tertiary text, placeholders | 4.6 : 1 |
+| `--line` | `#DDE3EA` | hairlines | |
+| `--line-strong` | `#C5CED8` | axes, focus outlines on light | |
+| `--accent` | `#1E5AA8` | the "Kumulus blue": primary buttons, links, selection, focus ring, now-line | 6.8 : 1 (white on accent 6.8 : 1) |
+| `--accent-weak` | `#E8F0FB` | selected row, hover | accent on it 5.9 : 1 |
+
+**Status (F5, placeholders until Max sends the palette).** Marks use the dataviz status palette; text uses darker inks that pass AA:
+
+| Status | Meaning in the app | Mark | Text ink | Background | Icon |
+|---|---|---|---|---|---|
+| critical | hard deadline, overdue, blocked | `#DC3C3D` | `#B42828` (6.4 : 1) | `#FCEBEB` | circle-alert |
+| serious | needs Lena | `#F18A59` | `#A9461A` (5.9 : 1) | `#FCEFE6` | triangle-alert |
+| warning | review flag (warn) | `#FBB315` | `#8A6100` (5.5 : 1) | `#FFF4D6` | info |
+| good | ready, done, in time | `#0AAC23` | `#1D6B2E` (6.6 : 1) | `#E7F4EA` | circle-check |
+| neutral | nothing to do | `#8A96A3` | `#4A5866` (6.4 : 1 on bg) | `#EEF1F4` | circle-minus |
+
+Status colour always comes with an icon and a label.
+
+**Chart palette:** the validated dataviz reference palette in fixed slot order (blue `#257DE0`, orange `#F47230`, aqua `#00B894`, yellow `#F2A600`, …). Chart b uses slots 1–4 for app, voice, email and WhatsApp. Any change to the slots is re-validated with the dataviz `validate_palette.js`.
+
+### 17.3 Typography
+
+- **IBM Plex Sans**, self-hosted: 400, 500 and 600. Its institutional, slightly technical character suits an insurer, and its figures are clear. One family for everything, including the hero number.
+- Scale (px): 12 meta, 13 table and labels, 14 body, 16 section titles, 20 page titles, 28 tile values, 56 hero. Line height 1.45 for body text and 1.25 for headings.
+- Proportional figures for the hero and tiles; `tabular-nums` for tables, countdowns and axes.
+- Sentence case everywhere and no all-caps. German terms carry `lang="de"`.
+
+### 17.4 Layout, spacing, shape and motion
+
+- 12-column grid at 1440 px, 32 px outer margin, 24 px gutter. Content is left-aligned.
+- 4-point spacing scale: 4, 8, 12, 16, 24, 32, 48.
+- Radii by hierarchy: 4 px for chips and inputs, 6 px for buttons, 10 px for panels, full for pills.
+- Panels get a 1 px hairline and no shadow. Only floating layers (tooltip, popover, dialog, sticky bar) get `0 8px 24px rgba(21,32,43,.12)`.
+- Motion only in answer to an action. When a batch is approved, the hero meter fills and the number counts up (300 ms). Done rows fade (150 ms). `prefers-reduced-motion` turns both off.
+
+### 17.5 Copy rules
+
+Buttons say what happens, and the toast repeats the verb:
+
+| Button | Toast |
+|---|---|
+| Approve and send | Sent |
+| Approve and send 69 replies | Sent 69 replies |
+| Log call | Call logged |
+| Send handover | Handover sent |
+| Start the morning again | Morning reset to 07:45 |
+
+Errors say what went wrong and what to do; they don't apologise. Empty states invite the next step ("All done in this step. Next: 5a Open questions").
+
+### 17.6 Accessibility
+
+- WCAG 2.2 AA contrast.
+- Full keyboard use, with a visible 2 px accent focus ring and a 2 px offset.
+- Tooltips also appear on focus.
+- Every chart has a table view.
+- Colour is never the only signal.
+- Reduced motion is respected.
+- Landmarks and headings are in order.
+
+---
+
+## 18. Quality and tests
+
+| Level | What | Tool |
+|---|---|---|
+| Pipeline | The existing 23 tests, plus P1–P9: sub-lane counts 49 / 28 / 22 / 4, lane order, schema and data version, keyed slots, Claude merge (stale and blocked texts dropped), raw tab row counts, the net-amount text | pytest |
+| Domain | The verify assertions become unit tests: time, work plan, sorting, grouping, the one number, slots | Vitest |
+| Parity | TypeScript checks against Python flags on every AI draft and suggested reply. Zero differences allowed. | Vitest in CI |
+| State | Reducer: actions, undo, reset, data-version keying | Vitest |
+| Components | Worklist selection and batch, the approve button's disabled reasons, slot filling | Testing Library |
+| End to end | Screenshots of cockpit, detail, batch, answers, How it works and raw data at 1440 × 900. Flow: approve the batch, and the one number becomes 69 of 189. | Playwright |
+| Manual | Numbers on screen against `report.md`, keyboard walkthrough, Chrome / Firefox / Safari | Checklist |
+
+**Budgets:** JS under 450 KB gzip, data 228 KB gzip ✓. Interactive in under 2 seconds on broadband. Lighthouse performance and accessibility ≥ 90.
+
+---
+
+## 19. Delivery plan and build order
+
+| Milestone | Content | Size | Max gets |
+|---|---|---|---|
+| M0 ✓ | Repo, data, pipeline, CI | done | the repo |
+| M1 ✓ | This spec, with verified code drafts | done | `SPEC.md` for review |
+| M2 | Pipeline changes P1–P9, `.env.example`, Claude answers (15.1) | M | report with counts, and the texts to read |
+| M3 | Web skeleton: Vite, tokens, top bar, clock, data loading; dashboard hero, work plan, day timeline | M | **interim screenshots** (H5) |
+| M4 | Worklist (tabs, sort, filters, search), detail panel, actions, live checks | L | screenshots and a short screen recording |
+| M5 | Batch approval, answer once, internal handover cards | M | |
+| M6 | Evidence tiles, charts b–e, How it works, raw data | M | |
+| M7 | Tests, Playwright screenshots, accessibility pass; the repo goes public and Pages goes live | S | the link |
+| M8 | Feedback round, memo (one page), work log | S | memo and record |
+
+**If time runs short (D-8),** the build order guarantees a working link: M3 and M4 before everything else (dashboard, worklist and detail make the tool usable), then M5 (batch and answer once make it fast), then M6 (evidence and depth). Nothing in the decision log is dropped; it is only sequenced.
+
+Commits follow the milestones, one or more per milestone with clear messages, because the history is part of the work record.
+
+---
+
+## 20. Risks
+
+| # | Risk | Mitigation |
+|---|---|---|
+| 1 | The scope against a three-day window | Build order in section 19. The deploy job is ready from M3, so the link works the moment the repo goes public (section 21, point 4). Until then Max gets screenshots. |
+| 2 | A public repo exposes the case material (export, handbook, assignment text), which other candidates could find | Max decides when to go public. Alternative: the source stays private and only `web/dist` is published (section 6.4). The built site contains the derived data either way. |
+| 3 | The rule-based checks are tuned to this export; onsite, new phrasings may slip through | Phrase lists in `rules.json`; push and the site rebuilds in about 2 minutes; parity tests keep app and pipeline aligned |
+| 4 | Claude texts go stale after a data change | Input hash guard (15.4); the template is the fallback |
+| 5 | GitHub Pages or Actions unavailable during the walkthrough | `npm run build` gives a `dist/` folder that any static host or a local server can serve |
+| 6 | Saved browser state from an older data version | State keyed by `data_version` |
+| 7 | The viewer's time zone shifts deadlines | Wall-clock-as-UTC handling (7.3) |
+
+---
+
+## 21. Open points for Max
+
+1. **Status colours (F5):** send the palette. Placeholders are in place, and only `tokens.css` changes.
+2. **Work-plan order (D-2):** today, safety, overdue, batch, review, follow-up, no action. Confirm, or keep the pipeline's current order (today, overdue, review, safety, batch).
+3. **Clock range (D-3):** Tue 07:45 to Wed 08:00. Confirm.
+4. **Going public:** when should the repo switch to public (before submission, at M7)? Or would you rather keep the source private and publish only the built site (section 20, risk 2)?
+5. **Submission date:** the assignment gives three days. Which date and time is the deadline? It decides how far down the build order we go before the feedback round.
+6. **Footer links (H4):** shown once public. OK?
+
+---
+
+## Appendix A: code drafts
+
+The complete, compiling drafts are in `docs/spec-drafts/src/`. `npm run verify` checks them against the real data. Excerpts follow.
+
+### A1 Data contract (excerpt from `types.ts`)
+
+```ts
+export type Lane = 'today' | 'overdue' | 'review' | 'safety' | 'batch' | 'follow_up' | 'no_action';
+export type SubLane = 'lawyer' | 'not_covered' | 'call' | 'questions';
+
+export interface WorkItem {
+  id: string;                    // = master claim id
+  rank: number;                  // pipeline order
+  claim_ids: string[];
+  duplicate_claim_ids: string[];
+  storm: boolean;
+  opened_at: LocalDateTime;
+  location: string;              // "Street, District"
+  coverage_check: CoverageCheck; // required cover, coverage, covers_event, deductible, mobility
+  reply_channel: ReplyChannel;
+  signals: Signals;              // glass, water, injury, docs, intents, dates, frustration …
+  deadlines: Deadline[];
+  next_due: Deadline | null;
+  lane: Lane;
+  sub_lane?: SubLane;            // P3
+  reasons: string[];
+  open_questions: Quote[];
+  customer: Customer;
+  headline: string;
+  tags: string[];
+  actions: WorkAction[];
+  ai_drafts: AiDraft[];          // text, flags, verdict
+  suggested_messages: SuggestedMessage[]; // text with [[LENA]] slots, check, approval_mode, origin
+  attention: number;
+  policy: Policy;
+  timeline: TimelineEvent[];     // messages, drafts, calls with transcript
+  // … full list in docs/spec-drafts/src/types.ts
+}
+```
+
+### A2 Work plan and urgency sort (excerpt from `workplan.ts`)
+
+```ts
+/** Review sub-lane. The pipeline sets `sub_lane` (P3); this fallback uses the same precedence (D-10). */
+export function subLaneOf(it: WorkItem): SubLane | undefined {
+  if (it.lane !== 'review') return undefined;
+  if (it.sub_lane) return it.sub_lane;
+  if (it.deadlines.some((d) => d.kind === 'lawyer_response')) return 'lawyer';
+  if (!it.coverage_check.covers_event) return 'not_covered';
+  if (it.signals.callback_requested || it.signals.vulnerable) return 'call';
+  return 'questions';
+}
+
+function urgencyKey(it: WorkItem, now: Minutes): Key {
+  const step = STEP_RANK.get(stepOf(it)) ?? 99;
+  const due = dueOf(it);
+  const dueMin = due ?? Number.MAX_SAFE_INTEGER;
+  if (it.lane === 'today') return [step, dueMin, 0, 0, it.opened_at]; // strictly by the clock
+  return [step, DUE_BUCKET_RANK[dueBucket(due, now)], -it.attention, dueMin, it.opened_at];
+}
+
+export function comparator(sort: SortBy, now: Minutes, isDone: (id: string) => boolean = () => false) {
+  return (a: WorkItem, b: WorkItem): number => {
+    const done = Number(isDone(a.id)) - Number(isDone(b.id)); // done items sink to the bottom
+    if (done !== 0) return done;
+    const ua = urgencyKey(a, now);
+    const ub = urgencyKey(b, now);
+    switch (sort) {
+      case 'urgency':   return compareKeys(ua, ub);
+      case 'due':       return compareKeys([dueOf(a) ?? Number.MAX_SAFE_INTEGER, ...ua], [dueOf(b) ?? Number.MAX_SAFE_INTEGER, ...ub]);
+      case 'received':  return compareKeys([a.opened_at, a.id], [b.opened_at, b.id]);
+      case 'attention': return compareKeys([-a.attention, ...ua], [-b.attention, ...ub]);
+    }
+  };
+}
+```
+
+Verify output at 07:45 ✓:
+
+```
+today       KS-26-104234  due 12:00  attention 0  Ursula Popescu
+today       KS-26-104111  due 17:12  attention 5  Hannes Thaler
+today       KS-26-104413  due 23:59  attention 1  Tom Clarke
+safety      KS-26-110327  due 18:36  attention 2  Rosa Schulz
+safety      KS-26-110811  due 19:08  attention 2  Emma Hofmann
+```
+
+### A3 The one number (excerpt from `metric.ts`)
+
+```ts
+/** A first reply counts when it was sent without block flags and without open [[LENA]] slots, or when Lena called. */
+export function isCompliantFirstReply(a: UserAction): boolean {
+  if (a.type === 'log_call') return true;
+  if (a.type !== 'send_reply') return false;
+  return (a.payload?.blockFlags?.length ?? 0) === 0 && (a.payload?.openSlots ?? 0) === 0;
+}
+
+export function heroMetric(items: WorkItem[], log: UserAction[], now: Minutes): HeroMetric {
+  // earliest compliant first reply per item
+  // per storm item: in time | late | missed (due < now, no reply) | open
+  // share = inTime / total; nextDue; dueToday (open, due before midnight)
+}
+```
+
+### A4 Live checks (excerpt from `checks.ts`)
+
+```ts
+/** Python compiles with IGNORECASE | MULTILINE; the JS equivalent is 'im'. Patterns come from the JSON (P6). */
+export function rx(pattern: string): RegExp { /* cached new RegExp(pattern, 'im') */ }
+
+export function checkText(text: string, ctx: CheckContext, C: CheckPatterns, intents: IntentSpec[]): Flag[] {
+  // R4 duplicate · R1 cover (no policy / wrong cover / before assessment), items covered,
+  // deductible ignored, not covered, amount · unsupported promises · mobility
+  // R5 drive warning, Klarsicht, intake conflict · R2 injury handover, fault talk
+  // asks-again (photos, location, police ref, certificate, sketch) · unanswered questions
+  // deferring a hard deadline · third-party recipient · tone · stale wording · vulnerable / callback
+  // new: OPEN_SLOT (block) while a [[LENA]] slot is left
+}
+```
+
+### A5 Slots and answer once (`placeholders.ts`)
+
+```ts
+const SLOT = /\[\[LENA(?:#([a-z_]+))?:\s*([\s\S]*?)\]\]/g;
+
+/** Fill every open slot with this key, right to left so offsets stay valid. */
+export function applyAnswer(text: string, key: string, answer: string): string {
+  return parseSlots(text).filter((s) => s.key === key).reverse().reduce((t, s) => fillSlot(t, s, answer), text);
+}
+```
+
+### A6 Store sketch (`web/src/state/store.ts`, M4)
+
+```ts
+interface CockpitState {
+  offset: Minutes;                                     // simulated minutes after 07:45
+  log: UserAction[];                                   // append-only
+  edits: Record<string, string>;                       // itemId -> Lena's current text
+  answers: Record<string, { text: string; at: Minutes }>; // intent -> approved answer
+  ui: { groupBy: GroupBy; sortBy: SortBy; filters: Filters; selectedId: string | null; whyOpen: boolean };
+  act: (a: Omit<UserAction, 'id' | 'at'>) => void;    // stamps id and simulated time
+  approveBatch: (ids: string[]) => void;
+  undo: (actionIds: string[]) => void;
+  setOffset: (m: Minutes) => void;
+  reset: () => void;
+}
+
+export const createStore = (dataVersion: string) =>
+  create<CockpitState>()(persist((set, get) => ({ /* … */ }), { name: `kumulus-cockpit/v1/${dataVersion}`, version: 1 }));
+```
+
+### A7 Component tree (M3–M6)
+
+```
+<App>
+  <DataProvider>                 fetch + schema check + indexes
+    <Shell>                      TopBar (Wordmark, Nav, Clock, Reset), Footer
+      <CockpitPage>              #/  and  #/item/:id
+        <HeroMetric/>            the one number (13)
+        <DayTimeline/>           chart a
+        <WorkPlan/>              steps, counts, due, chart g
+        <WhyPanel>               collapsible: EvidenceTiles (2, 3, 8), IntakeChart (b), QueueSankey (c), BlockReasons (d), QuestionTypes (e)
+        <Worklist>               GroupTabs, SortMenu, FilterRow, Search, WorkTable (TanStack), StickySummary
+        <DetailPanel>            ItemHeader, WhyHere, ActionChecklist, ReplyComposer (DraftView, SuggestionEditor, CheckBar), HandoverCards, Timeline, PolicyEvidence
+      <BatchPage/>               #/batch
+      <AnswersPage/>             #/answers
+      <HowItWorksPage/>          #/how
+      <RawDataPage/>             #/data/:tab
+```
+
+### A8 ECharts wrapper (sketch)
+
+```tsx
+export function Chart({ option, onEvents, height, title }: ChartProps) {
+  const el = useRef<HTMLDivElement>(null);
+  const chart = useRef<echarts.ECharts>();
+  useEffect(() => {
+    chart.current = echarts.init(el.current!, 'kumulus', { renderer: 'svg' });
+    const ro = new ResizeObserver(() => chart.current?.resize());
+    ro.observe(el.current!);
+    return () => { ro.disconnect(); chart.current?.dispose(); };
+  }, []);
+  useEffect(() => { chart.current?.setOption(option, { notMerge: true }); }, [option]);
+  useEffect(() => { /* bind onEvents (click → filter / open item) */ }, [onEvents]);
+  return <figure aria-label={title}><div ref={el} style={{ height }} /></figure>;
+}
+```
+
+---
+
+## Appendix B: CI workflow and config
+
+### B1 `.github/workflows/ci.yml` (target state after M7)
+
+```yaml
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: prep } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: prep/requirements.txt }
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - run: python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output
+      - uses: actions/upload-artifact@v7
+        with: { name: kumulus-data, path: prep/output/, retention-days: 14 }
+
+  web:
+    needs: pipeline
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - uses: actions/download-artifact@v8
+        with: { name: kumulus-data, path: web/public/data }
+      - run: npm ci
+      - run: npm run typecheck && npm run lint && npm test
+      - run: npm run build
+        env: { BASE_PATH: "/${{ github.event.repository.name }}/" }
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with: { path: web/dist }
+
+  deploy:
+    needs: web
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private   # D-7
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.deployment.outputs.page_url }}" }
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+```
+
+### B2 `web/vite.config.ts`
+
+```ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  base: process.env.BASE_PATH ?? '/',   // "/Kumulus/" on GitHub Pages
+  plugins: [react()],
+  build: { target: 'es2022', sourcemap: true },
+});
+```
+
+### B3 `web/package.json` scripts
+
+```json
+{
+  "scripts": {
+    "data": "cd ../prep && python -m kumulus_prep --input \"../data/Kumulus - Claims Export 14 July 2026.xlsx\" --out output && cp output/*.json ../web/public/data/",
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  }
+}
+```
