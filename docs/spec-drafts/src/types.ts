@@ -62,6 +62,17 @@ export interface Deadline {
   why: string;
 }
 
+/** P18: a deadline Lena met in the app (read back from workspace.db), and the action that met it. */
+export interface MetDeadline extends Deadline {
+  met_by: { id: string; at: LocalDateTime; how: string };   // "handover to personenschaden", "message to lawyer"
+}
+
+/** P18: a case Lena put on hold: it waits in follow-up until `until`, then goes back to `lane_after`. */
+export interface OnHold {
+  until: LocalDateTime; reason: string; since: LocalDateTime;
+  lane_after: Lane; sub_lane_after: SubLane | null;
+}
+
 /** P14: one comparison of two sources for the same fact. */
 export interface ConsistencyEntry {
   check: number; name: string; sources: string; field: string;
@@ -356,6 +367,7 @@ export interface WorkItem {
   claim_ids: string[];
   duplicate_claim_ids: string[];
   duplicate_reason: string | null;
+  split_note: string | null;             // P18: Lena split this claim from a merged case ("not the same damage")
   storm: boolean;
   event_type: string;
   event_date: LocalDate;
@@ -369,6 +381,9 @@ export interface WorkItem {
   reply_channel: ReplyChannel;
   signals: Signals;
   deadlines: Deadline[];
+  deadlines_met: MetDeadline[];     // P18: deadlines Lena met by a handover or a message (from workspace.db)
+  on_hold: OnHold | null;           // P18: the hold that applies at the snapshot
+  closed: { at: LocalDateTime; reason: string | null } | null;   // P18: closed by Lena, no message since
   next_due: Deadline | null;        // earliest open deadline (review point 2: an overdue one is never hidden)
   next_hard_due?: Deadline | null;  // earliest hard deadline; step 1 is ordered by it
   lane: Lane;
@@ -497,7 +512,33 @@ export interface Meta {
   storm: { name: string; event_type: string; event_date: LocalDate };
   language_note: string;
   schema_version?: number;  // P1
-  data_version?: string;    // P1: hash of input + rules + Claude answers; keys the saved state
+  data_version?: string;    // P1: hash of input + rules + Claude answers (+ workspace); keys the saved state
+  snapshot_from?: string;   // P19: where the snapshot came from (argument, file name, default)
+  workspace?: WorkspaceSummary | null;  // P18: Lena's work read back with --workspace, else null
+}
+
+/** P18: what the pipeline read back from a workspace.db downloaded from the app. */
+export interface WorkspaceSummary {
+  file: string;
+  data_version: string | null;   // the data the work was done on
+  actions: number;               // actions in the log that still stand (undone ones left out)
+  replies_counted: number;       // replies to customers and logged calls counted as outbound (R7)
+  links_rejected: number;        // links Lena rejected: the claim asks the customer for the policy
+  claims_split: number;          // claims split from a merged case: each is now a case of its own
+  deadlines_met: number;         // deadlines met by a handover or a message
+  on_hold: number;               // cases on hold at the snapshot
+  closed: number;                // cases closed by Lena with no message since
+  later: string[];               // made after the snapshot: not counted yet
+  not_found: string[];           // rows whose claims are not in this data (I18)
+  not_applied: string[];         // a deadline named that this kind of action can't meet
+}
+
+/** P18: which action, to whom, meets which deadline (rules.json "workspace"); the app offers only these. */
+export interface WorkspaceRules {
+  note: string;
+  deadline_met_by: Record<string, { handover?: string; message?: string }>;   // party or "any"
+  teams: Record<string, string>;     // app_internal.to_team -> label
+  parties: Record<string, string>;   // app_messages.to_party -> label
 }
 
 export interface KumulusData {
@@ -519,6 +560,7 @@ export interface KumulusData {
     glossary: { note: string; terms: { term: string; meaning: string; source: string }[] };  // P7
     /** I12: which config keys come from the handbook and which are decisions, with the comment of each key. */
     config: { handbook: string[]; decisions: string[]; notes: Record<string, string> };
+    workspace: WorkspaceRules;         // P18
   };
   summary: Summary;
   deadlines: QueueDeadline[];
