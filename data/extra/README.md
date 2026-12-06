@@ -14,6 +14,11 @@ On every push, CI imports the export and then appends these files in name order:
 - a sheet the pipeline doesn't know (e.g. `hotline notes`) is stored as its own table (`raw_hotline_notes`) and
   logged; a new column is added and logged. Nothing in the file is dropped.
 
+**The AI reading.** New texts in these files have no AI reading yet, so their work items go to review (never to
+the batch). To add one: `cd prep && python -m kumulus_prep.read --db output/kumulus.db --todo` lists the texts;
+the readings go next to the file as `<same name>.readings.json` (e.g. `01 new messages 10-15.readings.json`) and are
+used automatically, also in CI.
+
 **The clock.** The pipeline works as of the snapshot (Tue 07:45). Rows later than that are stored but not used,
 and `report.md`, the CI summary and the command line say so. To use them, move the clock:
 `--snapshot "2026-07-14 11:00"`.

@@ -75,6 +75,11 @@ class Dataset:
     drafts_by_claim: dict[str, list[dict]] = field(default_factory=dict)
     call_by_claim: dict[str, dict] = field(default_factory=dict)
     msgs_by_claim: dict[str, list[dict]] = field(default_factory=dict)
+    # AI reading of the inbound texts (P17): valid readings keyed (source, id), the texts, rules vs reading
+    readings: dict = field(default_factory=dict)
+    reading_units: dict = field(default_factory=dict)
+    reading_comparison: dict = field(default_factory=dict)
+    reading_mode: str = "combined"      # "rules_only" only to show what the reading changed
 
     def reindex_messages(self) -> None:
         """Rebuild the claim -> messages index from claim_ref (export link or our own link)."""

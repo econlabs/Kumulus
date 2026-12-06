@@ -8,9 +8,10 @@ from collections import Counter
 from datetime import date, datetime
 from pathlib import Path
 
-from . import __version__, handbook, store
+from . import __version__, handbook, read, store
 from .history import evaluate_history
 from .linking import group_claims, link_orphan_messages, resolve_policies
+from .signals import reading_comparison
 from .loader import load_dataset
 from .triage import build_work_items
 from .util import WorkCalendar, iso, load_rules, parse_ts
@@ -28,8 +29,18 @@ def _plain(row: dict | None) -> dict | None:
     return {k: (iso(v) if isinstance(v, (datetime, date)) else v) for k, v in row.items()} if row else None
 
 
+def reading_files(append: list[str | Path] | None = None, extra: list[str | Path] | None = None) -> list[Path]:
+    """The committed readings, then a '<name>.readings.json' next to every appended file, then any given."""
+    files = [read.READINGS_FILE]
+    for a in append or []:
+        a = Path(a)
+        files.append(a.with_name(a.stem + ".readings.json") if a.is_file() else a / "readings.json")
+    return files + [Path(x) for x in extra or []]
+
+
 def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: str | None = None,
-        out_dir: str | Path | None = "output", append: list[str | Path] | None = None) -> dict:
+        out_dir: str | Path | None = "output", append: list[str | Path] | None = None,
+        readings: list[str | Path] | None = None) -> dict:
     rules = load_rules(rules_path)
     now = parse_ts(snapshot or rules["snapshot"]["at"])
     cal = WorkCalendar.from_rules(rules)
@@ -50,14 +61,34 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
         store.append_export(extra, db_path)
 
     ds = load_dataset(db_path)
+    # AI reading of the inbound texts (P17): read from files, checked here, never fetched from a model
+    ds.reading_units = read.text_units(db_path)
+    ds.readings, reading_issues, readers = read.load_readings(
+        reading_files(append, readings), ds.reading_units, rules)
+    ds.reading_comparison = reading_comparison(ds.reading_units, ds.readings, rules)
     matches = resolve_policies(ds, rules)
     orphan_links = link_orphan_messages(ds, matches)
     groups = group_claims(ds, matches)
+    ds.reading_mode = "rules_only"      # once without the reading, to show what the reading changed
+    lanes_rules_only = {it["id"]: it["lane"] for it in build_work_items(ds, matches, groups, orphan_links, rules,
+                                                                        cal, now)}
+    ds.reading_mode = "combined"
     items = build_work_items(ds, matches, groups, orphan_links, rules, cal, now)
     history = evaluate_history(ds, matches, rules)
 
     data = assemble(ds, rules, now, matches, orphan_links, groups, items, history)
-    store.write_results(db_path, data)
+    data["summary"]["reading"] = reading_summary(ds, rules, readers, reading_issues, items, lanes_rules_only)
+    invalid = {(i["source"], i["id"]): i for i in reading_issues}
+    for it in data["work_items"]:          # what the AI read, next to each text in the timeline
+        for entry in it["timeline"]:
+            key = (entry["kind"], entry["id"])
+            if key in ds.reading_units:
+                r = ds.readings.get(key)
+                entry["reading"] = ({"status": "read", "params": r["params"], "file": r["file"]} if r else
+                                    {"status": "invalid", "problem": invalid[key]["problem"]} if key in invalid else
+                                    {"status": "unread"})
+    store.write_results(db_path, data, reading={"units": ds.reading_units, "valid": ds.readings,
+                                                "issues": reading_issues, "comparison": ds.reading_comparison})
     data["meta"]["database"] = db_path.name if not tmp else None
     data["meta"]["imports"] = store.imports(db_path)
     data["meta"]["after_snapshot"] = store.rows_after(db_path, now.strftime("%Y-%m-%d %H:%M"))
@@ -70,6 +101,33 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
             json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=_json_default), encoding="utf-8")
         (out / "report.md").write_text(render_report(data), encoding="utf-8")
     return data
+
+
+def reading_summary(ds, rules, readers, issues, items, lanes_rules_only) -> dict:
+    rows = [r for rs in ds.reading_comparison.values() for r in rs]
+    by_param = {}
+    for r in rows:
+        c = by_param.setdefault(r["param"], {"both": 0, "rules_only": 0, "ai_only": 0})
+        c["both" if r["rules"] and r["ai"] else "rules_only" if r["rules"] else "ai_only"] += 1
+    ai_only_types = {q["type"] for rd in ds.readings.values() for q in rd["params"].get("questions", [])
+                     if not next(i for i in rules["intents"] if i["id"] == q["type"])["patterns"]}
+    lane_changes = [{"work_item": it["id"], "rules_only": lanes_rules_only[it["id"]], "combined": it["lane"],
+                     "added_by_ai": it["signals"].get("reading", {}).get("added_by_ai", [])}
+                    for it in items if lanes_rules_only.get(it["id"]) != it["lane"]]
+    unread = sorted({u for it in items for u in it["signals"].get("reading", {}).get("unread", [])})
+    return {
+        "version": rules["reading"]["version"], "readers": readers,
+        "texts": len(ds.reading_units), "valid": len(ds.readings), "issues": issues,
+        "customer_texts_unread": unread,
+        "comparison": dict(sorted(by_param.items())),
+        "agreement": {"texts_compared": len(ds.reading_comparison),
+                      "findings": len(rows), "both": sum(1 for r in rows if r["rules"] and r["ai"]),
+                      "rules_only": sum(1 for r in rows if r["rules"] and not r["ai"]),
+                      "ai_only": sum(1 for r in rows if r["ai"] and not r["rules"])},
+        "question_types_only_ai_can_set": sorted(ai_only_types),
+        "lane_changes": lane_changes,
+        "work_items_with_ai_findings": sum(1 for it in items if it["signals"].get("reading", {}).get("added_by_ai")),
+    }
 
 
 def assemble(ds, rules, now, matches, orphan_links, groups, items, history) -> dict:
@@ -240,6 +298,25 @@ def render_report(data: dict) -> str:
     ]
     for lane, v in s["lanes"].items():
         lines.append(f"| {lane} | {v['label']} | {v['work_items']} | {v['claims']} | {v['storm_work_items']} |")
+
+    rd = s.get("reading")
+    if rd:
+        ag = rd["agreement"]
+        lines += ["", "## AI reading of the inbound texts", "",
+                  f"{rd['valid']} of {rd['texts']} texts have a valid reading "
+                  f"({', '.join(f"{r.get('kind')} {r.get('model')}, {r['readings']} readings in {r['file']}" for r in rd['readers'])}); "
+                  f"{len(rd['issues'])} invalid, {len(rd['customer_texts_unread'])} customer texts unread. "
+                  f"Rules and reading found {ag['findings']} things in {ag['texts_compared']} texts: "
+                  f"{ag['both']} both, {ag['rules_only']} only the rules, {ag['ai_only']} only the reading. "
+                  f"Question types only the reading sets: {', '.join(rd['question_types_only_ai_can_set'])}. "
+                  f"{rd['work_items_with_ai_findings']} work items have a finding only the reading made; "
+                  f"{len(rd['lane_changes'])} change lane compared with rules only.", "",
+                  "| Finding | Both | Rules only | Reading only |", "|---|---:|---:|---:|"]
+        lines += [f"| {k} | {v['both']} | {v['rules_only']} | {v['ai_only']} |" for k, v in rd["comparison"].items()]
+        lines += [f"- Lane change {c['work_item']}: {c['rules_only']} -> {c['combined']} ({', '.join(c['added_by_ai'])})"
+                  for c in rd["lane_changes"]]
+        lines += [f"- Unread: {u}" for u in rd["customer_texts_unread"]]
+        lines += [f"- Invalid reading {i['source']} {i['id']} ({i['file']}): {i['problem']}" for i in rd["issues"]]
 
     lines += ["", "## Handbook check per work item", "",
               "Every rule evaluated for every work item (violation = a pending AI draft breaks it).", "",

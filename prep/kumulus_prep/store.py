@@ -369,6 +369,20 @@ def is_database(path: str | Path) -> bool:
 # ---------------------------------------------------------------------------------------------
 
 TOOL_SCHEMA = """
+DROP VIEW IF EXISTS v_unread_texts;
+DROP TABLE IF EXISTS tool_reading_comparison; DROP TABLE IF EXISTS tool_message_readings;
+DROP TABLE IF EXISTS tool_text_units;
+CREATE TABLE tool_text_units (
+    source TEXT NOT NULL, id TEXT NOT NULL, claim_id TEXT, at TEXT, text_sha256 TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('read', 'invalid', 'unread')), file TEXT, problem TEXT,
+    PRIMARY KEY (source, id));
+CREATE TABLE tool_message_readings (
+    source TEXT NOT NULL, id TEXT NOT NULL, param TEXT NOT NULL, value TEXT NOT NULL, quote TEXT NOT NULL,
+    FOREIGN KEY (source, id) REFERENCES tool_text_units (source, id));
+CREATE TABLE tool_reading_comparison (
+    text TEXT NOT NULL, claim_id TEXT, param TEXT NOT NULL, rules INTEGER NOT NULL, ai INTEGER NOT NULL,
+    rules_evidence TEXT, ai_quote TEXT);
+CREATE VIEW v_unread_texts AS SELECT * FROM tool_text_units WHERE status <> 'read';
 DROP VIEW IF EXISTS v_claim_overview; DROP VIEW IF EXISTS v_open_links; DROP VIEW IF EXISTS v_unlinked_messages;
 DROP VIEW IF EXISTS v_policies_with_several_events;
 DROP TABLE IF EXISTS tool_rule_checks; DROP TABLE IF EXISTS tool_deadlines; DROP TABLE IF EXISTS tool_draft_checks;
@@ -445,11 +459,13 @@ WHERE policy_id IS NOT NULL GROUP BY policy_id HAVING COUNT(*) > 1;
 """
 
 
-def write_results(db_path: str | Path, data: dict) -> None:
+def write_results(db_path: str | Path, data: dict, reading: dict | None = None) -> None:
     """Write the pipeline's results into the tool_* tables (raw tables are not touched)."""
     con = sqlite3.connect(db_path)
     try:
         con.executescript(TOOL_SCHEMA)
+        if reading:
+            _write_reading(con, reading)
         j = lambda v: json.dumps(v, ensure_ascii=False, default=str) if v is not None else None
         meta = data["meta"]
         con.executemany("INSERT INTO tool_run VALUES (?, ?)", [(k, j(v) if not isinstance(v, str) else v)
@@ -493,6 +509,27 @@ def write_results(db_path: str | Path, data: dict) -> None:
             raise ValueError(f"tool tables reference rows that don't exist: {problems[:5]}")
     finally:
         con.close()
+
+
+def _write_reading(con: sqlite3.Connection, reading: dict) -> None:
+    invalid = {(i["source"], i["id"]): i for i in reading["issues"]}
+    for key, unit in reading["units"].items():
+        r = reading["valid"].get(key)
+        status = "read" if r else "invalid" if key in invalid else "unread"
+        con.execute("INSERT INTO tool_text_units VALUES (?,?,?,?,?,?,?,?)",
+                    (key[0], key[1], unit["claim_id"], unit["at"], unit["text_sha256"], status,
+                     (r or invalid.get(key) or {}).get("file"), invalid.get(key, {}).get("problem")))
+        for name, val in (r["params"] if r else {}).items():
+            rows = ([(q["type"], q["quote"]) for q in val] if name == "questions" else [(val["value"], val["quote"])])
+            for value, quote in rows:
+                con.execute("INSERT INTO tool_message_readings VALUES (?,?,?,?,?)",
+                            (key[0], key[1], f"question:{value}" if name == "questions" else name,
+                             "yes" if name == "questions" else value, quote))
+    for rows in reading["comparison"].values():
+        for c in rows:
+            con.execute("INSERT INTO tool_reading_comparison VALUES (?,?,?,?,?,?,?)",
+                        (c["text"], c["claim_id"], c["param"], int(c["rules"]), int(c["ai"]),
+                         c["rules_evidence"], c["ai_quote"]))
 
 
 # ---------------------------------------------------------------------------------------------

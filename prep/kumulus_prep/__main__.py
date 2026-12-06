@@ -15,18 +15,29 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--append", action="append", default=[], metavar="FILE",
                         help="Extra rows (.xlsx or CSV folder, any tabs) added after the import; repeatable. "
                              "Existing rows are never overwritten; differences are logged as conflicts.")
+    parser.add_argument("--readings", action="append", default=[], metavar="FILE",
+                        help="Extra readings file (AI reading of new texts); repeatable. The committed "
+                             "prep/claude/message_readings.json and '<file>.readings.json' next to every "
+                             "--append file are always used.")
     parser.add_argument("--rules", default=None, help="rules.json (default: the one next to the package)")
     parser.add_argument("--snapshot", default=None, help="Override 'now', e.g. '2026-07-14 11:30'")
     parser.add_argument("--out", default="output", help="Output folder (kumulus_data.json, report.md)")
     args = parser.parse_args(argv)
 
-    data = run(args.input, rules_path=args.rules, snapshot=args.snapshot, out_dir=args.out, append=args.append)
+    data = run(args.input, rules_path=args.rules, snapshot=args.snapshot, out_dir=args.out, append=args.append,
+               readings=args.readings)
     for imp in data["meta"]["imports"]:
         rows = ", ".join(f"{t} +{c['inserted']}" for t, c in imp["rows"].items() if c["inserted"])
         print(f"Import {imp['id']} ({imp['mode']}) {imp['file']}: {rows or 'no new rows'}; "
               f"{len(imp['issues'])} issue(s)")
         for i in imp["issues"]:
             print(f"  {i['kind']} {i['tab']}" + (f" row {i['row']}" if i["row"] else "") + f": {i['detail']}")
+    rd = data["summary"]["reading"]
+    print(f"AI reading: {rd['valid']} of {rd['texts']} texts read; {len(rd['issues'])} invalid; "
+          f"{len(rd['customer_texts_unread'])} customer texts unread; {len(rd['lane_changes'])} lane changes "
+          f"against rules only")
+    for i in rd["issues"]:
+        print(f"  reading {i['source']} {i['id']}: {i['problem']}")
     for a in data["meta"]["after_snapshot"]:
         print(f"WARNING {a['tab']}.{a['column']}: {a['rows']} row(s) later than the snapshot "
               f"{data['meta']['snapshot_at']} (latest {a['latest']}) are not used. Re-run with --snapshot.")

@@ -156,5 +156,12 @@ show.forEach((s) => console.log('  ' + s));
 expect(`check parity on ${drafts} AI drafts (mismatches)`, draftMismatch, 0);
 expect(`check parity on ${msgs} suggested replies (mismatches)`, msgMismatch, 0);
 
+// P17: AI reading of the inbound texts
+const rd = data.summary.reading!;
+expect('reading: texts, valid, unread customer texts, lane changes', [rd.texts, rd.valid, rd.customer_texts_unread.length, rd.lane_changes.length], [445, 445, 0, 0]);
+expect('reading: findings both / rules only / reading only', [rd.agreement.both, rd.agreement.rules_only, rd.agreement.ai_only], [422, 28, 22]);
+const inboundWithText = data.work_items.flatMap((w) => w.timeline).filter((e) => e.kind === 'message' && e.direction === 'inbound' && e.body);
+expect('reading: every inbound message with text carries a reading', inboundWithText.filter((e) => (e as { reading?: { status: string } }).reading?.status !== 'read').length, 0);
+
 console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

@@ -44,6 +44,10 @@ jobs:
           python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" "${extra[@]}" --out output
           cat output/report.md | sed -n '/## Imports/,/## Queue/p' >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Check the AI reading file
+        # Every entry must pass the checks (allowed values, verbatim quotes, unchanged text). No model is called.
+        run: python -m kumulus_prep.read --db output/kumulus.db --check claude/message_readings.json
+
       - name: Upload data
         uses: actions/upload-artifact@v7
         with:

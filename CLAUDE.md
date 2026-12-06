@@ -9,6 +9,9 @@ The case itself is in `docs/assignment.md`; the handbook text in `docs/handbook.
 - No language-model calls at build time or in the app. Claude-written texts are committed files
   (`prep/claude/claude_answers.json`) and pass the same checks. Regenerating them is optional and needs `.env`
   (see `.env.example`); never commit `.env`.
+- The AI reading of inbound texts is a committed file too (`prep/claude/message_readings.json`, schema in
+  `rules.json` "reading", prompt in `prep/claude/reading_prompt.md`). Python checks every entry; a customer text
+  without a valid reading never stays in the batch. `python -m kumulus_prep.read` can produce the file via API.
 - Phrase lists and thresholds live only in `prep/rules.json`. The app reads them from the JSON.
 - The export is imported unchanged into SQLite (`raw_*` tables). Never modify raw rows; derived data goes into `tool_*` tables.
 - Numbers shown in the app or written in docs come from the pipeline output, not from hand-typed values.
@@ -21,5 +24,6 @@ Commands:
 cd prep && python -m pytest -q
 cd prep && python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output   # also writes output/kumulus.db
 cd prep && python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --append "../data/extra/new.xlsx" --out output   # new rows, never overwrites (CI appends data/extra/*.xlsx)
+cd prep && python -m kumulus_prep.read --db output/kumulus.db --todo   # texts without an AI reading
 cd docs/spec-drafts && npm install && npm run typecheck && npm run verify   # needs prep/output first
 ```

@@ -226,7 +226,7 @@ def extract_signals(ds: Dataset, claim_ids: list[str], matches: dict[str, Policy
             if matches_any(rules["checks"][key], last_out.get("body")):
                 open_asks.append(key)
 
-    return {
+    sig = {
         "damage_summary": _damage_summary(ds, claim_ids, items),
         "glass_broken": bool(glass_item),
         "glass_evidence": glass_sentence,
@@ -273,3 +273,186 @@ def extract_signals(ds: Dataset, claim_ids: list[str], matches: dict[str, Policy
         "no_reply_needed": no_reply_needed,
         "channels": sorted({i.channel for i in items}),
     }
+    if ds.reading_mode != "rules_only":
+        _apply_readings(sig, ds, items, open_items, unanswered, rules, docs, intake_no_glass,
+                        {"frustration": frustration_hits, "callback": callback_hits})
+    return sig
+
+
+# ---------------------------------------------------------------------------------------------
+# AI reading (P17): combined with the rules
+# ---------------------------------------------------------------------------------------------
+
+def _norm(text: str | None) -> str:
+    return " ".join((text or "").lower().split())
+
+
+def _apply_readings(sig: dict, ds: Dataset, items: list[TextItem], open_items: list[TextItem], unanswered: list,
+                    rules: dict, docs: dict, intake_no_glass: bool, rule_hits: dict) -> None:
+    """Rules OR reading for everything that raises attention; rules AND reading for what lowers it.
+
+    A text without a valid reading is listed as unread; triage keeps such items out of the batch."""
+    first_at: dict = {}
+    for i in items + open_items:
+        if i.source in ("message", "call"):
+            first_at.setdefault((i.source, i.ref), i.at)
+    keys = list(first_at)
+    readings = {k: ds.readings[k] for k in keys if k in ds.readings}
+    unread = [k for k in keys if k not in readings]
+    added: list[str] = []
+
+    def hits(param: str, values: set) -> list[tuple]:
+        return [(k, r["params"][param]["quote"]) for k, r in sorted(readings.items(), key=lambda kv: first_at[kv[0]])
+                if param in r["params"] and r["params"][param]["value"] in values]
+
+    g = hits("glass", {"broken"})
+    if g and not sig["glass_broken"]:
+        sig.update(glass_broken=True, glass_evidence=g[0][1], glass_partial=False, glass_partial_evidence=None)
+        added.append("glass_broken")
+        if intake_no_glass:
+            sig["intake_conflict"] = f"Intake form says 'Glass broken: no', but the customer wrote: \"{g[0][1]}\""
+    p = hits("glass", {"partial"})
+    if p and not sig["glass_broken"] and not sig["glass_partial"]:
+        sig.update(glass_partial=True, glass_partial_evidence=p[0][1])
+        added.append("glass_partial")
+    w = hits("water_inside", {"yes"})
+    if w and not sig["water_inside"]:
+        sig.update(water_inside=True, water_evidence=w[0][1])
+        added.append("water_inside")
+    rank = {"no": 0, "unknown": 1, "yes": 2, None: 3}
+    for value in ("no", "unknown", "yes"):
+        if hits("drivable", {value}):
+            if rank[value] < rank[sig["drivable"]]:
+                sig["drivable"] = value
+                if value != "yes":
+                    added.append(f"drivable_{value}")
+            break
+    inj = hits("injury", {"yes"})
+    if inj and not sig["injury"]:
+        k, quote = inj[0]
+        sig.update(injury=True, injury_evidence=quote,
+                   injury_message=" ".join(ds.reading_units[k]["raw_text"].split()),
+                   injury_reported_at=iso(first_at[k]))
+        added.append("injury")
+    for param in ("police_involved", "reported_before", "callback_requested", "full_cover_belief", "leased",
+                  "company_car", "business_use"):
+        if hits(param, {"yes"}) and not sig[param]:
+            sig[param] = True
+            added.append(param)
+    for param in ("vulnerable", "items_inside"):
+        h = hits(param, {"yes"})
+        if h and not sig[param]:
+            sig[param] = h[0][1]
+            added.append(param)
+    for _, quote in hits("needs_car", {"yes"}):
+        if not any(_norm(quote) in _norm(s) or _norm(s) in _norm(quote) for s in sig["needs_car"]):
+            sig["needs_car"].append(quote)
+            added.append("needs_car")
+    rule_units = {(i.source, i.ref) for i, _ in rule_hits["frustration"]}
+    for k, quote in hits("frustration", {"yes"}):
+        if k not in rule_units:
+            sig["frustration"] += 1
+            sig["frustration_evidence"] = (sig["frustration_evidence"] + [quote])[:3]
+            added.append("frustration")
+
+    # open questions: only from texts that are still unanswered
+    labels = {i["id"]: i["label"] for i in rules["intents"]}
+    have = {i["id"] for i in sig["intents"]}
+    open_keys = sorted({(i.source, i.ref) for i in open_items if i.source in ("message", "call")},
+                       key=lambda k: first_at[k])
+    for k in open_keys:
+        for q in readings.get(k, {}).get("params", {}).get("questions", []):
+            if q["type"] not in have:
+                sig["intents"].append({"id": q["type"], "label": labels[q["type"]], "evidence": q["quote"],
+                                       "at": iso(first_at[k]), "source": "ai"})
+                have.add(q["type"])
+                added.append(f"question:{q['type']}")
+
+    # lowering attention needs both: a message counts as "no reply needed" only if the reading says so too
+    for m in unanswered:
+        r = readings.get(("message", m["message_id"]))
+        if not (r and r["params"].get("reply_needed", {}).get("value") == "no"):
+            sig["no_reply_needed"] = False
+            sig["thanks_only"] = False
+
+    T = rules["thresholds"]
+    sig["must_not_drive"] = bool(sig["glass_broken"] or sig["water_inside"] or (
+        sig["glass_partial"] and T.get("mirror_glass_counts_as_broken_glass"))) and not docs["invoice"]
+    sig["glass_repaired"] = bool(sig["glass_broken"]) and bool(docs["invoice"])
+    sig["reading"] = {
+        "texts": len(keys), "read": len(readings),
+        "unread": [f"{src}:{rid}" for src, rid in unread],
+        "added_by_ai": list(dict.fromkeys(added)),
+        "disagreements": [d for k in keys for d in ds.reading_comparison.get(k, []) if d["rules"] != d["ai"]],
+    }
+
+
+# reading parameter/value -> the rule list that says the same thing
+COMPARE = [
+    ("glass_broken", "glass", {"broken"}, "glass_broken"),
+    ("glass_partial", "glass", {"partial"}, "glass_partial"),
+    ("water_inside", "water_inside", {"yes"}, "water_inside"),
+    ("not_drivable", "drivable", {"no"}, "not_drivable"),
+    ("drivable_unknown", "drivable", {"unknown"}, "drivable_unknown"),
+    ("injury", "injury", {"yes"}, "injury"),
+    ("police_involved", "police_involved", {"yes"}, "police_involved"),
+    ("frustration", "frustration", {"yes"}, "frustration"),
+    ("reported_before", "reported_before", {"yes"}, "reported_before"),
+    ("needs_car", "needs_car", {"yes"}, "needs_car"),
+    ("vulnerable", "vulnerable", {"yes"}, "vulnerable"),
+    ("callback_requested", "callback_requested", {"yes"}, "callback"),
+    ("full_cover_belief", "full_cover_belief", {"yes"}, "full_cover_belief"),
+    ("leased", "leased", {"yes"}, "leased"),
+    ("company_car", "company_car", {"yes"}, "company_car"),
+    ("business_use", "business_use", {"yes"}, "business_use"),
+    ("items_inside", "items_inside", {"yes"}, "items_inside"),
+]
+
+
+def _unit_items(unit: dict) -> list[TextItem]:
+    if unit["source"] == "call":
+        lines = [ln.split(": ", 1)[1] for ln in unit["raw_text"].split("\n") if ln.startswith("Caller: ")]
+    else:
+        lines = [PHONE_NOTE_PREFIX.sub("", unit["raw_text"])]
+    return [TextItem(None, unit["source"], unit["id"], unit["channel"], t) for t in lines]
+
+
+def reading_comparison(units: dict, readings: dict, rules: dict) -> dict:
+    """Per text: what the rules find and what the reading says, parameter by parameter (only texts with a
+    valid reading). Questions are compared for the types that have rule patterns."""
+    S = rules["signals"]
+    out = {}
+    for key, unit in units.items():
+        r = readings.get(key)
+        if not r:
+            continue
+        its = _unit_items(unit)
+        params = r["params"]
+        rows = []
+        broken_hit = _search(S["glass_broken"], its)[1]
+        for name, param, values, rule in COMPARE:
+            if rule == "glass_partial":
+                ev = None if broken_hit else _search(S["glass_partial"], its)[1]
+            elif rule == "injury":
+                ev = _search(S["injury"], its, negations=S["injury_negations"])[1]
+            elif rule == "police_involved":
+                ev = _search(S["police_involved"] + S["police_ref"], its)[1]
+            else:
+                ev = _search(S[rule], its)[1]
+            ai = param in params and params[param]["value"] in values
+            if ev or ai:
+                rows.append({"text": f"{key[0]}:{key[1]}", "claim_id": unit["claim_id"], "param": name,
+                             "rules": bool(ev), "ai": ai, "rules_evidence": ev,
+                             "ai_quote": params[param]["quote"] if ai else None})
+        ai_types = {q["type"]: q["quote"] for q in params.get("questions", [])}
+        for spec in rules["intents"]:
+            if not spec["patterns"]:
+                continue
+            ev = _search(spec["patterns"], its)[1]
+            ai = spec["id"] in ai_types
+            if ev or ai:
+                rows.append({"text": f"{key[0]}:{key[1]}", "claim_id": unit["claim_id"],
+                             "param": f"question:{spec['id']}", "rules": bool(ev), "ai": ai,
+                             "rules_evidence": ev, "ai_quote": ai_types.get(spec["id"])})
+        out[key] = rows
+    return out

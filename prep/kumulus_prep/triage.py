@@ -107,6 +107,23 @@ def _attention(sig: dict, now: datetime) -> int:
     return score
 
 
+AI_FINDINGS = {
+    "glass_broken": "broken glass", "glass_partial": "broken mirror or light", "water_inside": "water inside",
+    "drivable_no": "car can't be driven", "drivable_unknown": "unsure whether the car can be driven",
+    "injury": "a person may be hurt", "police_involved": "police involved", "reported_before": "reported before",
+    "callback_requested": "asks for a call", "full_cover_belief": "believes they have full cover",
+    "leased": "leased car", "company_car": "company car", "business_use": "used for business",
+    "vulnerable": "vulnerable customer", "items_inside": "belongings in the car", "needs_car": "needs the car",
+    "frustration": "frustrated",
+}
+
+
+def _unread_reason(unread: list[str]) -> str:
+    ids = ", ".join(u.split(":", 1)[1] for u in unread)
+    return (f"Not read by the AI yet ({ids}). An unread customer text never goes out in the batch: "
+            "Lena reads it first.")
+
+
 def build_work_items(ds: Dataset, matches: dict[str, PolicyMatch], groups: list[ClaimGroup],
                      orphan_links: list[dict], rules: dict, cal: WorkCalendar, now: datetime) -> list[dict]:
     storm = rules["storm"]
@@ -222,6 +239,19 @@ def build_work_items(ds: Dataset, matches: dict[str, PolicyMatch], groups: list[
             else:
                 lane = "no_action"
                 reasons.append(f"Waiting ({', '.join(sorted(set(statuses.values())))}); nothing new.")
+        # A customer text without a valid AI reading never goes out unseen: it can't stay in the batch or in
+        # "no action". A more urgent lane (today, safety, overdue) stays; the reason says what is unread.
+        unread = sig.get("reading", {}).get("unread", [])
+        if unread:
+            if lane in ("batch", "no_action", "follow_up"):
+                lane = "review"
+            reasons.append(_unread_reason(unread))
+        added = sig.get("reading", {}).get("added_by_ai", [])
+        if added:
+            labels = {i["id"]: i["label"] for i in rules["intents"]}
+            reasons.append("Found by the AI reading, not by the rules: " + "; ".join(
+                f"question \"{labels.get(a.split(':', 1)[1], a)}\"" if a.startswith("question:")
+                else AI_FINDINGS.get(a, a) for a in added) + ".")
 
         item = {
             "id": g.group_id, "master_claim_id": g.master, "claim_ids": g.members,

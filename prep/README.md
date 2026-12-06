@@ -4,7 +4,9 @@ Pre-processing for Lena's morning cockpit (Kumulus case study, hailstorm of 13 J
 
 It reads the claims export (the Excel file or one CSV per tab), cleans up the queue, checks every
 pending AI draft against the Claims Handbook, sorts the work into lanes and writes one JSON file
-that the prototype loads. No LLM calls, no network, about two seconds per run, the same result every run.
+that the prototype loads. No LLM calls, no network, about three seconds per run, the same result every run.
+What a language model read in each inbound text comes from a committed file (`claude/message_readings.json`),
+checked on every run; see "AI reading" below.
 
 ```
 270 claims -> 249 work items (21 duplicates merged, 69 policies linked, 11 orphan messages linked)
@@ -19,7 +21,7 @@ Deadlines today: 12:00 KS-26-104234 repair approval; 17:12 KS-26-104111 Personen
 cd prep
 pip install -r requirements.txt
 python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output
-python -m pytest -q            # 32 tests; or: python tests/test_pipeline.py
+python -m pytest -q            # 37 tests; or: python tests/test_pipeline.py
 
 # new rows during the onsite session (any tabs, .xlsx or CSV folder): added, never overwritten
 python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --append "../data/extra/new rows.xlsx" --out output
@@ -38,8 +40,8 @@ Every run goes through a SQLite database, `output/kumulus.db`:
 |---|---|---|
 | Raw (unchanged) | `raw_claims`, `raw_policies`, `raw_messages`, `raw_attachments`, `raw_ai_drafts`, `raw_voice_calls`, `raw_voice_transcripts`, `raw_readme` | The export cell by cell; `_import` is the import (→ `import_log`), `_row` the row in that file. Keys and foreign keys declared. |
 | Import | `import_log`, `import_issues` | Which file was imported when (SHA-256), rows per tab; dangling references and conflicts. |
-| Results | `tool_policy_links`, `tool_message_links`, `tool_work_items`, `tool_work_item_claims`, `tool_deadlines`, `tool_draft_checks`, `tool_rule_checks`, `tool_run` | What the pipeline derived, rebuilt on every run. |
-| Views | `v_claim_overview`, `v_open_links`, `v_unlinked_messages`, `v_policies_with_several_events` | Checks that nothing stays open. |
+| Results | `tool_policy_links`, `tool_message_links`, `tool_work_items`, `tool_work_item_claims`, `tool_deadlines`, `tool_draft_checks`, `tool_rule_checks`, `tool_text_units`, `tool_message_readings`, `tool_reading_comparison`, `tool_run` | What the pipeline derived, rebuilt on every run. |
+| Views | `v_claim_overview`, `v_open_links`, `v_unlinked_messages`, `v_policies_with_several_events`, `v_unread_texts` | Checks that nothing stays open. |
 
 Options:
 
@@ -50,6 +52,31 @@ Options:
 | `--rules other_rules.json` | Use changed business rules (see below) |
 | `--out output` | Folder for `kumulus_data.json` and `report.md` |
 
+## AI reading of the inbound texts (P17)
+
+Every inbound text (405 messages with text, 40 call transcripts) has one entry in `claude/message_readings.json`:
+the raw text, its SHA-256 and the parameters it states, each with a verbatim quote. The parameters and allowed
+values are in `rules.json` (`reading`), the instructions in `claude/reading_prompt.md`.
+
+```bash
+python -m kumulus_prep.read --db output/kumulus.db --check claude/message_readings.json   # validate a file
+python -m kumulus_prep.read --db output/kumulus.db --todo        # texts without a valid reading (JSON, as the API gets them)
+python -m kumulus_prep.read --db output/kumulus.db --dry-run     # the prompt
+python -m kumulus_prep.read --db output/kumulus.db --from-notes notes.json --out "../data/extra/01 x.readings.json"
+python -m kumulus_prep.read --db output/kumulus.db --missing-only   # via API (needs ../.env, see ../.env.example)
+```
+
+- **Checked, not trusted.** An entry is invalid if a value isn't allowed, a quote isn't in the text, or the text
+  changed since it was read. Invalid or missing = unread.
+- **Combined with the rules.** One source is enough to raise attention (glass, injury, a question ...); lowering
+  it ("no reply needed") needs both.
+- **Unread never goes out unseen.** A work item with an unread customer text can't stay in the batch, in "no action"
+  or in follow-up; it goes to review. A more urgent lane stays.
+- **Who read it.** For the case: Claude in the chat session, same prompt, no API call (B2). Later: the same
+  command via API (B1), switched on by `.env`; never in CI or in the app.
+- **Onsite.** New texts are unread first (review). `--todo` lists them; their readings go next to the extra
+  file as `<name>.readings.json` and are picked up automatically.
+
 ## What the pipeline does
 
 | Step | Module | What happens | Handbook |
@@ -59,7 +86,7 @@ Options:
 | 2. Link policies | `linking.py` | 69 claims have no `policy_id`. Each is matched by plate, phone, e-mail, name and stated policy number, with a score and a confidence. Plates the voice agent misheard (6) are matched with a one-character tolerance and flagged for correction. | R1 |
 | 3. Link orphan messages | `linking.py` | 11 messages have no `claim_id`: customers answered the noreply notification. They are linked by claim number in the subject or by the sender's address. | R7 |
 | 4. Find duplicates | `linking.py` | Same policy and same event date = one damage event. The oldest claim is the master. 21 duplicates, 189 real storm events. | R4 |
-| 5. Read the customer | `signals.py` | Across app, e-mail, WhatsApp, phone notes, call transcripts and intake form: glass, water, injury, documents sent, questions asked, call requests, frustration, dates ("holiday on Saturday"). Everything can be computed "as of" a point in time. | R2, R5 |
+| 5. Read the customer | `signals.py` | Across app, e-mail, WhatsApp, phone notes, call transcripts and intake form: glass, water, injury, documents sent, questions asked, call requests, frustration, dates ("holiday on Saturday"). Phrase rules and the AI reading are combined (rules OR reading raises attention, both are needed to lower it). Everything can be computed "as of" a point in time. | R2, R5 |
 | 6. Deadlines | `deadlines.py` | Repair approval slot (R3), Personenschaden 24 h (R2), rental day 14 (mobility), lawyer letters (14 days), promised payouts, reply within one working day (R7). | R2, R3, R7 |
 | 7. Check drafts | `checks.py` | Every pending AI draft gets flags with severity `block` / `warn`: cover promised, deductible ignored, cover on a liability-only policy, no do-not-drive warning, duplicate reply, promises the handbook does not back, questions left unanswered, documents asked for again. | R1-R7 |
 | 8. Triage | `triage.py` | One work item per damage event, sorted into a lane with reasons, actions and a merged timeline. | |
@@ -157,7 +184,10 @@ All thresholds, phrase lists, lanes and the autonomy policy live in `rules.json`
 
 ## Limits
 
-- Free-text understanding is rule-based (patterns in `rules.json`). It is tuned and tested on this export. A language model could replace `signals.py` and `checks.py` for new phrasings, with the same outputs and the same tests.
+- Free-text understanding combines phrase rules (`rules.json`, tuned on this export) with the AI reading
+  (`claude/message_readings.json`). The rules alone miss new phrasings: of 11 test sentences not in the export
+  ("My windshield got cracked", "Die Frontscheibe hat einen Sprung", "My wife cut her hand on the glass" ...) they
+  got 8 wrong. That is why the reading exists and why an unread text never goes out in the batch.
 - PDF contents (assessor's reports, estimates, invoices) are not in the export; amounts come from message text.
 - The voice-agent plate check tolerates one wrong or swapped character. Two errors would need a human.
 

@@ -162,7 +162,7 @@ def check_draft(text: str, ctx: dict, rules: dict) -> list[dict]:
     # Open questions (a [[LENA: ...]] placeholder that quotes the question counts as handled) -----
     specs = {i["id"]: i for i in rules["intents"]}
     placeholder_text = " ".join(re.findall(r"\[\[LENA:(.*?)\]\]", text, re.S))
-    missing = [i for i in sig.get("intents", []) if not first_match(specs[i["id"]]["draft_answers"], text)
+    missing = [i for i in sig.get("intents", []) if not first_match(specs[i["id"]].get("draft_answers", []), text)
                and i["evidence"] not in placeholder_text]
     if missing:
         _flag(flags, "UNANSWERED_QUESTIONS", "warn", "Quality",

@@ -126,6 +126,27 @@ export interface Signals {
   thanks_only: boolean;
   no_reply_needed: boolean;
   channels: Channel[];
+  reading?: SignalReading;   // P17: how the AI reading changed these signals
+}
+
+/** P17: AI reading of one inbound text (message or call transcript). Values per rules.json "reading". */
+export interface ReadingParam { value: string; quote: string }
+export interface Reading {
+  status: 'read' | 'invalid' | 'unread';
+  params?: Partial<Record<string, ReadingParam>> & { questions?: { type: string; quote: string }[] };
+  file?: string;      // readings file it came from
+  problem?: string;   // why it is invalid (quote not in the text, text changed, value not allowed ...)
+}
+export interface ReadingDisagreement {
+  text: string; claim_id: string | null; param: string;
+  rules: boolean; ai: boolean; rules_evidence: string | null; ai_quote: string | null;
+}
+export interface SignalReading {
+  texts: number;
+  read: number;
+  unread: string[];          // "message:MSG-…" / "call:CALL-…": keeps the item out of the batch
+  added_by_ai: string[];     // findings the rules missed, e.g. "glass_broken", "question:status"
+  disagreements: ReadingDisagreement[];
 }
 
 export interface CoverageCheck {
@@ -244,6 +265,7 @@ export interface MessageEvent {
   linked_by_tool: boolean;
   link_method: string;
   attachments: Attachment[];
+  reading?: Reading;   // P17, inbound messages with text
 }
 
 export interface DraftEvent {
@@ -270,6 +292,7 @@ export interface CallEvent {
   caller_phone: string;
   captured: { name: string; plate: string; policy_id: string | null; location: string; damage: string };
   transcript: { t: number; speaker: string; text: string }[];
+  reading?: Reading;   // P17
 }
 
 export type TimelineEvent = MessageEvent | DraftEvent | CallEvent;
@@ -366,6 +389,18 @@ export interface Summary {
   };
   question_clusters: QuestionCluster[];
   handbook_checks: Record<RuleId, { title: string; applies: number; violation: number; action: number; ok: number; not_applicable: number }>;
+  reading?: {   // P17
+    version: string;
+    readers: { file: string; kind?: string; model?: string | null; prompt_version?: string; read_at?: string; readings: number }[];
+    texts: number; valid: number;
+    issues: { file: string; source: string | null; id: string | null; problem: string }[];
+    customer_texts_unread: string[];
+    comparison: Record<string, { both: number; rules_only: number; ai_only: number }>;
+    agreement: { texts_compared: number; findings: number; both: number; rules_only: number; ai_only: number };
+    question_types_only_ai_can_set: string[];
+    lane_changes: { work_item: string; rules_only: Lane; combined: Lane; added_by_ai: string[] }[];
+    work_items_with_ai_findings: number;
+  };
   lena_baseline: {
     handled_drafts: number;
     status_counts: Record<string, number>;
@@ -453,6 +488,6 @@ export interface CheckPatterns {
 export interface IntentSpec {
   id: string;
   label: string;
-  patterns: string[];
+  patterns: string[];        // empty for status, next_steps, other: only the AI reading sets them (P17)
   draft_answers: string[];
 }

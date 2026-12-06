@@ -176,12 +176,48 @@
     {"id": "leasing", "label": "Do I have to tell the leasing company?", "patterns": ["tell the leasing company"], "draft_answers": ["leasing"]},
     {"id": "holiday", "label": "Leaving on holiday with this car", "patterns": ["holiday"], "draft_answers": ["holiday"]},
     {"id": "where_to_send_photos", "label": "Where do I send photos?", "patterns": ["Where do I send them"], "draft_answers": ["upload", "photos"]},
-    {"id": "callback", "label": "Please call me", "patterns": ["call me", "can someone call", "phone number where someone actually picks up"], "draft_answers": ["call you"]}
+    {"id": "callback", "label": "Please call me", "patterns": ["call me", "can someone call", "phone number where someone actually picks up"], "draft_answers": ["call you"]},
+    {"id": "status", "label": "Any news? Is anyone reading this?", "patterns": [], "draft_answers": ["\\S"], "note": "Set only by the AI reading; the standard first reply answers it (any reply answers status)."},
+    {"id": "next_steps", "label": "What happens now, what do I need to do?", "patterns": [], "draft_answers": ["Dekra", "assessor", "photos", "next step"], "note": "Set only by the AI reading; the standard first reply answers it."},
+    {"id": "other", "label": "Other question (read by AI)", "patterns": [], "draft_answers": [], "note": "Set only by the AI reading, for a question no other type fits; Lena answers it."}
   ],
 
   "intent_handling": {
-    "auto_answerable": ["assessment_visit", "coverage_question", "where_to_send_photos"],
+    "auto_answerable": ["assessment_visit", "coverage_question", "where_to_send_photos", "status", "next_steps"],
     "note": "Every other intent becomes a [[LENA: ...]] placeholder in the suggested reply and sends the work item to review."
+  },
+
+  "reading": {
+    "version": "reading-v1",
+    "description": "What a language model reads from every inbound text (messages with text, voice call transcripts). A parameter is set only when the text states it, with a verbatim quote; the pipeline checks values and quotes. Rules and reading are combined: one source is enough to raise attention (glass, injury, questions ...), both are needed to lower it (no reply needed). A customer text without a valid reading never goes to the batch or to no action.",
+    "quote_max_chars": 200,
+    "params": {
+      "glass": {
+        "broken": "A window, the windscreen, the sunroof or other glass of the car is cracked, chipped, smashed or broken.",
+        "partial": "Only a mirror, a lamp or a light cover is broken.",
+        "none": "The text says no glass is broken."
+      },
+      "water_inside": {"yes": "Water gets or got into the interior.", "no": "The text says the interior is dry."},
+      "drivable": {
+        "no": "The car can't or mustn't be driven, won't start or was towed.",
+        "unknown": "The writer doesn't know whether the car can be driven.",
+        "yes": "The text says the car can be driven or was driven after the damage."
+      },
+      "injury": {"yes": "A person is or may be hurt, including small cuts, or shock that needs care.", "no": "The text says nobody was hurt."},
+      "police_involved": {"yes": "The police came, a report was filed, or a police reference is given."},
+      "frustration": {"yes": "Complains about waiting, getting no answer or being ignored, or is angry."},
+      "reported_before": {"yes": "Says the damage was already reported (on another channel, in an earlier call or message)."},
+      "needs_car": {"yes": "Says they need the car (work, children, appointments, care)."},
+      "vulnerable": {"yes": "Elderly, ill, disabled, struggles with technology or the language, or otherwise needs extra help."},
+      "callback_requested": {"yes": "Asks to be called."},
+      "full_cover_belief": {"yes": "Believes the car has full cover (Vollkasko)."},
+      "leased": {"yes": "The car is leased."},
+      "company_car": {"yes": "The car is a company car."},
+      "business_use": {"yes": "The car is used for the writer's business or self-employment."},
+      "items_inside": {"yes": "Belongings inside the car were damaged or stolen."},
+      "reply_needed": {"no": "Nothing to answer: only thanks, a booking or appointment confirmed, or an automatic notice (e.g. 'Invoice received'). A damage report, a question, a request, a document or an answer to the claims team's question is never 'no'."}
+    },
+    "question_types": "Every id in 'intents'. status, next_steps and other are set only by the reading."
   },
 
   "checks": {
