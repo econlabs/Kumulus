@@ -29,6 +29,7 @@ Commands:
 cd prep && python -m pytest -q
 cd prep && python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output   # also writes output/kumulus.db
 cd prep && python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --append "../data/extra/new.xlsx" --out output   # new rows, never overwrites (CI appends data/extra/*.xlsx)
+cd prep && python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --workspace workspace.db --out output   # Lena's work counts (P18)
 cd prep && python -m kumulus_prep.read --db output/kumulus.db --todo   # texts without an AI reading
 cd docs/spec-drafts && npm install && npm run typecheck && npm run verify   # needs prep/output first
 ```

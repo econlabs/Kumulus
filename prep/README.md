@@ -21,7 +21,7 @@ Deadlines today: 12:00 KS-26-104234 repair approval; 17:12 KS-26-104111 Personen
 cd prep
 pip install -r requirements.txt
 python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output
-python -m pytest -q            # 43 tests in tests/, by topic
+python -m pytest -q            # 67 tests in tests/, by topic
 
 # new rows during the onsite session (any tabs, .xlsx or CSV folder): added, never overwritten
 python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --append "../data/extra/new rows.xlsx" --out output
@@ -52,6 +52,31 @@ Options:
 | `--rules other_rules.json` | Use changed business rules (see below) |
 | `--config other.yaml` | Use other numbers and switches (default `config.yaml`, see below) |
 | `--out output` | Folder for `kumulus_data.json` and `report.md` |
+| `--workspace workspace.db` | Lena's work from the app ("Download my work") counts in this run (P18, see below) |
+
+## Lena's work read back from the app (P18)
+
+Onsite, new data must not undo the morning's work. The app keeps everything Lena does in `workspace.db`
+(tables in [`kumulus_prep/workspace/schema.sql`](kumulus_prep/workspace/schema.sql), the same file the app uses).
+After "Download my work":
+
+```bash
+python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" \
+    --append "../data/extra/2026-07-14 1100 new rows.xlsx" --workspace ~/Downloads/workspace.db --out output
+```
+
+| Lena's row | Counts as |
+|---|---|
+| a reply to the customer, a logged call | an outbound message on its claim: R7 met, "waiting for a reply" ends |
+| a handover, a message to someone else | meets the deadline it names, where `rules.json` → `workspace.deadline_met_by` allows that action to that party (Personenschaden team, workshop approval, rental request to the team lead, the lawyer answered) |
+| a confirmed / rejected policy link | lifts the D-11 gate / leaves the claim without a policy, so its case asks the customer |
+| "not the same damage" | the claim becomes a case of its own |
+| closed | "Nothing to do today", until a new message arrives |
+| on hold | in follow-up until its date (`on_hold.lane_after` says where it goes back), unless a deadline is due within the due-now window or overdue |
+
+Only rows made by the run's snapshot count. Later rows, rows whose claims are not in the data and deadline names
+an action can't meet are listed in `meta.workspace` and in the report, never dropped silently. The workspace is
+opened read-only and nothing is copied into the raw tables; the file goes into the data version.
 
 ## AI reading of the inbound texts (P17)
 
@@ -241,11 +266,13 @@ kumulus_prep/          the pipeline; every module starts with a docstring that s
   replies/             suggested replies (storm, not covered, step 1, older claims)
   triage/              work items: facts, drafts, lanes, reading overrides, messages, actions, order
   handbook/            the handbook ledger: every rule for every work item (P15)
+  workspace/           Lena's work read back from the app's workspace.db (P18); schema.sql is the app's schema too
   history.py           Lena's pre-storm handling as ground truth
   build/               the run: steps in order, JSON assembly, summary counts, Markdown report
 rules.json             rules and phrase lists
 config.yaml            numbers, switches and the case setting, commented with their source
-tests/                 43 tests by topic (store, reading, queue and links, deadlines and lanes, checks, handbook)
+tests/                 67 tests by topic (store, reading, queue and links, deadlines and lanes, checks, handbook,
+                       work plan, joins, consistency, Claude texts, workspace read-back)
 ../data/           the claims export and handbook (synthetic data from the case), at the repository root
 output/            kumulus_data.json (for the prototype), report.md (numbers for the memo)
 ```
