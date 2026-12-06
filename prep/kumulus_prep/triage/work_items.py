@@ -1,0 +1,120 @@
+"""``build_work_items``: run the triage steps for every claim group and return the ranked work items.
+
+Per group, in this order (each step lives in its own module of this package):
+
+    1. signals and deadlines          what the customer told us; every deadline (signals.py, deadlines.py)
+    2. AI reading                     AI-only deadlines and amounts, unread texts (reading.py)
+    3. facts                          cover, statuses, orphan replies, follow-up ages (facts.py)
+    4. AI drafts                      check every pending draft (drafts.py)
+    5. lane and reasons               the work-plan step (lanes.py), then the reading's overrides (reading.py)
+    6. messages                       suggested messages, checked, with their approval mode (messages.py)
+    7. actions and presentation       steps for Lena, tags, headline, timeline (actions.py, presentation.py)
+
+Finally all items are sorted into the work plan's order (ordering.py).
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import datetime
+
+from ..checks import coverage_context
+from ..deadlines import detect_deadlines
+from ..linking import ClaimGroup, PolicyMatch
+from ..loader import Dataset
+from ..signals import extract_signals
+from ..util import WorkCalendar, iso
+from .actions import actions_for
+from .drafts import check_pending_drafts
+from .facts import collect_facts
+from .lanes import decide_lane
+from .messages import auto_send_eligible, check_messages, suggested_messages
+from .ordering import rank_items
+from .presentation import (attention, coverage_line, customer_contact, headline, next_deadlines, reply_channel,
+                           tags_for, timeline)
+from .reading import add_reading_findings, apply_reading_to_lane
+
+
+def build_work_items(ds: Dataset, matches: dict[str, PolicyMatch], groups: list[ClaimGroup],
+                     orphan_links: list[dict], rules: dict, cal: WorkCalendar, now: datetime) -> list[dict]:
+    """Build one work item per claim group and return them sorted, with ``rank`` set.
+
+    Args:
+        ds: the loaded export (claims, policies, messages, drafts, calls) and the AI readings.
+        matches: the policy link of every claim (linking.match_policies).
+        groups: claims grouped by damage event, duplicates merged (linking.group_claims).
+        orphan_links: messages without a claim in the export and the claim the tool linked them to.
+        rules: rules.json merged with config.yaml.
+        cal: working days for the deadlines.
+        now: the snapshot ("as of" time).
+    """
+    # Orphan replies per claim, so each group finds the customer replies that went to noreply@.
+    orphans_by_claim = defaultdict(list)
+    for link in orphan_links:
+        if link["claim_id"]:
+            orphans_by_claim[link["claim_id"]].append(ds.messages[link["message_id"]])
+    items = [_work_item(ds, matches, g, orphans_by_claim, rules, cal, now) for g in groups]
+    rank_items(items, rules["lanes"]["order"])
+    return items
+
+
+def _work_item(ds: Dataset, matches: dict[str, PolicyMatch], g: ClaimGroup, orphans_by_claim: dict,
+               rules: dict, cal: WorkCalendar, now: datetime) -> dict:
+    """Build the work item of one claim group (not yet ranked)."""
+    storm = rules["storm"]
+    master = ds.claims[g.master]
+    pol = ds.policies.get(g.policy_id) if g.policy_id else None
+
+    # 1-2. What the customer told us, every deadline, and what the AI reading adds.
+    sig = extract_signals(ds, g.members, matches, rules, until=now)
+    deadlines = detect_deadlines(ds, g, matches, sig, rules, cal, now)
+    deadlines = add_reading_findings(ds, g, deadlines, sig, now)
+
+    # 3. Cover, storm or not, pending AI drafts, reply channel, statuses, orphan replies -> facts.
+    cov = coverage_context(ds, g.master, g.policy_id, rules)
+    is_storm = master["event_type"] == storm["event_type"] and iso(master["event_date"]) == storm["event_date"]
+    pending = [d for cid in g.members for d in ds.drafts_by_claim.get(cid, []) if d["status"] == "pending"]
+    channel = reply_channel(ds, g, matches, pending)
+    statuses = {cid: ds.claims[cid]["status"] for cid in g.members}
+    orphans = [m for cid in g.members for m in orphans_by_claim.get(cid, [])]
+    f = collect_facts(ds, g, sig, deadlines, cov, statuses, orphans, is_storm, pol, rules, now)
+
+    # 4. Check every pending AI draft.
+    draft_results = check_pending_drafts(ds, g, matches, sig, rules, now, deadlines, pending)
+
+    # 5. The lane and its reasons; the AI reading may then move the item to review.
+    lane, reasons = decide_lane(f, rules, now)
+    lane = apply_reading_to_lane(lane, reasons, sig, deadlines, f.hard_now, rules)
+
+    item = {
+        "id": g.group_id, "master_claim_id": g.master, "claim_ids": g.members,
+        "duplicate_claim_ids": g.duplicates, "duplicate_reason": g.reason, "storm": is_storm,
+        "event_type": master["event_type"], "event_date": iso(master["event_date"]),
+        "opened_at": iso(min(ds.claims[c]["opened_at"] for c in g.members)),
+        "member_channels": [ds.claims[c]["channel"] for c in g.members],
+        "statuses": statuses, "location": master.get("location"),
+        "master_claim": master, "policy_row": pol, "coverage_check": cov,
+        "reply_channel": channel, "signals": sig, "deadlines": deadlines,
+        "lane": lane, "reasons": reasons, "open_questions": f.questions,
+    }
+    item["customer"] = customer_contact(ds, g, pol, channel)
+
+    # 6. Suggested messages, each checked like an AI draft.
+    msgs = suggested_messages(ds, g, matches, item, f, lane, rules)
+    check_messages(ds, g, matches, msgs, sig, deadlines, lane, rules, now)
+
+    # 7. Actions and the fields for the screen.
+    actions = actions_for(ds, g, matches, f, lane, msgs, draft_results, item["customer"])
+    next_due, next_hard = next_deadlines(deadlines)
+    item.update({
+        "lane_label": rules["lanes"]["labels"][lane],
+        "headline": headline(master, sig),
+        "coverage_line": coverage_line(pol, cov), "tags": tags_for(g, matches, sig, cov, orphans, f.lawyer),
+        "actions": actions,
+        "ai_drafts": list(draft_results.values()), "suggested_messages": msgs,
+        "auto_send_eligible": auto_send_eligible(msgs, lane, rules), "next_due": next_due, "next_hard_due": next_hard,
+        "attention": attention(sig, now),
+        "policy_matches": {c: matches[c].to_json() for c in g.members},
+        "timeline": timeline(ds, g, draft_results),
+    })
+    return item
