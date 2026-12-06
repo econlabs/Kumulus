@@ -270,6 +270,31 @@
     "Theft": {"text": "[[LENA: next step for the theft claim, e.g. confirm the keys have arrived]]", "action": "Check that the keys arrived"}
   },
 
+  "glossary": {
+    "note": "German terms the screens keep in German (UI rule), with their meaning from the handbook. Every German term shown gets a tooltip from here (P7).",
+    "terms": [
+    {"term": "Haftpflicht", "meaning": "Liability cover: pays for damage the policyholder causes to other people, their cars and their property. Pays nothing for the policyholder's own car.", "source": "handbook: What each cover pays"},
+    {"term": "Teilkasko", "meaning": "Partial cover: pays for the own car after hail, storm, flood, fire, theft, broken glass, collisions with game and marten bites; not for accidents the driver causes or vandalism.", "source": "handbook: What each cover pays"},
+    {"term": "Vollkasko", "meaning": "Full cover: everything in Teilkasko, plus accidents the driver causes and vandalism. Items inside the car are not covered.", "source": "handbook: What each cover pays"},
+    {"term": "Hausratversicherung", "meaning": "Household insurance: covers items inside the car, which car insurance doesn't.", "source": "handbook: What each cover pays"},
+    {"term": "Hausrat", "meaning": "Household contents; short for Hausratversicherung (household insurance).", "source": "handbook: What each cover pays"},
+    {"term": "Selbstbeteiligung", "meaning": "Deductible: the customer pays it on each claim. Teilkasko and Vollkasko have separate deductibles; hail uses the Teilkasko one even on a Vollkasko policy.", "source": "handbook: What each cover pays"},
+    {"term": "Reparaturfreigabe", "meaning": "Written repair approval: partner workshops start only after it. Allowed when the estimate is at most 10 % above the assessor's figure.", "source": "handbook: rule 3"},
+    {"term": "Personenschaden", "meaning": "Bodily injury. A claim where a person may be hurt goes to the Personenschaden team within 24 hours of the report.", "source": "handbook: German terms, rule 2"},
+    {"term": "Anspruchsschreiben", "meaning": "A claim letter from the other party's lawyer.", "source": "handbook: German terms in the data"},
+    {"term": "Anzeige", "meaning": "Police report.", "source": "handbook: German terms in the data"},
+    {"term": "Gutachten", "meaning": "Assessor's report.", "source": "handbook: German terms in the data"},
+    {"term": "Kumul", "meaning": "One event that causes many claims at once, such as a storm.", "source": "handbook: German terms in the data"},
+    {"term": "KVA", "meaning": "Kostenvoranschlag: a workshop's cost estimate.", "source": "handbook: German terms in the data"},
+    {"term": "Kostenvoranschlag", "meaning": "A workshop's cost estimate (KVA).", "source": "handbook: German terms in the data"},
+    {"term": "Polizeiinspektion", "meaning": "Police station.", "source": "handbook: German terms in the data"},
+    {"term": "Rechnung", "meaning": "Invoice.", "source": "handbook: German terms in the data"},
+    {"term": "Unfallskizze", "meaning": "Accident sketch.", "source": "handbook: German terms in the data"},
+    {"term": "Wildunfallbescheinigung", "meaning": "Certificate for a collision with game, from the police or the hunting tenant.", "source": "handbook: German terms in the data"},
+    {"term": "Dekra", "meaning": "The assessment company: the car goes to Dekra if the damage may exceed €2,000 or the cost is unclear.", "source": "handbook: rule 6"},
+    {"term": "Klarsicht Autoglas", "meaning": "The glass partner: repairs broken glass at the customer's address.", "source": "handbook: rule 5"}
+    ]
+  },
   "lanes": {
     "note": "The work plan (SPEC section 3, D-2): consequence of delay first, then customers served per minute. Review is split into sub-steps (D5, D-10).",
     "order": ["today", "safety", "overdue", "batch", "review", "follow_up", "no_action"],

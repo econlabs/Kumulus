@@ -21,7 +21,7 @@ def data_version(imports: list[dict], rules: dict, files: list[Path]) -> str:
 
     Args:
         imports: meta.imports (each with the SHA-256 of its file).
-        rules: the merged rules; its content (not the file bytes) counts, so a comment in config.yaml doesn't.
+        rules: the merged rules (rules.json, config.yaml values and their comments, which the app shows).
         files: readings and answers files; a missing file counts as absent.
     """
     h = hashlib.sha256()

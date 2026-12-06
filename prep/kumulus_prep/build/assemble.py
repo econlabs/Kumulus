@@ -1,7 +1,8 @@
 """Assemble the JSON document the app loads (``kumulus_data.json``, data contract in SPEC 7.2).
 
     meta            snapshot, workday start, handler, storm, versions, config sections, source files
-    rules           handbook texts, thresholds (from config.yaml), autonomy policy, lanes, cover logic
+    rules           handbook texts, thresholds (from config.yaml), autonomy policy, lanes, cover logic, check
+                    patterns and question types (P6), matching weights, reading schema, glossary (P7)
     summary         the counts (summary.py) plus the handbook ledger totals and Lena's baseline
     deadlines       the hard deadlines and the overdue replies and payouts, by due time
     work_items      the ranked work items, each with its handbook ledger
@@ -19,6 +20,11 @@ from datetime import date, datetime
 from .. import __version__, handbook
 from ..util import iso
 from .summary import drafts_summary, lane_summary, queue_summary, question_clusters, replies_summary
+
+# The sections of the rules the app needs: handbook texts, numbers and switches, autonomy, lanes, cover logic,
+# the check patterns and question types (live checks, P6), matching weights, the reading schema and the glossary (P7).
+_EXPORTED_RULES = ("handbook", "thresholds", "autonomy", "lanes", "coverage", "checks", "intents", "intent_handling",
+                   "matching", "reading", "glossary", "config")
 
 # Lena's baseline: which keys of the history evaluation go into the summary.
 _BASELINE_KEYS = ("handled_drafts", "status_counts", "unchanged_rate", "checker_vs_lena", "recall_on_lena_changes",
@@ -100,7 +106,8 @@ def assemble(ds, rules: dict, now: datetime, matches: dict, orphan_links: list[d
             "timezone": rules["snapshot"]["timezone"], "storm": storm,
             "language_note": "Customer messages are English translations of German originals.",
         },
-        "rules": {k: rules[k] for k in ("handbook", "thresholds", "autonomy", "lanes", "coverage")},
+        # P6, P7: the app's live checks, glossary tooltips and How it works read the same rules as the pipeline.
+        "rules": {k: rules[k] for k in _EXPORTED_RULES},
         "summary": summary,
         "deadlines": _deadline_list(items),
         "work_items": work_items,

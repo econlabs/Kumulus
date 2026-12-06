@@ -16,6 +16,7 @@ them, so a number can never live in two places.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from ..paths import PREP_DIR
@@ -36,6 +37,31 @@ def load_config(path: str | Path | None = None) -> dict:
     import yaml
     with open(path or DEFAULT_CONFIG, encoding="utf-8") as fh:
         return yaml.safe_load(fh)
+
+
+def config_notes(path: str | Path | None = None) -> dict[str, str]:
+    """The comment of every key in config.yaml ({key: comment}), so the app can show where a value comes from.
+
+    A comment is the text after '#' on the key's line, plus comment-only lines that follow it at a deeper
+    indent (continuations). YAML parsers drop comments, so the file is read line by line here.
+    """
+    notes: dict[str, str] = {}
+    last_key, key_indent = None, 0
+    for line in Path(path or DEFAULT_CONFIG).read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        indent = len(line) - len(line.lstrip())
+        m = re.match(r"^\s*([A-Za-z_][\w]*):\s*([^#]*?)\s*(?:#\s*(.*))?$", line)
+        if m and stripped and not stripped.startswith("#"):
+            last_key, key_indent = m.group(1), indent
+            if m.group(3):
+                notes[last_key] = m.group(3).strip()
+            continue
+        # A comment-only line indented deeper than its key continues that key's comment.
+        if stripped.startswith("#") and last_key in notes and indent > key_indent:
+            notes[last_key] += " " + stripped.lstrip("#").strip()
+        elif stripped:
+            last_key = None
+    return notes
 
 
 def load_rules(path: str | Path | None = None, config: str | Path | dict | None = None) -> dict:
@@ -71,6 +97,8 @@ def load_rules(path: str | Path | None = None, config: str | Path | dict | None 
         raise ValueError(f"config.yaml names {sorted(overlap)} twice")
     rules["thresholds"] = {**cfg["handbook"], **cfg["decisions"]}
 
-    # Which keys came from which section, so the app and the report can say "handbook" or "our decision".
-    rules["config"] = {"handbook": sorted(cfg["handbook"]), "decisions": sorted(cfg["decisions"])}
+    # Which keys came from which section, so the app and the report can say "handbook" or "our decision",
+    # and each key's comment from the file (where the value comes from); none for a config passed as a dict.
+    rules["config"] = {"handbook": sorted(cfg["handbook"]), "decisions": sorted(cfg["decisions"]),
+                       "notes": {} if isinstance(config, dict) else config_notes(config)}
     return rules
