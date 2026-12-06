@@ -21,7 +21,7 @@ Deadlines today: 12:00 KS-26-104234 repair approval; 17:12 KS-26-104111 Personen
 cd prep
 pip install -r requirements.txt
 python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output
-python -m pytest -q            # 43 tests; or: python tests/test_pipeline.py
+python -m pytest -q            # 43 tests in tests/, by topic
 
 # new rows during the onsite session (any tabs, .xlsx or CSV folder): added, never overwritten
 python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --append "../data/extra/new rows.xlsx" --out output
@@ -209,10 +209,25 @@ Both files go into `meta` (rules version, the config as used), so every number i
 ## Files
 
 ```
-kumulus_prep/      loader, linking, signals, deadlines, checks, replies, triage, history, build, __main__
-rules.json         rules and phrase lists
-config.yaml        numbers, switches and the case setting, commented with their source
-tests/             43 end-to-end and unit tests
+kumulus_prep/          the pipeline; every module starts with a docstring that says what it does
+  __main__.py          command line: python -m kumulus_prep
+  paths.py             where rules, config, Claude's files, extra data and .env are
+  util/                config loading, text matching, normalisation, dates and working days
+  store/               export -> SQLite unchanged (raw_*), results next to it (tool_*); python -m kumulus_prep.store
+  loader.py            raw tables -> typed rows with indexes
+  read/                AI reading of the inbound texts: units, prompt, validation, files, API; python -m kumulus_prep.read
+  linking/             claim -> policy, orphan message -> claim, duplicates (R4)
+  signals/             what the customer told us (rules), combined with the AI reading
+  deadlines/           deadlines from texts, from handbook rules, from the AI reading
+  checks/              text checks against the handbook, verdict and autonomy
+  replies/             suggested replies (storm, not covered, step 1, older claims)
+  triage/              work items: facts, drafts, lanes, reading overrides, messages, actions, order
+  handbook/            the handbook ledger: every rule for every work item (P15)
+  history.py           Lena's pre-storm handling as ground truth
+  build/               the run: steps in order, JSON assembly, summary counts, Markdown report
+rules.json             rules and phrase lists
+config.yaml            numbers, switches and the case setting, commented with their source
+tests/                 43 tests by topic (store, reading, queue and links, deadlines and lanes, checks, handbook)
 ../data/           the claims export and handbook (synthetic data from the case), at the repository root
 output/            kumulus_data.json (for the prototype), report.md (numbers for the memo)
 ```

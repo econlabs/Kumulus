@@ -280,7 +280,8 @@ Kumulus/
 │   ├── memo.md             (M8) the one-page memo
 │   └── worklog.md          (M8) record of how we worked, tools used
 ├── prep/
-│   ├── kumulus_prep/       loader, linking, signals, deadlines, checks, replies, triage, history, build
+│   ├── kumulus_prep/       packages: util, store, read, linking, signals, deadlines, checks, replies, triage,
+│   │                       handbook, build; modules loader, history, paths (each with a docstring)
 │   ├── claude/             message_readings.json, reading_prompt.md (P17); (M2) claude_answers.json, prompts/, generate.py
 │   ├── rules.json          the rules: phrase lists, intents, checks, handbook texts, matching weights
 │   ├── config.yaml         numbers, switches and the case setting, commented with their source (I12)
