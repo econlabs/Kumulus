@@ -12,12 +12,21 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Triage the Kumulus claims export into JSON for Lena's cockpit.")
     parser.add_argument("--input", required=True,
                         help="Claims export .xlsx, a folder with one CSV per tab, or an existing kumulus.db")
+    parser.add_argument("--append", action="append", default=[], metavar="FILE",
+                        help="Extra rows (.xlsx or CSV folder, any tabs) added after the import; repeatable. "
+                             "Existing rows are never overwritten; differences are logged as conflicts.")
     parser.add_argument("--rules", default=None, help="rules.json (default: the one next to the package)")
     parser.add_argument("--snapshot", default=None, help="Override 'now', e.g. '2026-07-14 11:30'")
     parser.add_argument("--out", default="output", help="Output folder (kumulus_data.json, report.md)")
     args = parser.parse_args(argv)
 
-    data = run(args.input, rules_path=args.rules, snapshot=args.snapshot, out_dir=args.out)
+    data = run(args.input, rules_path=args.rules, snapshot=args.snapshot, out_dir=args.out, append=args.append)
+    for imp in data["meta"]["imports"]:
+        rows = ", ".join(f"{t} +{c['inserted']}" for t, c in imp["rows"].items() if c["inserted"])
+        print(f"Import {imp['id']} ({imp['mode']}) {imp['file']}: {rows or 'no new rows'}; "
+              f"{len(imp['issues'])} issue(s)")
+        for i in imp["issues"]:
+            print(f"  {i['kind']} {i['tab']} row {i['row']}: {i['detail']}")
     q, lanes = data["summary"]["queue"], data["summary"]["lanes"]
     print(f"{q['claims']} claims -> {q['work_items']} work items "
           f"({q['duplicate_claims_merged']} duplicates merged, {q['policies_linked_by_tool']} policies linked, "

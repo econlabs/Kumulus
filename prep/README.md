@@ -19,18 +19,22 @@ Deadlines today: 12:00 KS-26-104234 repair approval; 17:12 KS-26-104111 Personen
 cd prep
 pip install -r requirements.txt
 python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output
-python -m pytest -q            # 30 tests; or: python tests/test_pipeline.py
+python -m pytest -q            # 31 tests; or: python tests/test_pipeline.py
 
 # new rows during the onsite session (any tabs, .xlsx or CSV folder): added, never overwritten
-python -m kumulus_prep.store --db output/kumulus.db --append "extra rows.xlsx"
+python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --append "../data/extra/new rows.xlsx" --out output
+# or onto an existing database, then re-run from it
+python -m kumulus_prep.store --db output/kumulus.db --append "new rows.xlsx"
 python -m kumulus_prep --input output/kumulus.db --out output
 ```
+
+CI appends every `.xlsx` in [`../data/extra/`](../data/extra/README.md) in name order.
 
 Every run goes through a SQLite database, `output/kumulus.db`:
 
 | Layer | Tables | Content |
 |---|---|---|
-| Raw (unchanged) | `raw_claims`, `raw_policies`, `raw_messages`, `raw_attachments`, `raw_ai_drafts`, `raw_voice_calls`, `raw_voice_transcripts`, `raw_readme` | The export cell by cell; `_row` is the row in the sheet. Keys and foreign keys declared. |
+| Raw (unchanged) | `raw_claims`, `raw_policies`, `raw_messages`, `raw_attachments`, `raw_ai_drafts`, `raw_voice_calls`, `raw_voice_transcripts`, `raw_readme` | The export cell by cell; `_import` is the import (→ `import_log`), `_row` the row in that file. Keys and foreign keys declared. |
 | Import | `import_log`, `import_issues` | Which file was imported when (SHA-256), rows per tab; dangling references and conflicts. |
 | Results | `tool_policy_links`, `tool_message_links`, `tool_work_items`, `tool_work_item_claims`, `tool_deadlines`, `tool_draft_checks`, `tool_rule_checks`, `tool_run` | What the pipeline derived, rebuilt on every run. |
 | Views | `v_claim_overview`, `v_open_links`, `v_unlinked_messages`, `v_policies_with_several_events` | Checks that nothing stays open. |

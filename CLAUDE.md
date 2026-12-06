@@ -20,6 +20,6 @@ Commands:
 ```bash
 cd prep && python -m pytest -q
 cd prep && python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output   # also writes output/kumulus.db
-cd prep && python -m kumulus_prep.store --db output/kumulus.db --append "extra.xlsx"   # new rows, never overwrites
+cd prep && python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --append "../data/extra/new.xlsx" --out output   # new rows, never overwrites (CI appends data/extra/*.xlsx)
 cd docs/spec-drafts && npm install && npm run typecheck && npm run verify   # needs prep/output first
 ```

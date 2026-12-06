@@ -5,7 +5,8 @@ Two layers in one file:
   raw_*   The 7 tabs and the README exactly as delivered. Values are not changed: text stays text
           (timestamps keep the sheet's 'YYYY-MM-DD HH:MM' strings), numbers stay numbers (integral
           floats are stored as integers, which is the same value), empty cells are NULL. Every row
-          keeps its sheet row number in `_row`, so each record can be traced back to the Excel.
+          keeps the import it came from (`_import` -> import_log) and its row in that file (`_row`),
+          so each record can be traced back to the exact Excel row.
           Primary and foreign keys are declared; dangling references are reported in `import_issues`,
           never silently dropped or "repaired".
 
@@ -15,9 +16,11 @@ Two layers in one file:
 
 New data during the onsite session:
   * a complete new export      -> `python -m kumulus_prep --input new.xlsx` builds a fresh database
-  * extra rows (any tabs)      -> `python -m kumulus_prep.store --db output/kumulus.db --append extra.xlsx`
+  * extra rows (any tabs)      -> `python -m kumulus_prep --input export.xlsx --append extra.xlsx`
+                                  (or `python -m kumulus_prep.store --db output/kumulus.db --append extra.xlsx`)
                                   adds new rows; a row whose key exists with different values is not
-                                  overwritten but logged as a conflict in `import_issues`.
+                                  overwritten but logged as a conflict in `import_issues`. CI appends every
+                                  .xlsx in data/extra/ in name order.
 """
 
 from __future__ import annotations
@@ -125,14 +128,13 @@ def _sha256(path: Path) -> str:
 
 def _create_raw_table(con: sqlite3.Connection, tab: str, columns: list[str]) -> None:
     pk = PRIMARY_KEYS.get(tab)
-    cols = ['"_row" INTEGER NOT NULL']
+    cols = ['"_import" INTEGER NOT NULL REFERENCES import_log(id)', '"_row" INTEGER NOT NULL']
     for c in columns:
         cols.append(f'"{c}"' + (" PRIMARY KEY" if c == pk else ""))
     fks = [f'FOREIGN KEY ("{col}") REFERENCES "raw_{ref}" ("{refcol}")'
            for t, col, ref, refcol in FOREIGN_KEYS if t == tab and col in columns]
     con.execute(f'CREATE TABLE IF NOT EXISTS "raw_{tab}" ({", ".join(cols + fks)})')
-    if not pk:
-        con.execute(f'CREATE UNIQUE INDEX IF NOT EXISTS "raw_{tab}_row" ON "raw_{tab}" ("_row")')
+    con.execute(f'CREATE UNIQUE INDEX IF NOT EXISTS "raw_{tab}_source" ON "raw_{tab}" ("_import", "_row")')
 
 
 def _base_schema(con: sqlite3.Connection) -> None:
@@ -208,7 +210,7 @@ def _insert(con: sqlite3.Connection, source: Path, mode: str, data: dict, readme
                 old = con.execute(f'SELECT * FROM "raw_{tab}" WHERE "{pk}" = ?', (record[pk],)).fetchone()
                 if old:
                     cols = _columns(con, f"raw_{tab}")
-                    old_rec = {c: v for c, v in zip(cols, old) if c != "_row"}
+                    old_rec = {c: v for c, v in zip(cols, old) if c not in ("_import", "_row")}
                     if all(old_rec.get(c) == v for c, v in record.items()):
                         identical += 1
                     else:
@@ -224,26 +226,30 @@ def _insert(con: sqlite3.Connection, source: Path, mode: str, data: dict, readme
                 if dup:
                     identical += 1
                     continue
-                row_no = (con.execute(f'SELECT COALESCE(MAX("_row"), 0) FROM "raw_{tab}"').fetchone()[0] + 1)
-            cols = ['"_row"'] + [f'"{c}"' for c in record]
+            cols = ['"_import"', '"_row"'] + [f'"{c}"' for c in record]
             con.execute(f'INSERT INTO "raw_{tab}" ({", ".join(cols)}) VALUES ({", ".join("?" * len(cols))})',
-                        (row_no, *record.values()))
+                        (import_id, row_no, *record.values()))
             inserted += 1
         counts[tab] = {"inserted": inserted, "identical": identical, "conflicts": conflicts}
     for line, text in readme:
         con.execute("INSERT OR IGNORE INTO raw_readme (line, text) VALUES (?, ?)", (line, text))
 
-    # dangling references: reported, never repaired
-    for table, rowid, parent, fk_index in con.execute("PRAGMA foreign_key_check"):
+    # dangling references: reported, never repaired (only rows of this import; earlier ones are logged already)
+    for table, rowid, parent, fk_index in con.execute("PRAGMA foreign_key_check").fetchall():
+        if not table.startswith("raw_"):
+            continue
         tab = table.removeprefix("raw_")
         fk = [f for f in FOREIGN_KEYS if f[0] == tab]
         row = con.execute(f'SELECT * FROM "{table}" WHERE rowid = ?', (rowid,)).fetchone()
         cols = _columns(con, table)
         rec = dict(zip(cols, row))
+        if rec.get("_import") != import_id:
+            continue
         detail = "; ".join(f"{c} = {rec.get(c)!r} has no row in raw_{ref}" for t, c, ref, rc in fk
                            if rec.get(c) is not None and not con.execute(
                                f'SELECT 1 FROM "raw_{ref}" WHERE "{rc}" = ?', (rec.get(c),)).fetchone())
-        issues.append(("dangling_reference", tab, rec.get("_row"), detail or f"reference to {parent}"))
+        if ("dangling_reference", tab, rec.get("_row"), detail) not in issues:
+            issues.append(("dangling_reference", tab, rec.get("_row"), detail or f"reference to {parent}"))
     con.executemany("INSERT INTO import_issues (import_id, kind, tab, row, detail) VALUES (?,?,?,?,?)",
                     [(import_id, *i) for i in issues])
     con.execute("UPDATE import_log SET rows_json = ? WHERE id = ?", (json.dumps(counts), import_id))
@@ -257,14 +263,14 @@ def _insert(con: sqlite3.Connection, source: Path, mode: str, data: dict, readme
 # ---------------------------------------------------------------------------------------------
 
 def read_raw(db_path: str | Path) -> dict[str, list[dict]]:
-    """The raw tabs as row dicts, in sheet order, without the `_row` column."""
+    """The raw tabs as row dicts, in import and sheet order, without the `_import`/`_row` columns."""
     con = sqlite3.connect(db_path)
     con.row_factory = sqlite3.Row
     try:
         out = {}
         for tab in TABS:
-            rows = con.execute(f'SELECT * FROM "raw_{tab}" ORDER BY "_row"').fetchall()
-            out[tab] = [{k: r[k] for k in r.keys() if k != "_row"} for r in rows]
+            rows = con.execute(f'SELECT * FROM "raw_{tab}" ORDER BY "_import", "_row"').fetchall()
+            out[tab] = [{k: r[k] for k in r.keys() if k not in ("_import", "_row")} for r in rows]
         return out
     finally:
         con.close()
@@ -278,6 +284,22 @@ def source_files(db_path: str | Path) -> str:
     finally:
         con.close()
     return " + ".join(files) if files else Path(db_path).name
+
+
+def imports(db_path: str | Path) -> list[dict]:
+    """Every import into the database with its row counts and issues (for meta.imports and the report)."""
+    con = sqlite3.connect(db_path)
+    try:
+        out = []
+        for iid, file, sha, mode, at, rows in con.execute(
+                "SELECT id, file, sha256, mode, imported_at, rows_json FROM import_log ORDER BY id"):
+            issues = [dict(zip(("kind", "tab", "row", "detail"), r)) for r in con.execute(
+                "SELECT kind, tab, row, detail FROM import_issues WHERE import_id = ? ORDER BY id", (iid,))]
+            out.append({"id": iid, "file": file, "sha256": sha, "mode": mode, "imported_at": at,
+                        "rows": json.loads(rows), "issues": issues})
+        return out
+    finally:
+        con.close()
 
 
 def is_database(path: str | Path) -> bool:
@@ -355,9 +377,10 @@ SELECT claim_id, method, confidence, score FROM tool_policy_links
 WHERE method = 'unresolved' OR (method = 'matched' AND confidence <> 'high');
 
 CREATE VIEW v_unlinked_messages AS
-SELECT m.message_id, m.sender_address, m.subject FROM raw_messages m
+SELECT m.message_id, m.claim_id AS export_claim_id, m.sender_address, m.subject FROM raw_messages m
+LEFT JOIN raw_claims c ON c.claim_id = m.claim_id
 LEFT JOIN tool_message_links l ON l.message_id = m.message_id
-WHERE m.claim_id IS NULL AND l.claim_id IS NULL;
+WHERE c.claim_id IS NULL AND l.claim_id IS NULL;
 
 CREATE VIEW v_policies_with_several_events AS
 SELECT policy_id, COUNT(*) AS work_items FROM tool_work_items
@@ -407,7 +430,8 @@ def write_results(db_path: str | Path, data: dict) -> None:
                             (it["id"], e["rule"], int(e["applies"]), e["status"], e["why"], e["evidence"],
                              e["source"], j(e["drafts_breaking"])))
         con.commit()
-        problems = con.execute("PRAGMA foreign_key_check").fetchall()
+        # raw rows with dangling references are reported at import; here only the derived tables count
+        problems = [p for p in con.execute("PRAGMA foreign_key_check").fetchall() if p[0].startswith("tool_")]
         if problems:
             raise ValueError(f"tool tables reference rows that don't exist: {problems[:5]}")
     finally:

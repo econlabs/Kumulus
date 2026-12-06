@@ -306,16 +306,46 @@ def test_store_append_never_overwrites():
         extra.mkdir()
         with open(extra / "new - messages.csv", "w", newline="", encoding="utf-8") as fh:
             w = csv.writer(fh)
-            w.writerow(["message_id", "claim_id", "sent_at", "channel", "direction", "body"])
-            w.writerow(["MSG-10712", "KS-26-104234", "2026-07-02 14:05", "email", "inbound", "changed text"])
-            w.writerow(["MSG-99999", "KS-26-110372", "2026-07-14 09:12", "app", "inbound", "Any news?"])
+            for row in _EXTRA_MESSAGES:
+                w.writerow(row)
         res = store.append_export(extra, db)
-        assert res["rows"]["messages"] == {"inserted": 1, "identical": 0, "conflicts": 1}
+        assert res["rows"]["messages"] == {"inserted": 2, "identical": 0, "conflicts": 1}
         con = sqlite3.connect(db)
         body = con.execute("SELECT body FROM raw_messages WHERE message_id = 'MSG-10712'").fetchone()[0]
         assert body.startswith("I scraped along a concrete pillar")   # original kept
         assert con.execute("SELECT COUNT(*) FROM import_issues WHERE kind = 'conflict'").fetchone()[0] == 1
+        # the new row says where it came from: import 3 (full, same again, extra), row 3 of the extra file
+        assert con.execute("SELECT _import, _row FROM raw_messages WHERE message_id = 'MSG-99999'").fetchone() == (3, 3)
         con.close()
+
+
+_EXTRA_MESSAGES = [
+    ["message_id", "claim_id", "sent_at", "channel", "direction", "author", "sender_address", "subject", "body"],
+    ["MSG-10712", "KS-26-104234", "2026-07-02 14:05", "email", "inbound", "", "", "", "changed text"],
+    ["MSG-99999", "KS-26-110372", "2026-07-14 07:30", "app", "inbound", "Lukas Huber", "Kumulus app", "",
+     "Is there any news on my car?"],
+    ["MSG-99998", "KS-26-999999", "2026-07-14 07:31", "app", "inbound", "Nobody", "Kumulus app", "", "Hello?"],
+]
+
+
+def test_pipeline_with_appended_rows():
+    with tempfile.TemporaryDirectory() as tmp:
+        extra = Path(tmp) / "extra"
+        extra.mkdir()
+        with open(extra / "new - messages.csv", "w", newline="", encoding="utf-8") as fh:
+            csv.writer(fh).writerows(_EXTRA_MESSAGES)
+        data = run(INPUT, out_dir=None, append=[extra])
+    base = _CACHE.get(None) or run(INPUT, out_dir=None)
+    imports = data["meta"]["imports"]
+    assert [i["mode"] for i in imports] == ["full", "append"]
+    assert imports[1]["rows"]["messages"] == {"inserted": 2, "identical": 0, "conflicts": 1}
+    kinds = sorted(i["kind"] for i in imports[1]["issues"])
+    assert kinds == ["conflict", "dangling_reference"]      # MSG-10712 changed; KS-26-999999 doesn't exist
+    item = lambda d: next(w for w in d["work_items"] if w["id"] == "KS-26-110372")  # noqa: E731
+    assert len(item(data)["timeline"]) == len(item(base)["timeline"]) + 1
+    # the message for a claim that isn't in the data is not lost: it goes to the orphan linking
+    lost = next(o for o in data["orphan_messages"] if o["message_id"] == "MSG-99998")
+    assert lost["claim_id"] is None and "KS-26-999999" in lost["notes"][0]
 
 
 if __name__ == "__main__":

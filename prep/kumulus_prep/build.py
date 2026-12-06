@@ -29,7 +29,7 @@ def _plain(row: dict | None) -> dict | None:
 
 
 def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: str | None = None,
-        out_dir: str | Path | None = "output") -> dict:
+        out_dir: str | Path | None = "output", append: list[str | Path] | None = None) -> dict:
     rules = load_rules(rules_path)
     now = parse_ts(snapshot or rules["snapshot"]["at"])
     cal = WorkCalendar.from_rules(rules)
@@ -46,6 +46,8 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
         tmp = tempfile.TemporaryDirectory()
         db_path = Path(tmp.name) / "kumulus.db"
         store.import_export(input_path, db_path)
+    for extra in append or []:          # extra rows from the onsite session: added, never overwriting
+        store.append_export(extra, db_path)
 
     ds = load_dataset(db_path)
     matches = resolve_policies(ds, rules)
@@ -57,6 +59,7 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
     data = assemble(ds, rules, now, matches, orphan_links, groups, items, history)
     store.write_results(db_path, data)
     data["meta"]["database"] = db_path.name if not tmp else None
+    data["meta"]["imports"] = store.imports(db_path)
     if tmp:
         tmp.cleanup()
     if out_dir:
@@ -203,6 +206,16 @@ def render_report(data: dict) -> str:
         f"Snapshot {meta['snapshot_at'].replace('T', ' ')} ({meta['timezone']}), handler {meta['handler']}. "
         f"Source: {meta['source']}. Rules {meta['rules_version']}.",
         "",
+        "## Imports into the database",
+        "",
+        "| # | Mode | File | New rows | Same rows skipped | Conflicts | Issues |",
+        "|---:|---|---|---:|---:|---:|---:|",
+        *[f"| {i['id']} | {i['mode']} | {i['file']} | {sum(c['inserted'] for c in i['rows'].values())} | "
+          f"{sum(c['identical'] for c in i['rows'].values())} | {sum(c['conflicts'] for c in i['rows'].values())} | "
+          f"{len(i['issues'])} |" for i in meta.get("imports", [])],
+        *[f"- Import {i['id']}, {x['tab']} row {x['row']}: {x['kind']}, {x['detail']}"
+          for i in meta.get("imports", []) for x in i["issues"]],
+        "",
         "## Queue clean-up (done by the tool before 08:00)",
         "",
         f"- {q['claims']} claims ({q['storm_claims']} from the storm, {q['pre_storm_claims']} older) become "
@@ -234,7 +247,7 @@ def render_report(data: dict) -> str:
         lines.append(f"| {d['due_at'].replace('T', ' ')} | {d['state']} | {d['claim_id']} | {d['customer']} | "
                      f"{d['title']} | {d['rule']} |")
 
-    lines += ["", "## The 213 pending AI drafts", "",
+    lines += ["", f"## The {pd['total']} pending AI drafts", "",
               f"- Verdicts: {pd['verdicts']} (block = must not be sent as is; review = a human must look).",
               f"- Storm drafts that confirm cover: {pd['storm_drafts_confirming_cover']}.",
               "", "| Flag | Drafts |", "|---|---:|"]

@@ -115,9 +115,13 @@ def load_dataset(path: str | Path) -> Dataset:
     typed = {tab: _type_rows(tab, rows) for tab, rows in raw.items()}
 
     messages = {m["message_id"]: m for m in typed["messages"]}
+    claim_ids = {c["claim_id"] for c in typed["claims"]}
     for m in messages.values():
-        m["claim_ref"] = m.get("claim_id")   # resolved claim (filled for orphans by linking)
-        m["link_method"] = "export" if m.get("claim_id") else None
+        # resolved claim; empty for orphans, which linking fills. A claim_id that names no claim in the
+        # data (possible in rows added onsite) is treated like a missing one, so the message isn't lost.
+        known = m.get("claim_id") in claim_ids
+        m["claim_ref"] = m.get("claim_id") if known else None
+        m["link_method"] = "export" if known else None
 
     ds = Dataset(
         source=source,

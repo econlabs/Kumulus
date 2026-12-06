@@ -184,7 +184,7 @@ def resolve_policies(ds: Dataset, rules: dict) -> dict[str, PolicyMatch]:
 
 
 # ---------------------------------------------------------------------------
-# Orphan messages (no claim_id in the export)
+# Orphan messages (no claim_id in the export, or one that names no claim in the data)
 # ---------------------------------------------------------------------------
 
 
@@ -201,11 +201,13 @@ def link_orphan_messages(ds: Dataset, matches: dict[str, PolicyMatch]) -> list[d
 
     links = []
     for msg in sorted(ds.messages.values(), key=lambda m: m["sent_at"]):
-        if msg.get("claim_id"):
+        if msg.get("claim_ref"):
             continue
         text = " ".join(filter(None, [msg.get("subject"), msg.get("body")]))
         sender = msg.get("sender_address") or ""
         claim_id, method, notes = None, None, []
+        if msg.get("claim_id"):
+            notes.append(f"The export names claim {msg['claim_id']}, which isn't in the data.")
 
         named = [c for c in CLAIM_ID_RX.findall(text) if c in ds.claims]
         if named:

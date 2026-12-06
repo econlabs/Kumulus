@@ -11,6 +11,9 @@ All people, plates and numbers in them are made up (README tab of the export).
 | `Kumulus - Claims Handbook.docx` | The rules claims handlers follow (covers, R1–R7, mobility) and the German terms; plain text in [`../docs/handbook.md`](../docs/handbook.md) | `a0b9874d96c7` |
 
 The pipeline in [`../prep`](../prep) reads the export, the raw upload or one CSV per tab. All three give the same output; a test checks this.
+It first imports the file unchanged into a SQLite database (`prep/output/kumulus.db`, tables `raw_*`), then works
+from there. Rows that arrive during the onsite session go into [`extra/`](extra/README.md); they are added,
+never overwriting what is there.
 
 ## Tabs
 
