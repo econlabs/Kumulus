@@ -6,7 +6,8 @@ Per group, in this order (each step lives in its own module of this package):
     2. AI reading                     AI-only deadlines and amounts, unread texts (reading.py)
     3. facts                          cover, statuses, orphan replies, follow-up ages (facts.py)
     4. AI drafts                      check every pending draft (drafts.py)
-    5. lane and reasons               the work-plan step (lanes.py), then the reading's overrides (reading.py)
+    5. lane and reasons               the work-plan step (lanes.py), the reading's overrides (reading.py),
+                                      the policy-link gate and the review sub-step (sub_lanes.py)
     6. messages                       suggested messages, checked, with their approval mode (messages.py)
     7. actions and presentation       steps for Lena, tags, headline, timeline (actions.py, presentation.py)
 
@@ -33,6 +34,7 @@ from .ordering import rank_items
 from .presentation import (attention, coverage_line, customer_contact, headline, next_deadlines, reply_channel,
                            tags_for, timeline)
 from .reading import add_reading_findings, apply_reading_to_lane
+from .sub_lanes import assign_sub_lane, link_gate_flag, unconfirmed_links
 
 
 def build_work_items(ds: Dataset, matches: dict[str, PolicyMatch], groups: list[ClaimGroup],
@@ -54,7 +56,7 @@ def build_work_items(ds: Dataset, matches: dict[str, PolicyMatch], groups: list[
         if link["claim_id"]:
             orphans_by_claim[link["claim_id"]].append(ds.messages[link["message_id"]])
     items = [_work_item(ds, matches, g, orphans_by_claim, rules, cal, now) for g in groups]
-    rank_items(items, rules["lanes"]["order"])
+    rank_items(items, rules["lanes"]["order"], rules["lanes"]["review_sub_lanes"]["order"])
     return items
 
 
@@ -82,9 +84,12 @@ def _work_item(ds: Dataset, matches: dict[str, PolicyMatch], g: ClaimGroup, orph
     # 4. Check every pending AI draft.
     draft_results = check_pending_drafts(ds, g, matches, sig, rules, now, deadlines, pending)
 
-    # 5. The lane and its reasons; the AI reading may then move the item to review.
+    # 5. The lane and its reasons; the AI reading may then move the item to review; a policy link that
+    #    needs confirming keeps a reply out of the batch; review items get their sub-step (5a-5e).
     lane, reasons = decide_lane(f, rules, now)
     lane = apply_reading_to_lane(lane, reasons, sig, deadlines, f.hard_now, rules)
+    unconfirmed = unconfirmed_links(g, matches, rules)
+    lane, sub_lane = assign_sub_lane(lane, reasons, f, unconfirmed, matches, rules)
 
     item = {
         "id": g.group_id, "master_claim_id": g.master, "claim_ids": g.members,
@@ -95,19 +100,22 @@ def _work_item(ds: Dataset, matches: dict[str, PolicyMatch], g: ClaimGroup, orph
         "statuses": statuses, "location": master.get("location"),
         "master_claim": master, "policy_row": pol, "coverage_check": cov,
         "reply_channel": channel, "signals": sig, "deadlines": deadlines,
-        "lane": lane, "reasons": reasons, "open_questions": f.questions,
+        "lane": lane, "sub_lane": sub_lane, "reasons": reasons, "open_questions": f.questions,
     }
     item["customer"] = customer_contact(ds, g, pol, channel)
 
     # 6. Suggested messages, each checked like an AI draft.
     msgs = suggested_messages(ds, g, matches, item, f, lane, rules)
-    check_messages(ds, g, matches, msgs, sig, deadlines, lane, rules, now)
+    check_messages(ds, g, matches, msgs, sig, deadlines, lane, rules, now,
+                   gate=link_gate_flag(unconfirmed, matches) if unconfirmed else None)
 
     # 7. Actions and the fields for the screen.
-    actions = actions_for(ds, g, matches, f, lane, msgs, draft_results, item["customer"])
+    actions = actions_for(ds, g, matches, f, lane, msgs, draft_results, item["customer"], unconfirmed)
     next_due, next_hard = next_deadlines(deadlines)
     item.update({
         "lane_label": rules["lanes"]["labels"][lane],
+        "sub_lane_label": rules["lanes"]["review_sub_lanes"]["labels"][sub_lane] if sub_lane else None,
+        "unconfirmed_links": unconfirmed,
         "headline": headline(master, sig),
         "coverage_line": coverage_line(pol, cov), "tags": tags_for(g, matches, sig, cov, orphans, f.lawyer),
         "actions": actions,

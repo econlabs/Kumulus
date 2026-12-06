@@ -141,14 +141,14 @@ for (const it of items) {
   for (const d of it.ai_drafts) {
     drafts++;
     const ts = checkText(d.text, contextFor(data, it, d.claim_id, now), rules.checks, rules.intents).map((f) => f.id).filter((id) => id !== 'OPEN_SLOT').sort();
-    const py = d.flags.map((f) => f.id).sort();
+    const py = d.flags.filter((f) => !f.gate).map((f) => f.id).sort();
     if (JSON.stringify(ts) !== JSON.stringify(py)) { draftMismatch++; if (show.length < 5) show.push(`draft ${d.draft_id}: ts=${ts} py=${py}`); }
   }
   for (const mm of it.suggested_messages) {
     if (!mm.check || mm.to !== 'customer') continue;
     msgs++;
     const ts = checkText(mm.text, contextFor(data, it, it.master_claim_id, now), rules.checks, rules.intents).map((f) => f.id).filter((id) => id !== 'OPEN_SLOT').sort();
-    const py = mm.check.flags.map((f) => f.id).sort();
+    const py = mm.check.flags.filter((f) => !f.gate).map((f) => f.id).sort();   // gates are lifted in the app
     if (JSON.stringify(ts) !== JSON.stringify(py)) { msgMismatch++; if (show.length < 10) show.push(`msg ${it.id}: ts=${ts} py=${py}`); }
   }
 }

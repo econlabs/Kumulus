@@ -48,3 +48,5 @@ decisions:
                                            # it is clear whether R5 applies (review point 4)
   mirror_glass_counts_as_broken_glass: false  # if true, a broken mirror or light means "do not drive" (R5)
   photos_complete_min: 4                   # wording of the photo paragraph only ("that is all we need")
+  batch_min_link_confidence: high          # D-11: a policy link below this confidence (found by one identifier
+                                           # only) needs Lena's confirmation before any reply; never in the batch

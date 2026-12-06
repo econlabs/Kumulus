@@ -49,10 +49,14 @@ def suggested_messages(ds, g, matches, item: dict, f: ItemFacts, lane: str, rule
 
 
 def check_messages(ds, g, matches, msgs: list[dict], sig: dict, deadlines: list[dict], lane: str,
-                   rules: dict, now: datetime) -> None:
+                   rules: dict, now: datetime, gate: dict | None = None) -> None:
     """Check every customer message in place and set its ``check`` and ``approval_mode``.
 
     Internal messages and messages to third parties carry no customer-facing promise, so they have no check.
+
+    Args:
+        gate: a block flag every customer message of this item carries until Lena acts (LINK_UNCONFIRMED,
+            D-11). It is not about the text, so the app lifts it when Lena confirms the link.
     """
     for m in msgs:
         if m["internal"] or m["to"] != "customer":
@@ -62,6 +66,8 @@ def check_messages(ds, g, matches, msgs: list[dict], sig: dict, deadlines: list[
         # Our own reply goes out once, on the kept claim, so the duplicate rule doesn't apply to it.
         ctx["is_duplicate"] = False
         flags = check_draft(m["text"], ctx, rules)
+        if gate:
+            flags = [dict(gate)] + flags
         m["check"] = {"flags": flags, **verdict(flags, classify(m["text"], rules), rules, lane)}
         if m["needs_lena"]:
             m["check"]["auto_send_eligible"] = False

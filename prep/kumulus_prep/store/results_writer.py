@@ -66,9 +66,9 @@ def _write_links(con: sqlite3.Connection, data: dict) -> None:
 def _write_work_item(con: sqlite3.Connection, it: dict) -> None:
     """One work item: its row, its claims (kept and merged), deadlines, draft checks and handbook ledger."""
     nd = it["next_due"] or {}
-    con.execute("INSERT INTO tool_work_items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    con.execute("INSERT INTO tool_work_items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (it["id"], (it.get("policy") or {}).get("policy_id"), int(it["storm"]), it["event_type"],
-                 it["lane"], it["rank"], it["attention"], nd.get("due_at"), nd.get("rule"),
+                 it["lane"], it.get("sub_lane"), it["rank"], it["attention"], nd.get("due_at"), nd.get("rule"),
                  it["headline"], it["coverage_line"], _j(it["reasons"]), _j(it["tags"])))
     for cid in it["claim_ids"]:
         role = "kept" if cid == it["master_claim_id"] else "merged"

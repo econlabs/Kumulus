@@ -43,13 +43,19 @@ def queue_summary(ds, rules: dict, matches: dict, orphan_links: list[dict], grou
 
 
 def lane_summary(rules: dict, items: list[dict]) -> dict:
-    """Per lane, in the work plan's order: label, work items, claims and storm items."""
+    """Per lane, in the work plan's order: label, work items, claims and storm items; review per sub-step."""
     storm_items = [it for it in items if it["storm"]]
-    return {lane: {"label": rules["lanes"]["labels"][lane],
-                   "work_items": sum(1 for it in items if it["lane"] == lane),
-                   "claims": sum(len(it["claim_ids"]) for it in items if it["lane"] == lane),
-                   "storm_work_items": sum(1 for it in storm_items if it["lane"] == lane)}
-            for lane in rules["lanes"]["order"]}
+    out = {lane: {"label": rules["lanes"]["labels"][lane],
+                  "work_items": sum(1 for it in items if it["lane"] == lane),
+                  "claims": sum(len(it["claim_ids"]) for it in items if it["lane"] == lane),
+                  "storm_work_items": sum(1 for it in storm_items if it["lane"] == lane)}
+           for lane in rules["lanes"]["order"]}
+    # Steps 5a-5e (P3).
+    subs = rules["lanes"]["review_sub_lanes"]
+    out["review"]["sub_lanes"] = {s: {"label": subs["labels"][s],
+                                      "work_items": sum(1 for it in items if it.get("sub_lane") == s)}
+                                  for s in subs["order"]}
+    return out
 
 
 def drafts_summary(items: list[dict]) -> dict:
@@ -66,7 +72,10 @@ def drafts_summary(items: list[dict]) -> dict:
 
 
 def replies_summary(items: list[dict]) -> dict:
-    """Our suggested customer replies: how many pass every check, need Lena, carry a block flag (should be 0)."""
+    """Our suggested customer replies: how many pass every check, need Lena, carry a block flag (should be 0).
+
+    A gate flag (LINK_UNCONFIRMED) is not a problem of the text; those replies are counted separately.
+    """
     customer_msgs = [m for it in items for m in it["suggested_messages"] if m["to"] == "customer"]
     return {
         "total": len(customer_msgs),
@@ -74,7 +83,9 @@ def replies_summary(items: list[dict]) -> dict:
         "need_lena": sum(1 for m in customer_msgs if m["needs_lena"]),
         # A resend of Lena's own text is hers; its flags are not ours to fix.
         "with_block_flags": sum(1 for m in customer_msgs if m.get("origin") != "resend_of_lena_message"
-                                and any(f["severity"] == "block" for f in m["check"]["flags"])),
+                                and any(f["severity"] == "block" and not f.get("gate") for f in m["check"]["flags"])),
+        "gated_until_link_confirmed": sum(1 for m in customer_msgs
+                                          if any(f["id"] == "LINK_UNCONFIRMED" for f in m["check"]["flags"])),
         "resends_of_lena_text": sum(1 for m in customer_msgs if m.get("origin") == "resend_of_lena_message"),
     }
 

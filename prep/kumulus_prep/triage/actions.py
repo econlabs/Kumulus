@@ -11,8 +11,12 @@ from .facts import ItemFacts
 
 
 def actions_for(ds, g, matches, f: ItemFacts, lane: str, msgs: list[dict], draft_results: dict,
-                customer: dict) -> list[dict]:
-    """Return the list of actions ({type, rule, text, due_at?}) in the order Lena would do them."""
+                customer: dict, unconfirmed: list[str] | None = None) -> list[dict]:
+    """Return the list of actions ({type, rule, text, due_at?}) in the order Lena would do them.
+
+    Args:
+        unconfirmed: claims whose policy link Lena must confirm before any reply (D-11).
+    """
     sig = f.sig
     actions = []
     # Hard deadlines first: they are why the item is in step 1.
@@ -28,6 +32,10 @@ def actions_for(ds, g, matches, f: ItemFacts, lane: str, msgs: list[dict], draft
             actions.append({"type": "link_policy", "rule": None,
                             "text": f"Link policy {pm.policy_id} to {cid} "
                                     f"({pm.confidence} confidence: {', '.join(sorted(set(pm.evidence)))})."})
+        if cid in (unconfirmed or []):
+            actions.append({"type": "confirm_link", "rule": "D-11",
+                            "text": f"Confirm the policy link {pm.policy_id} for {cid} before any reply: it was found "
+                                    f"by {', '.join(sorted(set(pm.evidence)))} only."})
         if pm.plate_discrepancy:
             actions.append({"type": "fix_plate", "rule": None,
                             "text": f"Correct the plate on {cid}: {pm.plate_discrepancy['reported']} -> "

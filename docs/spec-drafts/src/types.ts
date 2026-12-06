@@ -34,6 +34,8 @@ export interface Flag {
   rule: string;          // "R1" … "R7", "MOB", "Handbook", "Quality", "Autonomy"
   message: string;
   evidence: string | null;
+  /** A gate about the data, not the text (LINK_UNCONFIRMED, D-11): the app lifts it when Lena acts. */
+  gate?: boolean;
 }
 
 export interface CheckResult {
@@ -320,7 +322,9 @@ export interface WorkItem {
   next_hard_due?: Deadline | null;  // earliest hard deadline; step 1 is ordered by it
   lane: Lane;
   lane_label: string;
-  sub_lane?: SubLane;                    // P3
+  sub_lane: SubLane | null;              // P3: review sub-step 5a-5e, null outside review
+  sub_lane_label: string | null;
+  unconfirmed_links: string[];           // P10: claims whose policy link Lena must confirm first (D-11)
   reasons: string[];
   open_questions: Quote[];
   customer: Customer;

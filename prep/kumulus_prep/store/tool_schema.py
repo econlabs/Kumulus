@@ -56,7 +56,7 @@ CREATE TABLE tool_message_links (
 CREATE TABLE tool_work_items (
     work_item_id TEXT PRIMARY KEY REFERENCES raw_claims(claim_id),
     policy_id TEXT REFERENCES raw_policies(policy_id),
-    storm INTEGER NOT NULL, event_type TEXT, lane TEXT NOT NULL, rank INTEGER NOT NULL,
+    storm INTEGER NOT NULL, event_type TEXT, lane TEXT NOT NULL, sub_lane TEXT, rank INTEGER NOT NULL,
     attention INTEGER, next_due_at TEXT, next_due_rule TEXT, headline TEXT, coverage_line TEXT,
     reasons_json TEXT, tags_json TEXT);
 

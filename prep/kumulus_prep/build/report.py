@@ -57,6 +57,9 @@ def _queue_and_lanes(s: dict) -> list[str]:
     ]
     for lane, v in s["lanes"].items():
         lines.append(f"| {lane} | {v['label']} | {v['work_items']} | {v['claims']} | {v['storm_work_items']} |")
+        # The review sub-steps 5a-5e, indented under review.
+        for sub, sv in v.get("sub_lanes", {}).items():
+            lines.append(f"| &nbsp;&nbsp;{sub} | {sv['label']} | {sv['work_items']} | | |")
     return lines
 
 

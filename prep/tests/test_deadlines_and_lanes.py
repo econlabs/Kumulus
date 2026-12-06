@@ -69,7 +69,8 @@ def test_partial_glass_never_goes_out_in_the_batch():
     items = data()["work_items"]
     partial = [w for w in items if w["storm"] and w["signals"]["glass_partial"] and not w["signals"]["must_not_drive"]]
     assert len(partial) == 16 and all(w["lane"] != "batch" for w in partial)
-    assert sum(1 for w in items if w["lane"] == "batch") == 61
+    # 58 = 61 without the 3 replies whose policy link Lena confirms first (P10).
+    assert sum(1 for w in items if w["lane"] == "batch") == 58
 
 
 def test_older_claims_that_stalled_are_followed_up():

@@ -24,7 +24,9 @@ def test_suggested_replies_never_carry_blocking_flags():
     for it in data()["work_items"]:
         for m in it["suggested_messages"]:
             if m["to"] == "customer" and m.get("origin") != "resend_of_lena_message":
-                assert not [f for f in m["check"]["flags"] if f["severity"] == "block"], (it["id"], m["check"])
+                # The link gate (LINK_UNCONFIRMED, D-11) is about the data, not the text; Lena lifts it in the app.
+                assert not [f for f in m["check"]["flags"] if f["severity"] == "block" and not f.get("gate")], \
+                    (it["id"], m["check"])
 
 
 def test_batch_replies_are_safe_to_send():

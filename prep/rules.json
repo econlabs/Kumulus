@@ -271,7 +271,20 @@
   },
 
   "lanes": {
-    "order": ["today", "overdue", "review", "safety", "batch", "follow_up", "no_action"],
+    "note": "The work plan (SPEC section 3, D-2): consequence of delay first, then customers served per minute. Review is split into sub-steps (D5, D-10).",
+    "order": ["today", "safety", "overdue", "batch", "review", "follow_up", "no_action"],
+    "review_sub_lanes": {
+      "note": "order = the sequence of steps 5a-5e; precedence = which sub-step an item goes to when several apply (D-10). confirm_link is set only for a batch reply whose policy link needs confirming (D-11).",
+      "order": ["confirm_link", "questions", "not_covered", "call", "lawyer"],
+      "precedence": ["lawyer", "not_covered", "call", "questions"],
+      "labels": {
+        "confirm_link": "Confirm the policy link",
+        "questions": "Open questions and decisions",
+        "not_covered": "Not covered",
+        "call": "Calls",
+        "lawyer": "Lawyer letters"
+      }
+    },
     "labels": {
       "today": "Hard deadline today",
       "overdue": "Customer has been waiting for a reply",
