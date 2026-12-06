@@ -82,6 +82,16 @@ expect('cars at P+R Messestadt Ost', items.filter((it) => it.storm && it.locatio
 const stormDue = items.filter((it) => it.storm).map((it) => it.deadlines.find((x) => x.kind === 'reply_sla')!.due_at).sort();
 expect('storm R7: first, last, by midnight, overnight', [stormDue[0], stormDue.at(-1), stormDue.filter((x) => x <= '2026-07-14T23:59').length,
   stormDue.filter((x) => x > '2026-07-14T23:59').length], ['2026-07-14T18:34', '2026-07-15T07:36', 129, 60]);
+const earliest = (it: (typeof items)[number]) => it.deadlines.map((x) => x.due_at).sort()[0];
+expect('items by earliest deadline: before Tue / Tue / Wed / none', [
+  items.filter((it) => (earliest(it) ?? 'z') < '2026-07-14').length,
+  items.filter((it) => earliest(it)?.startsWith('2026-07-14')).length,
+  items.filter((it) => earliest(it)?.startsWith('2026-07-15')).length,
+  items.filter((it) => !earliest(it)).length], [20, 132, 60, 37]);
+expect('R7 deadlines by day: before Tue / Tue / Wed', [
+  items.flatMap((it) => it.deadlines).filter((x) => x.kind === 'reply_sla' && x.due_at < '2026-07-14').length,
+  items.flatMap((it) => it.deadlines).filter((x) => x.kind === 'reply_sla' && x.due_at.startsWith('2026-07-14')).length,
+  items.flatMap((it) => it.deadlines).filter((x) => x.kind === 'reply_sla' && x.due_at.startsWith('2026-07-15')).length], [17, 131, 60]);
 const pd = data.summary.pending_drafts;
 expect('F3: pending AI drafts, all blocked, storm drafts confirming cover', [pd.total, pd.verdicts.block, pd.storm_drafts_confirming_cover], [213, 213, 210]);
 expect('F3: deductible ignored, photos asked again, glass in 48 h',

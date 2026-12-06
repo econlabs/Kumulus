@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 3 (D-2, D-3, D-11 to D-14 decided; repo goes public). Nothing is built from this spec until Max approves it. |
+| Status | Draft 4 (D-2, D-3, D-11 to D-14 and F5 decided; repo goes public). Nothing is built from this spec until Max approves it. |
 | Date | 6 December 2026 |
 | Repository | `econlabs/Kumulus` (private while we build, public when GitHub Pages goes live) |
 | Data basis | `data/Kumulus - Claims Export 14 July 2026.xlsx`, pipeline `kumulus_prep 0.1.0`, rules version `2026-12-04.1`, snapshot Tue 14 July 2026, 07:45 |
@@ -156,11 +156,11 @@ The plan splits the 249 items three ways ✓: **144 need Lena** (steps 1, 2, 3 a
 | E2 | State | Saved in the browser (localStorage), with a reset button | |
 | E3 | Live checks while editing | Yes. The TypeScript version of all checks is verified against Python (section 14.4). | |
 | E4 | Internal messages | Handover cards (workshop, Personenschaden team, team lead) | |
-| F1 | Style | Calm and professional: light, greys, one accent. It should look high quality, clean and tidy. | |
+| F1 | Style | Calm and professional: light, greys, one accent. It should look high quality, clean and tidy. **Since 6 Dec: Max's design reference** (midnight blue, copper accent, serif headings, square corners, no shadows; section 17). | |
 | F2 | Dark mode | No | |
 | F3 | Brand | A fictional Kumulus wordmark with a small cloud glyph | Kumulus is a fictional company. |
 | F4 | Name | Kumulus Claims Cockpit | |
-| F5 | Status colours | **Open:** Max will send a palette. Until then, placeholder tokens from the dataviz status palette are used. Colour is never used alone; there is always an icon and a label. | |
+| F5 | Status colours | **Decided 6 Dec:** from Max's design reference: Cherry for critical, warning orange for "needs Lena", Pine Tree for good, midnight grey for neutral (section 17.3). Colour is never used alone; there is always an icon and a label. | |
 | F6 | Screen | Laptop first, at 1440 px. It works on a phone but isn't optimised for one. | |
 | G1 | Language | English | The case, the data and the assessors are English. |
 | G2 | German terms | They stay German, with an English explanation in a tooltip taken from the handbook glossary | |
@@ -280,7 +280,7 @@ The browser loads `index.html` and the JS bundle, then fetches `data/kumulus_dat
 | State | Zustand with the persist middleware | Small, explicit, localStorage built in |
 | Routing | React Router, hash router | Deep links on GitHub Pages (D-5) |
 | Styling | CSS Modules + `tokens.css` custom properties | D-4 |
-| Font | IBM Plex Sans, self-hosted via Fontsource | Section 17.3. No external font CDN. |
+| Fonts | Source Serif 4 (headings) and Raleway (interface), self-hosted via Fontsource | Section 17.5. No external font CDN. |
 | Icons | Lucide | Consistent 1.5 px stroke, MIT |
 | Tests | Vitest, Testing Library, Playwright | Unit, parity, component and screenshot tests |
 | Lint | ESLint (typescript-eslint), Prettier | |
@@ -380,6 +380,7 @@ All timestamps are Europe/Berlin wall-clock strings without an offset (`2026-07-
 | P7 | `rules.json → glossary` from the handbook ("German terms in the data" + covers + Selbstbeteiligung, Reparaturfreigabe, Dekra, Klarsicht Autoglas), exported | G2 tooltips | every German tag in the UI has a glossary entry |
 | P8 | `output/raw_tabs.json`: README text and the 7 tabs as `{columns, rows}`, values as in the sheet | G4 | row counts 270 / 249 / 583 / 741 / 304 / 40 / 868 |
 | P10 | Link confidence (D-11): `rules.json → autonomy.batch_min_link_confidence = "high"`. A batch candidate with a medium link goes to review with `sub_lane = "confirm_link"`. Every item with a medium link gets the action "Confirm policy link", and its replies carry the block flag `LINK_UNCONFIRMED` until the link is confirmed (the app lifts it when Lena confirms). | We work with personal data; a wrong link would show someone else's car and plate. | batch 65, confirm link 4, 11 items gated ✓ |
+| P11 | Deadline provenance, stored per deadline and per claim. Each deadline gets `source = {type: "computed" \| "text" \| "mixed", from: "claims.opened_at" \| "messages.MSG-…" \| "claims.notes", quote}` and a one-line `why` ("R7: claim opened 13.07. 18:37, no reply yet, + 1 working day"). Each claim gets `next_due` with the same fields. The pipeline also writes `output/deadlines.csv`, one row per deadline (work item, claim, kind, rule, due time, hard, source type, source, quote, why), and the raw data view shows it as an eighth tab, "Deadlines". | Max: every claim needs its due time and the reason, computed and stored where anyone can check it. Today the due time and rule are stored, but the source is only implicit for R7. | every deadline has a source; CSV rows = 218 |
 | P9 | Net amounts confirmed: the repair-approval deadline says "Both amounts are net (confirmed)" instead of the assumption, and the README assumption 1 is updated | Max confirmed the numbers are net. €3,860 estimate against €3,910 assessor: within 10 %, so Lena may approve (R3). | text check |
 
 ---
@@ -495,7 +496,7 @@ Each group header shows the title, `x of n done`, and the group's action where o
 | Column | Content |
 |---|---|
 | ☐ | Selection. The header checkbox selects every *ready* row in the group: no block flag and no open slot. |
-| Status | Icon and label: *Needs you*, *Ready*, *Blocked*, *Done*. Colours follow F5. |
+| Status | Icon and label: *Needs you*, *Ready*, *Blocked*, *Done*. Colours from section 17.3. |
 | Due | Countdown ("in 4 h 15 min", "overdue by 24 days"), with the exact time on hover |
 | Customer | Name, claim id and a "+1 merged" chip for duplicates |
 | Damage | Headline, e.g. "Hail: dents on all panels; drivable" |
@@ -533,6 +534,17 @@ Every deadline is computed by the pipeline per work item, from all claims, messa
 | Promised payout | Lena's own promise | Her message "transfer within five working days", status still `payout_pending` | promise + 5 working days | **text**: Lena's own words | 3 | overdue since 24 Jun – 8 Jul |
 | First reply | R7 | Claim opened, or the first unanswered customer message | + 1 working day (weekends and holidays from `rules.json`) | **computed** from timestamps and the handbook rule, no text needed | 208 | storm: Tue 18:34 – Wed 07:36 ✓; 18 already overdue |
 | Customer dates (soft) | – | "I need the car on Wednesday", "leaving on holiday on Saturday" | not a deadline; +2 attention | **text**: the customer's words | 10 | Wed 15 / Sat 18 Jul |
+
+**How much falls due when ✓** (each work item counted once, by its earliest deadline):
+
+| Earliest deadline | Items | What it means for Lena |
+|---|---:|---|
+| Already before today | 20 | 17 first replies overdue (13 customers waiting too long, 4 lawyer cases) and 3 promised payouts |
+| Tuesday | 132 | The 3 hard deadlines (12:00, 17:12, 23:59) and 129 first replies, almost all due from 18:34 on, after a normal working day |
+| Wednesday, 00:00–07:36 | 60 | First replies for claims that came in overnight. They fall due *before* Lena starts on Wednesday at 08:00, so in practice they are Tuesday work too |
+| No deadline | 37 | Follow-up and nothing-to-do items |
+
+So if "within one working day" means 24 hours (assumption 3 in `prep/README.md`), 212 items need an answer on Tuesday. If it means "by the end of the next working day", the 60 overnight claims could wait until Wednesday evening. The handbook doesn't say which; the tool uses the stricter reading, and the memo names the assumption. Text deadlines are not extra items on top of the 208 first replies: they sit on the same work items (the 3 hard deadlines, for example, belong to items that also have an R7 deadline), and each item counts once.
 
 **Two kinds of deadline.** Only one is computed purely from data fields: the first reply (R7), from the claim's opening time or the customer's message time plus one working day. The claim ids carry no dates, and the export has no due-date column. Everything else needs text: a workshop, a lawyer, Lena herself or the customer names a time or a period, the pipeline finds it with the patterns in `rules.json → deadline_patterns`, and where the handbook sets the period (24 hours for R2, 14 days for the rental) the rule supplies the rest. A new kind of deadline onsite means a new pattern in `rules.json`, not new code.
 
@@ -765,57 +777,82 @@ Tabs for README and the 7 sheets, with row counts. The table is virtualised, wit
 
 ## 17. Visual design
 
+The design follows Max's design reference of 6 Dec 2026 (colours, type, shape and their roles). The app carries the fictional Kumulus name and wordmark.
+
 ### 17.1 Direction
 
-**A quiet instrument panel for a stormy morning.** Calm surfaces, one accent, and precise typography. The data carries the colour. One element is allowed to be expressive: the **day timeline** in the hero row, Lena's day on a clock with the "now" line moving through it. Everything around it stays disciplined: hairlines instead of heavy cards, few shadows, sentence case throughout.
+**Serious, calm, editorial.** A very dark midnight blue carries text and primary actions, copper is the only accent and is used sparingly, and the page is almost white. Headings are set in a serif at normal weight, the interface in a sans. **Every corner is square (0 px radius) and nothing casts a shadow.** Structure comes from 1 px dividers and whitespace.
 
-What we avoid on purpose: cream backgrounds, serif display type, card grids with one radius and shadow everywhere, ALL-CAPS eyebrow labels, monospace data labels, decorative gradients, and entrance animations.
+One element is allowed to stand out: the **day timeline** in the hero row, Lena's day on a clock with a copper "now" line moving through it. The **deadline bar** (D-13) uses the reference's dark announcement bar, so the most important information of the day sits in the place the design reserves for announcements.
 
 ### 17.2 Colour tokens
 
-| Token | Hex | Use | Contrast on white |
+| Token | Hex | Role (from the reference) | Contrast |
 |---|---|---|---|
-| `--page` | `#F5F7FA` | page background (cool, not cream) | |
+| `--page` | `#F7F7F8` | page background (midnight 50) | |
 | `--surface` | `#FFFFFF` | panels, table, charts | |
-| `--surface-sunken` | `#EEF1F4` | table header, inputs | |
-| `--ink` | `#15202B` | primary text | 16.5 : 1 |
-| `--ink-2` | `#4A5866` | secondary text | 7.3 : 1 |
-| `--ink-3` | `#6B7785` | tertiary text, placeholders | 4.6 : 1 |
-| `--line` | `#DDE3EA` | hairlines | |
-| `--line-strong` | `#C5CED8` | axes, focus outlines on light | |
-| `--accent` | `#1E5AA8` | the "Kumulus blue": primary buttons, links, selection, focus ring, now-line | 6.8 : 1 (white on accent 6.8 : 1) |
-| `--accent-weak` | `#E8F0FB` | selected row, hover | accent on it 5.9 : 1 |
+| `--surface-muted` | `#F2F3F5` | table header, neutral chips (midnight 100) | |
+| `--ink` | `#051132` | primary text, headings, primary buttons (midnight 600) | 17.3 : 1 on page |
+| `--ink-2` | `#37415B` | secondary text, nav links, button hover (midnight 500) | 10.2 : 1 |
+| `--ink-3` | `#697084` | tertiary text, placeholders, strong borders (midnight 400) | 4.9 : 1 on white, 4.6 : 1 on page |
+| `--line` | `#CDCFD6` | dividers, borders, disabled (midnight 200) | |
+| `--pressed` | `#040E28` | primary button pressed (midnight 700) | |
+| `--bar` | `#030A1E` | deadline bar background, text `#F2F3F5` (midnight 800) | |
+| `--accent` | `#9C4D11` | links, icons, focus ring, the "now" line (copper 700); hover `#6A3710`, pressed `#3E1F07` | 6.0 : 1 on white |
+| `--accent-weak` | `#FAEFE6` | selected row (copper 100) | |
 
-**Status (F5, placeholders until Max sends the palette).** Marks use the dataviz status palette; text uses darker inks that pass AA:
+Buttons: **primary** filled `#051132` with text `#F7F7F8`, hover `#37415B`, pressed `#040E28`, 12 × 24 px padding. **Secondary** is text only in `#051132`, optionally with a copper icon. Inputs are white with a 1 px `#CDCFD6` border.
 
-| Status | Meaning in the app | Mark | Text ink | Background | Icon |
+### 17.3 Status colours (F5, from the reference's feedback colours)
+
+| Status | Meaning in the app | Mark (dots, bars, meter) | Text | Background / border | Icon |
 |---|---|---|---|---|---|
-| critical | hard deadline, overdue, blocked | `#DC3C3D` | `#B42828` (6.4 : 1) | `#FCEBEB` | circle-alert |
-| serious | needs Lena | `#F18A59` | `#A9461A` (5.9 : 1) | `#FCEFE6` | triangle-alert |
-| warning | review flag (warn) | `#FBB315` | `#8A6100` (5.5 : 1) | `#FFF4D6` | info |
-| good | ready, done, in time | `#0AAC23` | `#1D6B2E` (6.6 : 1) | `#E7F4EA` | circle-check |
-| neutral | nothing to do | `#8A96A3` | `#4A5866` (6.4 : 1 on bg) | `#EEF1F4` | circle-minus |
+| critical | overdue, hard deadline under 2 h, blocked text | Cherry `#A31104` | `#A31104` (8.0 : 1) | `#FAF3F2` / `#EDCFCD` | circle-alert |
+| attention | needs Lena: a decision, a fill-in, a warn flag | Warning `#CB6E17` | `#B44D12` (5.2 : 1) | `#FFFBEA` / `#FFF3C4` | triangle-alert |
+| good | ready, done, replied in time | Pine Tree `#2D8756` | `#246C45` (6.0 : 1) | `#F4F9F7` / `#D5E7DD` | circle-check |
+| neutral | nothing to do today | `#697084` | `#37415B` | `#F2F3F5` / `#CDCFD6` | circle-minus |
 
-Status colour always comes with an icon and a label.
+The reference's own text colours for warning (`#CB6E17`, 3.6 : 1) and success (`#2D8756`, 4.5 : 1) are too light for small text, so text uses the darker steps of the same ramps; the marks keep the reference colours. Status colour always comes with an icon and a label. Copper (accent) and warning orange are related hues, so copper never fills a status chip: it marks interaction (links, focus, "now"), not state.
 
-**Chart palette:** the validated dataviz reference palette in fixed slot order (blue `#257DE0`, orange `#F47230`, aqua `#00B894`, yellow `#F2A600`, …). Chart b uses slots 1–4 for app, voice, email and WhatsApp. Any change to the slots is re-validated with the dataviz `validate_palette.js`.
+### 17.4 Chart colours
 
-### 17.3 Typography
+| Use | Colours | Check |
+|---|---|---|
+| Categorical (chart b, four intake channels) | app `#3B62A8`, voice `#C8641C`, email `#8A6FC2`, WhatsApp `#6E7F2A`, in this order | derived from the reference (midnight-family blue, copper, plus a violet and an olive that keep clear of the status colours); passes all six checks of the dataviz validator: lightness band, chroma floor, colour-blind separation, normal-vision floor, contrast ≥ 3 : 1 |
+| Single series (charts d, e) | `#37415B` | one hue, as the dataviz rules ask for ranked bars |
+| Day timeline (chart a), Sankey nodes (chart c), meters | the status colours of 17.3 | state, so status tokens |
+| Axes, gridlines | `#CDCFD6`, labels `#37415B` | solid 1 px hairlines |
 
-- **IBM Plex Sans**, self-hosted: 400, 500 and 600. Its institutional, slightly technical character suits an insurer, and its figures are clear. One family for everything, including the hero number.
-- Scale (px): 12 meta, 13 table and labels, 14 body, 16 section titles, 20 page titles, 28 tile values, 56 hero. Line height 1.45 for body text and 1.25 for headings.
-- Proportional figures for the hero and tiles; `tabular-nums` for tables, countdowns and axes.
-- Sentence case everywhere and no all-caps. German terms carry `lang="de"`.
+The reference's own blues, greys and greens are too muted for a categorical chart (they fail the validator's chroma and colour-blind checks), which is why chart b uses the derived set.
 
-### 17.4 Layout, spacing, shape and motion
+### 17.5 Typography
 
-- 12-column grid at 1440 px, 32 px outer margin, 24 px gutter. Content is left-aligned.
-- 4-point spacing scale: 4, 8, 12, 16, 24, 32, 48.
-- Radii by hierarchy: 4 px for chips and inputs, 6 px for buttons, 10 px for panels, full for pills.
-- Panels get a 1 px hairline and no shadow. Only floating layers (tooltip, popover, dialog, sticky bar) get `0 8px 24px rgba(21,32,43,.12)`.
-- Motion only in answer to an action. When a batch is approved, the hero meter fills and the number counts up (300 ms). Done rows fade (150 ms). `prefers-reduced-motion` turns both off.
+| Role | Font | Size (app scale) | Weight | Notes |
+|---|---|---|---|---|
+| Page title (H1) | Source Serif 4 | 32 px, line height 1.1, −0.025em | 400 | not bold, as in the reference |
+| Section title (H2) | Source Serif 4 | 26 px | 400 | |
+| Panel title (H3) | Source Serif 4 | 22 px | 400 | detail-panel customer name |
+| Hero number | Source Serif 4 | 56 px | 400 | "0 of 189"; the one large figure on the screen |
+| Body | Raleway | 15 px, line height 1.55 | 400 | |
+| Table and labels | Raleway | 13–14 px | 500 | |
+| Buttons | Raleway | 14 px, +0.0093em | 600 | |
+| Section label | Raleway | 11 px, +0.1em, upper case | 700 | copper 700 `#9C4D11` (the reference uses copper 600, which is too light at 11 px). Only for the three dashboard section labels (Work plan, Why the list looks like this, Worklist) |
 
-### 17.5 Copy rules
+- Both fonts are self-hosted via Fontsource (no font CDN).
+- Raleway shows old-style figures by default. The app turns on `font-variant-numeric: lining-nums` everywhere and adds `tabular-nums` in tables, countdowns and axes, so numbers line up.
+- The reference's IBM Plex Mono micro text is not used: small data labels stay in Raleway.
+- German terms carry `lang="de"`.
+
+### 17.6 Shape, spacing and motion
+
+- **Radius 0 px everywhere:** buttons, panels, inputs, chips, meters, bar ends. Charts are the one exception, which keep 2 px rounded data ends so thin bars don't look clipped.
+- **No shadows.** Floating layers (tooltip, popover, dialog, sticky bar) get a 1 px `#697084` border instead.
+- Borders: 1 px standard, 2 px for focus and selected row (copper), 4 px for the left edge of a critical row.
+- Spacing scale from the reference: 4, 8, 12, 16, 24, 40 px. Panel padding 16–24 px.
+- Layout: 12-column grid at 1440 px, 32 px outer margin, 24 px gutter, left-aligned.
+- Motion only in answer to an action: the hero meter fills and the number counts up when a batch is approved (300 ms), and done rows fade (150 ms). `prefers-reduced-motion` turns both off.
+
+### 17.7 Copy rules
 
 Buttons say what happens, and the toast repeats the verb:
 
@@ -823,16 +860,17 @@ Buttons say what happens, and the toast repeats the verb:
 |---|---|
 | Approve and send | Sent |
 | Approve and send 65 replies | Sent 65 replies |
+| Confirm policy link | Link confirmed |
 | Log call | Call logged |
 | Send handover | Handover sent |
 | Start the morning again | Morning reset to 07:45 |
 
 Errors say what went wrong and what to do; they don't apologise. Empty states invite the next step ("All done in this step. Next: 5a Confirm the policy link").
 
-### 17.6 Accessibility
+### 17.8 Accessibility
 
-- WCAG 2.2 AA contrast.
-- Full keyboard use, with a visible 2 px accent focus ring and a 2 px offset.
+- WCAG 2.2 AA contrast for all text (values in 17.2 and 17.3).
+- Full keyboard use, with a visible 2 px copper focus ring.
 - Tooltips also appear on focus.
 - Every chart has a table view.
 - Colour is never the only signal.
@@ -893,9 +931,8 @@ Commits follow the milestones, one or more per milestone with clear messages, be
 
 ## 21. Open points for Max
 
-1. **Status colours (F5):** send the palette. Placeholders are in place, and only `tokens.css` changes.
-2. **Going public (decided 6 Dec):** public now so Max can test the live site; possibly private again at the end. Claude can't change repository settings through its GitHub connection, so Max switches it (section 6.4, steps 2 and 3).
-3. **Footer links (H4):** shown once public. OK?
+1. **Going public (decided 6 Dec):** public now so Max can test the live site; possibly private again at the end. Claude can't change repository settings through its GitHub connection, so Max switches it (section 6.4, steps 2 and 3).
+2. **Footer links (H4):** shown once public. OK?
 
 ---
 
