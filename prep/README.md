@@ -1,0 +1,153 @@
+# prep: the `kumulus_prep` pipeline
+
+Pre-processing for Lena's morning cockpit (Kumulus case study, hailstorm of 13 July 2026).
+
+It reads the claims export (the Excel file or one CSV per tab), cleans up the queue, checks every
+pending AI draft against the Claims Handbook, sorts the work into lanes and writes one JSON file
+that the prototype loads. No LLM calls, no network, about two seconds per run, the same result every run.
+
+```
+270 claims -> 249 work items (21 duplicates merged, 69 policies linked, 11 orphan messages linked)
+Lanes: today 3, overdue 13, review 103, safety 21, batch 69, follow_up 14, no_action 26
+Deadlines today: 12:00 KS-26-104234 repair approval; 17:12 KS-26-104111 Personenschaden handover;
+                 23:59 KS-26-104413 rental extension
+```
+
+## Quick start
+
+```bash
+cd prep
+pip install -r requirements.txt
+python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output
+python -m pytest -q            # 23 tests; or: python tests/test_pipeline.py
+```
+
+Options:
+
+| Option | Meaning |
+|---|---|
+| `--input` | The export as `.xlsx`, or a folder with one CSV per tab (Google Sheets: File > Download > CSV) |
+| `--snapshot "2026-07-14 11:30"` | Re-run the morning at another time: deadlines, countdowns and lanes move with it |
+| `--rules other_rules.json` | Use changed business rules (see below) |
+| `--out output` | Folder for `kumulus_data.json` and `report.md` |
+
+## What the pipeline does
+
+| Step | Module | What happens | Handbook |
+|---|---|---|---|
+| 1. Load | `loader.py` | Reads all 7 tabs, drops empty rows, types dates and numbers. xlsx and CSV give identical results. | |
+| 2. Link policies | `linking.py` | 69 claims have no `policy_id`. Each is matched by plate, phone, e-mail, name and stated policy number, with a score and a confidence. Plates the voice agent misheard (6) are matched with a one-character tolerance and flagged for correction. | R1 |
+| 3. Link orphan messages | `linking.py` | 11 messages have no `claim_id`: customers answered the noreply notification. They are linked by claim number in the subject or by the sender's address. | R7 |
+| 4. Find duplicates | `linking.py` | Same policy and same event date = one damage event. The oldest claim is the master. 21 duplicates, 189 real storm events. | R4 |
+| 5. Read the customer | `signals.py` | Across app, e-mail, WhatsApp, phone notes, call transcripts and intake form: glass, water, injury, documents sent, questions asked, call requests, frustration, dates ("holiday on Saturday"). Everything can be computed "as of" a point in time. | R2, R5 |
+| 6. Deadlines | `deadlines.py` | Repair approval slot (R3), Personenschaden 24 h (R2), rental day 14 (mobility), lawyer letters (14 days), promised payouts, reply within one working day (R7). | R2, R3, R7 |
+| 7. Check drafts | `checks.py` | Every pending AI draft gets flags with severity `block` / `warn`: cover promised, deductible ignored, cover on a liability-only policy, no do-not-drive warning, duplicate reply, promises the handbook does not back, questions left unanswered, documents asked for again. | R1-R7 |
+| 8. Triage | `triage.py` | One work item per damage event, sorted into a lane with reasons, actions and a merged timeline. | |
+| 9. Suggest replies | `replies.py` | Handbook-grounded replies. Anything the handbook doesn't settle becomes a `[[LENA: ...]]` placeholder. Our own suggestions run through the same checks. | |
+| 10. Ground truth | `history.py` | Lena's 91 pre-storm decisions (sent / edited / discarded) are used to test the checks. | |
+
+## What it finds in this export
+
+- **3 hard deadlines today:**
+  - KS-26-104234: repair approval to Autohaus Brandl by 12:00. The estimate is €3,860 net against the assessor's €3,910, within the 10% limit.
+  - KS-26-104111: Personenschaden handover by 17:12; a cyclist was taken away by ambulance. The AI draft promises cover on a Teilkasko policy.
+  - KS-26-104413: rental car day 14 ends today, but the car is ready only on 22 July. The AI draft promises unlimited rental.
+- **11 customers answered weeks ago** (police reference, game certificate, sketch) by replying to the noreply notification. Their claims still say "waiting on customer".
+- **4 lawyer letters** with 14-day deadlines (17–24 July). In all four, the claimant is not the other driver the policyholder named.
+- **28 storm cars are liability-only (Haftpflicht):** the hail damage is not covered. Every AI draft for them says it is.
+- **All 213 pending drafts are blocked.** All 210 storm drafts confirm cover; 72 promise "you won't pay" despite a deductible. 124 ask for photos the customer already sent, and 40 promise a glass repair "within 48 hours". Leasing (10), flat-amount (11) and call-back (11) promises appear that the handbook doesn't back.
+- **Lena's history as the check of the checks:** the flags catch 56 of the 56 drafts she edited or discarded. They leave 34 of the 35 drafts she sent unchanged clean; the one exception names an amount, which always needs a human.
+
+See `output/report.md` for the full numbers and the top of Lena's list.
+
+## Lanes
+
+| Lane | Meaning | How Lena approves the reply |
+|---|---|---|
+| `today` | Hard deadline today (approval slot, injury handover, rental day 14) | `check_and_send`, plus internal notes for the team lead and the Personenschaden team |
+| `overdue` | The customer sent what we asked for and is still waiting | `fill_in` (next step, e.g. commission Dekra) |
+| `review` | Needs judgement: not covered, call requested, vulnerable customer, questions the handbook doesn't answer, lawyer letters | `fill_in` the `[[LENA]]` parts |
+| `safety` | Broken glass or water inside: do-not-drive message and Klarsicht (R5) | `check_and_send` |
+| `batch` | Standard hail claim: policy checked, no glass, no open questions | `batch`: every check passes, approve all at once |
+| `follow_up` | Not urgent: payouts promised but pending, app messages never opened, no news from Dekra or a workshop for 14+ days | |
+| `no_action` | Waiting on third parties, or "reopened" only because the customer said thank you | |
+
+**Same question, many customers:** `summary.question_clusters` groups the open questions. Examples: 26 call requests, 14 asking about a rental car, 13 "can I still drive it?" and 10 "do you pay a flat amount?". Lena can answer each question once.
+
+## Output: `kumulus_data.json`
+
+Top-level keys:
+
+| Key | Content |
+|---|---|
+| `meta` | Snapshot time, source file, rules version, storm |
+| `rules` | Handbook rules (R1–R7, covers), thresholds, autonomy policy, lane labels: for tooltips in the UI |
+| `summary` | Queue clean-up counts, lane counts, flag counts, suggested-reply stats, Lena baseline, question clusters |
+| `deadlines` | All hard deadlines plus overdue replies and payouts, sorted by due time |
+| `work_items` | The list Lena works through, already sorted (`rank`) |
+| `claims` | Every claim with `work_item_id`, `duplicate_of` and `policy_match` (method, confidence, evidence) |
+| `policies` | All 249 policies |
+| `orphan_messages` | How each unlinked message was linked |
+| `lena_history` | Per handled draft: Lena's action, our verdict, flags, what her edit removed |
+
+A work item (most useful fields):
+
+```jsonc
+{
+  "id": "KS-26-110372", "rank": 141, "lane": "batch", "lane_label": "...",
+  "claim_ids": ["KS-26-110372", "KS-26-116497"], "duplicate_claim_ids": ["KS-26-116497"],
+  "storm": true, "headline": "Hail: Minor dents on roof; drivable", "coverage_line": "Vollkasko, Teilkasko deductible €150, mobility no",
+  "customer": {"name": "...", "title": "Mr", "phone": "...", "email": "...", "contact": "..."},
+  "policy": {...}, "coverage_check": {"required_cover": "Teilkasko", "covers_event": true, "deductible": 150},
+  "signals": {"glass_broken": false, "must_not_drive": false, "injury": false, "docs": {"photos": 2},
+              "intents": [...], "customer_dates": [...], "frustration": 2, ...},
+  "deadlines": [{"kind": "reply_sla", "rule": "R7", "due_at": "2026-07-14T18:37", "state": "today", ...}],
+  "next_due": {...}, "reasons": ["..."], "tags": ["Reported 2x", "Chased 2x", ...],
+  "actions": [{"type": "merge", "rule": "R4", "text": "Merge KS-26-116497 (app) into the older claim KS-26-110372."}, ...],
+  "ai_drafts": [{"draft_id": "DR-70590", "verdict": "block", "flags": [{"id": "COVER_STATEMENT", "severity": "block", "rule": "R1", "message": "...", "evidence": "..."}]}],
+  "suggested_messages": [{"to": "customer", "channel": "app", "text": "...", "placeholders": [], "before_sending": [],
+                          "approval_mode": "batch", "check": {"verdict": "ok", "auto_send_eligible": true, "flags": []}}],
+  "auto_send_eligible": true,
+  "timeline": [{"kind": "call"|"message"|"draft", "at": "...", ...}]
+}
+```
+
+## Changing the rules (`rules.json`)
+
+All thresholds, phrase lists, lanes and the autonomy policy live in `rules.json`, so a changed situation is a config edit:
+
+- The team lead extends rentals to 21 days: `thresholds.rental_max_days`.
+- Mirror glass should count as broken glass (R5): `thresholds.mirror_glass_counts_as_broken_glass: true`.
+- A different approval tolerance: `thresholds.approval_tolerance_pct`.
+- A public holiday: `calendar.holidays`.
+- Let the AI send safety messages without review: add `"safety"` to `autonomy.auto_send_lanes`.
+- A new phrase the AI must never use: add it to `checks.unsupported_promises`.
+- Later in the day: `--snapshot "2026-07-14 12:30"`. At 12:30 the repair approval shows as 30 minutes overdue.
+
+## Assumptions (state them in the memo)
+
+1. The assessor's €3,910 is net, like the workshop's €3,860. If it were gross, the estimate would be about 17% higher and must not be approved.
+2. Rental day 1 is the pick-up day (01.07.), so day 14 is today.
+3. "Within one working day" means 24 hours, skipping weekends. A message received at the weekend counts from Monday 00:00.
+4. Hail claims need Dekra (R6), so cover and amounts wait for the assessor's report (R1). Suggested replies never confirm cover before that.
+5. A repair invoice ends the "do not drive" rule for a glass claim.
+6. Customer texts are English translations; suggested replies are English to match.
+7. `payout_pending` means "not paid yet"; overdue promises are flagged for a check, not as errors.
+
+## Limits
+
+- Free-text understanding is rule-based (patterns in `rules.json`). It is tuned and tested on this export. A language model could replace `signals.py` and `checks.py` for new phrasings, with the same outputs and the same tests.
+- PDF contents (assessor's reports, estimates, invoices) are not in the export; amounts come from message text.
+- The voice-agent plate check tolerates one wrong or swapped character. Two errors would need a human.
+
+## Files
+
+```
+kumulus_prep/      loader, linking, signals, deadlines, checks, replies, triage, history, build, __main__
+rules.json         business rules and phrase lists
+tests/             23 end-to-end and unit tests
+../data/           the claims export and handbook (synthetic data from the case), at the repository root
+output/            kumulus_data.json (for the prototype), report.md (numbers for the memo)
+```
+
+Built with Claude (Anthropic) as a pair programmer; the conversation is part of the record of how I worked.

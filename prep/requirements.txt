@@ -1,0 +1,2 @@
+openpyxl>=3.1   # only needed for .xlsx input; CSV input uses the standard library
+pytest>=7       # optional, for the tests (they also run with plain python)

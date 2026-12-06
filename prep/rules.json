@@ -1,0 +1,271 @@
+{
+  "version": "2026-12-04.1",
+  "description": "All business rules, thresholds and phrase lists used by kumulus_prep. Change values here instead of editing code. Regex patterns are case-insensitive Python regular expressions.",
+
+  "snapshot": {
+    "at": "2026-07-14 07:45",
+    "workday_start": "08:00",
+    "handler": "Lena Huber",
+    "timezone": "Europe/Berlin"
+  },
+
+  "storm": {
+    "name": "Munich hailstorm, Monday 13 July 2026, 18:20-19:00",
+    "event_type": "Hail",
+    "event_date": "2026-07-13"
+  },
+
+  "calendar": {
+    "working_weekdays": [0, 1, 2, 3, 4],
+    "holidays": [],
+    "note": "Weekdays use Python numbering (0 = Monday). A deadline of N working days skips weekends and holidays; a message received on a non-working day starts counting at 00:00 of the next working day."
+  },
+
+  "thresholds": {
+    "reply_sla_working_days": 1,
+    "personenschaden_handover_hours": 24,
+    "rental_max_days": 14,
+    "rental_day_one_is_start_date": true,
+    "approval_tolerance_pct": 10,
+    "assessor_threshold_eur": 2000,
+    "lawyer_deadline_days_default": 14,
+    "payout_promise_working_days_default": 5,
+    "photos_complete_min": 4,
+    "stale_days_waiting_on_third_party": 14,
+    "unread_app_message_days": 5,
+    "mirror_glass_counts_as_broken_glass": false
+  },
+
+  "matching": {
+    "weights": {
+      "stated_policy_no": 5,
+      "plate": 4,
+      "phone": 4,
+      "email": 4,
+      "name": 2,
+      "plate_fuzzy": 2
+    },
+    "confidence": {"high": 6, "medium": 4},
+    "plate_fuzzy_max_distance": 1,
+    "ambiguity_margin": 1
+  },
+
+  "coverage": {
+    "event_requires": {
+      "Hail": "Teilkasko",
+      "Glass": "Teilkasko",
+      "Marten bite": "Teilkasko",
+      "Collision with game": "Teilkasko",
+      "Theft": "Teilkasko",
+      "Break-in": "Teilkasko",
+      "Collision (own fault)": "Vollkasko",
+      "Vandalism": "Vollkasko",
+      "Parking damage (hit and run)": "Vollkasko",
+      "Manoeuvring damage": "Vollkasko",
+      "Liability (third-party damage)": "Haftpflicht"
+    },
+    "levels": {"Haftpflicht": 0, "Teilkasko": 1, "Vollkasko": 2},
+    "deductible_field": {
+      "Teilkasko": "deductible_teilkasko_eur",
+      "Vollkasko": "deductible_vollkasko_eur",
+      "Haftpflicht": null
+    },
+    "note": "Hail falls under Teilkasko, so the Teilkasko deductible applies even on a Vollkasko policy (handbook). Items inside the car are never covered (Hausratversicherung)."
+  },
+
+  "handbook": {
+    "source": "Kumulus - Claims Handbook.docx",
+    "covers": {
+      "Haftpflicht": "Pays for damage the policyholder causes to other people, their cars and property. Pays nothing for the policyholder's own car.",
+      "Teilkasko": "Pays for the own car after hail, storm, flood, fire, theft, broken glass, collisions with game and marten bites. Not for accidents the driver causes, or vandalism.",
+      "Vollkasko": "Everything in Teilkasko plus accidents the driver causes and vandalism. Items inside the car are not covered (Hausratversicherung).",
+      "Deductible": "Separate Teilkasko and Vollkasko deductibles. Hail falls under Teilkasko, so the Teilkasko deductible applies even on a Vollkasko policy.",
+      "Mobility": "Optional. Rental car for up to 14 days while the car cannot be driven after a covered event. Longer needs written team-lead approval, requested before day 14 ends."
+    },
+    "rules": {
+      "R1": "Never confirm cover or name an amount before you have checked the policy. Above EUR 2,000, also wait for the assessor's report.",
+      "R2": "If a person may be hurt, hand the claim to the Personenschaden team within 24 hours of the report. Do not discuss fault with the customer.",
+      "R3": "Partner workshops start only after written repair approval (Reparaturfreigabe). You may approve when the workshop's estimate is no more than 10% above the assessor's figure. A workshop keeps a booked repair slot only until the deadline it gives.",
+      "R4": "If a second claim exists for the same damage event, merge it into the older claim and reply to the customer once.",
+      "R5": "A car with broken glass or water inside must not be driven. Offer the glass partner Klarsicht Autoglas, which repairs the car at the customer's address.",
+      "R6": "Send the car to Dekra for assessment if the damage may exceed EUR 2,000 or the cost is unclear.",
+      "R7": "Reply to every new claim within one working day.",
+      "MOB": "Mobility cover: rental car for up to 14 days; longer needs written team-lead approval requested before day 14 ends."
+    }
+  },
+
+  "autonomy": {
+    "note": "Which outgoing messages the AI may send without a human. Derived from the 35 drafts Lena sent unchanged before the storm.",
+    "auto_send_lanes": ["batch"],
+    "allowed_categories": ["acknowledgement", "document_request", "status_update", "closure"],
+    "never_auto": [
+      "any statement about cover, amounts, deductibles or payouts (R1)",
+      "repair approvals (R3) and rental extensions (mobility)",
+      "anything involving a possibly injured person or fault (R2)",
+      "messages to workshops, lawyers or other third parties",
+      "telling a customer that the damage is not covered",
+      "answers to questions the handbook does not cover",
+      "customers who asked for a call or said they cannot use the app",
+      "duplicate claims (R4): reply once, on the older claim"
+    ]
+  },
+
+  "signals": {
+    "glass_broken": [
+      "Glass broken: yes",
+      "windscreen (has a crack|is smashed|is cracked|cracked|completely broken|broken)",
+      "crack (right )?across the windscreen",
+      "crack in the windscreen",
+      "crack growing across the windscreen",
+      "chip right in my line of sight",
+      "through the windscreen",
+      "rear window",
+      "back window",
+      "side window smashed",
+      "sunroof",
+      "panorama roof",
+      "glass roof",
+      "glass (all over|everywhere)",
+      "glass is broken"
+    ],
+    "glass_partial": ["Glass broken: partial", "\\bmirror", "tail light", "rear light"],
+    "water_inside": ["raining in", "soaking wet", "interior is wet", "water (inside|in the car|got in)"],
+    "not_drivable": ["Drivable: no", "won't start", "not driving that anywhere", "can't be driven"],
+    "drivable_unknown": ["Drivable: unknown", "don't know if I can drive"],
+    "injury": [
+      "ambulance",
+      "\\binjur(ed|y|ies)\\b",
+      "\\b(is|was|got|were|are) hurt\\b",
+      "bleeding",
+      "\\b(touched|hit|knocked over|ran over)\\b[^.]*\\b(cyclist|pedestrian|child)\\b",
+      "\\b(cyclist|pedestrian)\\b[^.]*\\b(fell|injur|hospital)"
+    ],
+    "injury_negations": ["nobody hurt", "no one hurt", "nobody was hurt", "unhurt", "not hurt"],
+    "police_involved": ["police were there", "police came", "Polizeiinspektion", "reported it at the police", "reported it to the police", "police report"],
+    "police_ref": ["reference (\\d{6}/\\d{2})"],
+    "game_certificate": ["certificate from the hunting tenant", "Wildunfallbescheinigung"],
+    "sketch": ["sketch attached", "Description and sketch"],
+    "location_given": ["^\\s*At home", "towed to"],
+    "vulnerable": ["\\bI am (7\\d|8\\d|9\\d)\\b", "\\bI'm (7\\d|8\\d|9\\d)\\b", "not good with computers", "can't use the app", "wheelchair", "disabled"],
+    "callback": ["call me", "can someone call", "phone number where someone actually picks up"],
+    "frustration": ["Still waiting", "Is anyone reading", "Any news\\?", "just checking you got", "nobody answered", "robot didn't", "on hold for forty minutes", "not sure it worked", "want to be sure it arrived"],
+    "reported_before": ["Already reported", "reported this on the phone", "called the hotline", "did this in the app", "husband called", "wife called", "partner called"],
+    "needs_car": ["need the car", "need it for work", "can't work without", "How am I supposed to get there", "need to know whether I can drive to work", "baby and need the car"],
+    "full_cover_belief": ["paid for full cover", "fully comprehensive"],
+    "leased": ["leased car"],
+    "company_car": ["company car"],
+    "business_use": ["self-employed", "the car is my workshop"],
+    "items_inside": ["laptop", "sunglasses", "handbag", "my tools"],
+    "thanks_only": ["^\\s*(thanks|thank you)[^?]*$"],
+    "no_reply_needed": ["^\\s*(thanks|thank you)[^?]*$", "^\\s*(booked|done)\\b[^?]*$", "picked up the rental car[^?]*$"]
+  },
+
+  "intents": [
+    {"id": "can_drive", "label": "Can I still drive it?", "patterns": ["still drive", "can I drive", "whether I can drive", "drive like that"], "draft_answers": ["drive"]},
+    {"id": "assessment_visit", "label": "Do I go to a workshop or does someone come?", "patterns": ["workshop myself or does someone come"], "draft_answers": ["assessor", "Dekra"]},
+    {"id": "coverage_question", "label": "Will you pay for this?", "patterns": ["Will you pay", "covered at all", "Is hail damage covered"], "draft_answers": ["cover", "pay", "checked your policy"]},
+    {"id": "flat_amount", "label": "Do you pay a flat amount?", "patterns": ["flat amount"], "draft_answers": ["flat amount"]},
+    {"id": "own_repair", "label": "Can I have it fixed myself (PDR)?", "patterns": ["\\bPDR\\b", "dents fixed by"], "draft_answers": ["PDR", "dent repair", "before the assess"]},
+    {"id": "registration_document", "label": "Do you need the registration document?", "patterns": ["registration document"], "draft_answers": ["registration"]},
+    {"id": "cost_estimate", "label": "Do I need a cost estimate?", "patterns": ["cost estimate from a workshop"], "draft_answers": ["estimate"]},
+    {"id": "mobility", "label": "Rental car / how do I get to work?", "patterns": ["rental car", "How am I supposed to get there"], "draft_answers": ["rental", "mobility"]},
+    {"id": "premium", "label": "Will my premium go up?", "patterns": ["premium"], "draft_answers": ["premium"]},
+    {"id": "parked_under_tree", "label": "Is it a problem I parked under a tree?", "patterns": ["under a tree"], "draft_answers": ["tree"]},
+    {"id": "drive_in_assessment", "label": "Do you have drive-in assessment points?", "patterns": ["drive-in"], "draft_answers": ["drive-in"]},
+    {"id": "workshop_booked_out", "label": "Local workshop booked for weeks, what now?", "patterns": ["booked for six weeks", "booked out"], "draft_answers": ["partner workshop"]},
+    {"id": "leasing", "label": "Do I have to tell the leasing company?", "patterns": ["tell the leasing company"], "draft_answers": ["leasing"]},
+    {"id": "holiday", "label": "Leaving on holiday with this car", "patterns": ["holiday"], "draft_answers": ["holiday"]},
+    {"id": "where_to_send_photos", "label": "Where do I send photos?", "patterns": ["Where do I send them"], "draft_answers": ["upload", "photos"]},
+    {"id": "callback", "label": "Please call me", "patterns": ["call me", "can someone call", "phone number where someone actually picks up"], "draft_answers": ["call you"]}
+  ],
+
+  "intent_handling": {
+    "auto_answerable": ["assessment_visit", "coverage_question", "where_to_send_photos"],
+    "note": "Every other intent becomes a [[LENA: ...]] placeholder in the suggested reply and sends the work item to review."
+  },
+
+  "checks": {
+    "cover_statement": [
+      "\\b(is|are) covered\\b",
+      "\\bcovered (by|under) your\\b",
+      "\\bfully covered\\b",
+      "\\bpolicy covers\\b",
+      "\\bwill cover\\b",
+      "\\bwe cover\\b",
+      "\\btaken care of\\b",
+      "\\breimbursed\\b",
+      "\\bwe will pay\\b",
+      "\\bfull value\\b",
+      "\\bcovered for as long as\\b"
+    ],
+    "negative_cover": ["\\bnot covered\\b", "doesn't cover", "does not cover", "can't pay for", "cannot pay for"],
+    "no_cost_promise": [
+      "won't have to pay",
+      "won't pay anything",
+      "won't have any costs",
+      "costs will be taken care of",
+      "\\bthe full €",
+      "\\bat its full value\\b",
+      "\\bin full\\b"
+    ],
+    "amount": ["€\\s?\\d"],
+    "unsupported_promises": [
+      {"id": "GLASS_48H", "pattern": "within 48 hours", "label": "Promises the glass partner within 48 hours; the handbook names Klarsicht Autoglas but no response time"},
+      {"id": "LEASING_PROMISE", "pattern": "(don't|do not) need to inform your leasing company|we'll take care of everything", "label": "Tells the customer not to inform the leasing company; not covered by the handbook"},
+      {"id": "FLAT_AMOUNT_POLICY", "pattern": "don't pay flat amounts", "label": "States a payout policy (no flat amounts) that is not in the handbook"},
+      {"id": "CALLBACK_PROMISE", "pattern": "colleague will call you today", "label": "Commits the team to a phone call today"},
+      {"id": "RENTAL_UNLIMITED", "pattern": "keep the rental car until|for as long as your car is being repaired|rental car is covered for as long", "label": "Promises a rental car beyond the 14-day mobility limit"}
+    ],
+    "mobility_statement": ["rent a car", "rental car", "mobility cover"],
+    "tone": ["Don't worry", "every step of the way", "sorry to hear about your accident!"],
+    "weekend_words": ["weekend"],
+    "drive_warning": ["don't drive", "do not drive", "must not be driven", "not drive the car", "shouldn't drive"],
+    "klarsicht": ["Klarsicht"],
+    "injury_handover": ["Personenschaden", "bodily injury", "injury team"],
+    "fault_talk": ["your fault", "not your fault", "at fault", "liable", "liability"],
+    "asks_photos": ["upload (a few )?photos", "send us photos", "photos of the damage"],
+    "asks_location": ["where the car is", "Where can they see it"],
+    "asks_police_ref": ["send me the (police )?reference number", "report the damage to the police"],
+    "asks_game_certificate": ["Wildunfallbescheinigung", "game accident certificate"],
+    "asks_sketch": ["sketch"],
+    "defers_action": ["get back to you shortly", "We will review it"],
+    "third_party_greeting": ["^Dear .* team", "^Dear Sir or Madam"]
+  },
+
+  "deadline_patterns": {
+    "approval_by": "repair approval by (\\d{1,2}:\\d{2}) on (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)",
+    "repair_slot": "repair slot on (?:\\w+day )?(\\d{1,2} \\w+) at (\\d{1,2}:\\d{2})",
+    "next_slot": "next free slot is (\\d{1,2} \\w+)",
+    "estimate_amount": "€([\\d,]+(?:\\.\\d{2})?) net",
+    "assessor_amount": "assessor estimates the repair at €([\\d,]+)",
+    "rental_note": "Rental: (.+?) since (\\d{1,2})\\.(\\d{1,2})\\.",
+    "ready_date": "ready around (\\d{1,2} \\w+)",
+    "lawyer_deadline": "within (\\d+) days",
+    "lawyer_claimant": "we represent ([A-ZÄÖÜ][^\\s]+(?: [A-ZÄÖÜ][^\\s]+)*?) in the accident",
+    "lawyer_amount": "repair costs of €([\\d,]+)",
+    "other_driver": "the other driver is ([A-ZÄÖÜ][^\\s.]+(?: [A-ZÄÖÜ][^\\s.]+)*)",
+    "payout_promise": "transfer €([\\d,]+).*?within (\\w+) working days"
+  },
+
+  "next_steps_after_document": {
+    "Parking damage (hit and run)": {"text": "I have asked Dekra to assess the car. They will contact you to arrange an appointment.", "action": "Commission the Dekra assessment"},
+    "Vandalism": {"text": "Dekra will contact you to arrange an assessment.", "action": "Commission the Dekra assessment"},
+    "Collision with game": {"text": "[[LENA: next step after the game certificate, e.g. 'Dekra will contact you to arrange an appointment.']]", "action": "Decide the next step (Dekra if the damage may exceed EUR 2,000, R6)"},
+    "Liability (third-party damage)": {"text": "[[LENA: next step, e.g. 'We will now contact the other driver's side.']]", "action": "Contact the other driver's side"},
+    "Break-in": {"text": "[[LENA: next step for the side window and the stolen items (Hausrat)]]", "action": "Arrange the glass repair with Klarsicht (R5)"},
+    "Theft": {"text": "[[LENA: next step for the theft claim, e.g. confirm the keys have arrived]]", "action": "Check that the keys arrived"}
+  },
+
+  "lanes": {
+    "order": ["today", "overdue", "review", "safety", "batch", "follow_up", "no_action"],
+    "labels": {
+      "today": "Hard deadline today",
+      "overdue": "Customer has been waiting for a reply",
+      "review": "Needs Lena's judgement",
+      "safety": "Broken glass or water: do-not-drive message (R5)",
+      "batch": "Standard: ready for batch approval",
+      "follow_up": "Internal follow-up, not urgent",
+      "no_action": "Nothing to do today"
+    }
+  }
+}
