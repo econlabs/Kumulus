@@ -1,0 +1,44 @@
+name: CI
+
+# Runs the pipeline tests and builds kumulus_data.json on every push.
+# The GitHub Pages deploy job is added with the web app (see SPEC.md, section 6.4).
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    name: Pipeline tests and data build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: prep
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: prep/requirements.txt
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Tests
+        run: python -m pytest -q
+
+      - name: Build kumulus_data.json
+        run: python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output
+
+      - name: Upload data
+        uses: actions/upload-artifact@v7
+        with:
+          name: kumulus-data
+          path: prep/output/
+          retention-days: 14
