@@ -809,6 +809,8 @@ Every run compares sources that describe the same fact. Results on the export (s
 | 11 | Workshop estimate against the assessor | messages | 1 approval: €3,860 against €3,910, both net (confirmed), within 10 % |
 | 12 | Rental end against the date the car is ready | claim note ↔ workshop message | **1:** ready around 22 July, 8 days after day 14 |
 | 13 | Timestamps (read before sent, sent before drafted) | messages, drafts | 0 |
+| 15 | Attachments against messages | attachments ↔ messages | `attachment_count` matches the files 583 of 583; every file's claim equals its message's claim; the 6 files without a claim sit on noreply replies and follow their message when it is linked |
+| 16 | "Photos attached" in a text against the files | messages ↔ attachments | 5 messages say so without a file on that message; in all 5 the photos came in a separate message on the same claim, so no conflict |
 | 14 | Every outgoing text against the facts | AI drafts and suggestions ↔ policy, signals, handbook | the 30+ checks of section 14.4 |
 
 The export is consistent apart from the rows in bold and the six misheard plates; each of them is shown in the item's detail ("Sources disagree") and on the How it works page.
