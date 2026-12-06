@@ -15,8 +15,12 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .util import clean, parse_date, parse_ts, to_int
+
+if TYPE_CHECKING:  # only for the type hint; the workspace package imports nothing from here at runtime
+    from .workspace import Workspace
 
 # The seven tabs of the export the pipeline needs.
 TABS = ["claims", "policies", "messages", "attachments", "ai_drafts", "voice_calls", "voice_transcripts"]
@@ -59,6 +63,8 @@ class Dataset:
     reading_units: dict = field(default_factory=dict)
     reading_comparison: dict = field(default_factory=dict)
     reading_mode: str = "combined"      # "rules_only" only to show what the reading changed
+    # Lena's work read back from workspace.db (P18), or None.
+    workspace: "Workspace | None" = None
 
     def reindex_messages(self) -> None:
         """Rebuild the claim -> messages index from ``claim_ref`` (export link or our own link)."""

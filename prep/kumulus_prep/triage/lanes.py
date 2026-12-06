@@ -44,6 +44,10 @@ def decide_lane(f: ItemFacts, rules: dict, now: datetime) -> tuple[str, list[str
 def _storm_lane(f: ItemFacts, T: dict, reasons: list[str]) -> tuple[str, list[str]]:
     """A hailstorm claim: safety, review or batch. Every point that needs a person becomes a reason."""
     sig, cov = f.sig, f.cov
+    # Lena has replied and the customer hasn't written since (read back from her workspace, P18): nothing new.
+    if f.last_out and not sig["unanswered_count"]:
+        reasons.append(f"Lena replied on {f.last_out['at'].replace('T', ' ')}; nothing new from the customer since.")
+        return "no_action", reasons
     # Collect everything that keeps a reply out of the batch.
     if not f.has_policy:
         reasons.append("No policy could be matched.")

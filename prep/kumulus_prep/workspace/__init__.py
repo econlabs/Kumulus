@@ -25,10 +25,12 @@ Modules, in the order a run uses them:
     summary.py   meta.workspace for the JSON and the report
 """
 
+from .case import apply_closed, check_named_deadlines, deadlines_met, hold_overlay, last_inbound_at
 from .links import apply_link_decisions, confirmed_links, split_claims
 from .messages import add_sent_messages
 from .reader import SCHEMA_FILE, SCHEMA_VERSION, Workspace, read_workspace
 from .resolve import resolve
 
-__all__ = ["apply_link_decisions", "confirmed_links", "split_claims", "add_sent_messages", "SCHEMA_FILE",
+__all__ = ["apply_closed", "check_named_deadlines", "deadlines_met", "hold_overlay", "last_inbound_at",
+           "apply_link_decisions", "confirmed_links", "split_claims", "add_sent_messages", "SCHEMA_FILE",
            "SCHEMA_VERSION", "Workspace", "read_workspace", "resolve"]

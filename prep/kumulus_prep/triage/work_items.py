@@ -12,6 +12,9 @@ Per group, in this order (each step lives in its own module of this package):
     6. messages                       suggested messages, checked, with their approval mode (messages.py)
     7. actions and presentation       steps for Lena, tags, headline, timeline (actions.py, presentation.py)
 
+With ``--workspace`` (P18), Lena's own work counts too: deadlines she met (step 1), links she confirmed and
+cases she closed (step 5), and a hold, which moves the finished item to follow-up until its date.
+
 Finally all items are sorted into the work plan's order (ordering.py).
 """
 
@@ -38,6 +41,7 @@ from .presentation import (attention, coverage_line, customer_contact, headline,
                            tags_for, timeline)
 from .reading import add_reading_findings, apply_conflicts_to_lane, apply_reading_to_lane
 from .sub_lanes import assign_sub_lane, link_gate_flag, unconfirmed_links
+from ..workspace import apply_closed, confirmed_links, deadlines_met, hold_overlay, last_inbound_at
 
 
 def build_work_items(ds: Dataset, matches: dict[str, PolicyMatch], groups: list[ClaimGroup],
@@ -76,6 +80,8 @@ def _work_item(ds: Dataset, matches: dict[str, PolicyMatch], g: ClaimGroup, orph
     sig = extract_signals(ds, g.members, matches, rules, until=now)
     deadlines = detect_deadlines(ds, g, matches, sig, rules, cal, now)
     deadlines = add_reading_findings(ds, g, deadlines, sig, now)
+    # P18: a handover or message of Lena's that names a deadline meets it.
+    deadlines, met = deadlines_met(ds.workspace, g.members, deadlines)
 
     # 3. Cover, storm or not, pending AI drafts, reply channel, statuses, orphan replies -> facts.
     cov = coverage_context(ds, g.master, g.policy_id, rules)
@@ -96,19 +102,23 @@ def _work_item(ds: Dataset, matches: dict[str, PolicyMatch], g: ClaimGroup, orph
     # P14: sources that contradict each other keep the item out of the batch.
     consistency = check_item(ds, g, matches, sig, deadlines, cov, orphans, pol, rules, brands)
     lane = apply_conflicts_to_lane(lane, reasons, consistency)
-    unconfirmed = unconfirmed_links(g, matches, rules)
+    # P18: links Lena confirmed need no confirming; a case she closed needs nothing more.
+    unconfirmed = [c for c in unconfirmed_links(g, matches, rules) if c not in confirmed_links(ds.workspace)]
     lane, sub_lane = assign_sub_lane(lane, reasons, f, unconfirmed, matches, rules)
+    last_inbound = last_inbound_at(ds, g.members, now) if ds.workspace else None
+    lane, sub_lane, closed = apply_closed(ds.workspace, g.members, lane, sub_lane, reasons, last_inbound)
 
     item = {
         "id": g.group_id, "master_claim_id": g.master, "claim_ids": g.members,
-        "duplicate_claim_ids": g.duplicates, "duplicate_reason": g.reason, "storm": is_storm,
+        "duplicate_claim_ids": g.duplicates, "duplicate_reason": g.reason, "split_note": g.split_note,
+        "storm": is_storm,
         "event_type": master["event_type"], "event_date": iso(master["event_date"]),
         "opened_at": iso(min(ds.claims[c]["opened_at"] for c in g.members)),
         "member_channels": [ds.claims[c]["channel"] for c in g.members],
         "statuses": statuses, "location": master.get("location"),
         "district": district_of(master.get("location"), rules["districts"]["aliases"]),
         "master_claim": master, "policy_row": pol, "coverage_check": cov,
-        "reply_channel": channel, "signals": sig, "deadlines": deadlines,
+        "reply_channel": channel, "signals": sig, "deadlines": deadlines, "deadlines_met": met, "closed": closed,
         "lane": lane, "sub_lane": sub_lane, "reasons": reasons, "open_questions": f.questions,
         "consistency": [e for e in consistency if e["result"] != "ok"],
         "consistency_counts": consistency_counts(consistency),
@@ -136,4 +146,11 @@ def _work_item(ds: Dataset, matches: dict[str, PolicyMatch], g: ClaimGroup, orph
         "policy_matches": {c: matches[c].to_json() for c in g.members},
         "timeline": timeline(ds, g, draft_results),
     })
+
+    # P18: on hold, the case leaves its step until the date; its messages stay prepared for that step.
+    hold = hold_overlay(ds.workspace, g.members, lane, sub_lane, reasons, deadlines, last_inbound, now, rules)
+    item["on_hold"] = hold
+    if hold:
+        item.update({"lane": "follow_up", "lane_label": rules["lanes"]["labels"]["follow_up"],
+                     "sub_lane": None, "sub_lane_label": None})
     return item
