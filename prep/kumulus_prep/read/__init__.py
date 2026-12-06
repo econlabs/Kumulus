@@ -24,11 +24,12 @@ Submodules:
     prompt.py    the prompt: reading_prompt.md plus the parameter list from rules.json
     validate.py  the checks of one reading (values, quotes, hash)
     files.py     load and validate readings files; build the committed file
-    api.py       the optional API reader (Anthropic or an OpenAI-compatible endpoint)
+    api.py       the optional API reader (through kumulus_prep.llm: Anthropic or an OpenAI-compatible endpoint)
     __main__.py  command line: --check, --todo, --from-notes, --dry-run, or read via API
 """
 
-from .api import call_model, http_post, load_env, read_with_api
+from ..llm import http_post, load_env
+from .api import call_model, read_with_api
 from .files import READINGS_FILE, SCHEMA, finalize, load_readings
 from .prompt import PROMPT_FILE, prompt
 from .units import norm, sha256, text_units

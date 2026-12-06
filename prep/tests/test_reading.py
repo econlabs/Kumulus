@@ -133,8 +133,9 @@ def test_api_reader_writes_the_same_file_format():
             return {"content": [{"type": "text", "text": "```json\n" + text + "\n```"}]}
         return {"choices": [{"message": {"content": text}}]}
 
-    original = read.api.http_post
-    read.api.http_post = fake_post
+    from kumulus_prep import llm
+    original = llm.http_post
+    llm.http_post = fake_post
     try:
         with tempfile.TemporaryDirectory() as tmp:
             db = _fresh_db(tmp)
@@ -150,7 +151,7 @@ def test_api_reader_writes_the_same_file_format():
                 assert len(calls) == 3                    # 2 batches + 1 retry
                 assert all(r["raw_text"] and len(r["text_sha256"]) == 64 for r in doc["readings"])
     finally:
-        read.api.http_post = original
+        llm.http_post = original
     prompt = read.prompt(rules)
     assert all(f"`{p}`" in prompt for p in rules["reading"]["params"])
     assert all(f"`{i['id']}`" in prompt for i in rules["intents"])

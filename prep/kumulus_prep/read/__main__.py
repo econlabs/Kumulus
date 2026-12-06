@@ -17,7 +17,8 @@ from pathlib import Path
 
 from ..paths import EXTRA_DATA_DIR
 from ..util import load_rules
-from .api import load_env, read_with_api
+from ..llm import load_env
+from .api import read_with_api
 from .files import READINGS_FILE, finalize, load_readings
 from .prompt import prompt
 from .units import text_units
