@@ -62,6 +62,17 @@ export interface Deadline {
   why: string;
 }
 
+/** P14: one comparison of two sources for the same fact. */
+export interface ConsistencyEntry {
+  check: number; name: string; sources: string; field: string;
+  a: string | number | null; b: string | number | null;
+  result: 'ok' | 'info' | 'conflict'; why: string;
+}
+export interface ConsistencySummaryRow {
+  check: number; name: string; sources: string; ok: number; info: number; conflict: number;
+  work_items: string[]; flagged_texts?: number;
+}
+
 /** P11: computed from timestamps and a rule, a date someone wrote, or a text that triggers a rule's period. */
 export interface DeadlineSource {
   type: 'computed' | 'text' | 'mixed';
@@ -361,6 +372,9 @@ export interface WorkItem {
   lane: Lane;
   lane_label: string;
   sub_lane: SubLane | null;              // P3: review sub-step 5a-5e, null outside review
+  /** P14: comparisons between sources that are not simply ok (info or conflict). */
+  consistency: ConsistencyEntry[];
+  consistency_counts: Record<string, [number, number, number]>;   // check -> [ok, info, conflict]
   sub_lane_label: string | null;
   unconfirmed_links: string[];           // P10: claims whose policy link Lena must confirm first (D-11)
   reasons: string[];
@@ -414,6 +428,8 @@ export interface QuestionCluster {
 }
 
 export interface Summary {
+  consistency: ConsistencySummaryRow[];   // P14
+  joins: Record<string, unknown>;          // P12: counts per kind and status; open, needs_confirmation
   queue: {
     claims: number; storm_claims: number; pre_storm_claims: number; work_items: number;
     storm_damage_events: number; duplicate_groups: number; duplicate_claims_merged: number;

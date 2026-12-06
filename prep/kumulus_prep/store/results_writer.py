@@ -82,7 +82,8 @@ def _write_joins(con: sqlite3.Connection, joins: dict) -> None:
 
 
 def _write_work_item(con: sqlite3.Connection, it: dict) -> None:
-    """One work item: its row, its claims (kept and merged), deadlines, draft checks and handbook ledger."""
+    """One work item: its row, its claims (kept and merged), deadlines, draft checks, plausibility findings
+    and handbook ledger."""
     nd = it["next_due"] or {}
     con.execute("INSERT INTO tool_work_items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (it["id"], (it.get("policy") or {}).get("policy_id"), int(it["storm"]), it["event_type"],
@@ -102,6 +103,10 @@ def _write_work_item(con: sqlite3.Connection, it: dict) -> None:
     for dr in it["ai_drafts"]:
         con.execute("INSERT INTO tool_draft_checks VALUES (?,?,?,?,?)",
                     (dr["draft_id"], it["id"], dr["verdict"], dr["category"], _j(dr["flags"])))
+    for e in it.get("consistency", []):
+        con.execute("INSERT INTO tool_consistency VALUES (?,?,?,?,?,?,?,?)",
+                    (it["id"], e["check"], e["name"], e["field"], None if e["a"] is None else str(e["a"]),
+                     None if e["b"] is None else str(e["b"]), e["result"], e["why"]))
     for e in it.get("rule_checks", []):
         con.execute("INSERT INTO tool_rule_checks VALUES (?,?,?,?,?,?,?,?)",
                     (it["id"], e["rule"], int(e["applies"]), e["status"], e["why"], e["evidence"],

@@ -5,7 +5,8 @@
   "storm": {
     "name": "Munich hailstorm, Monday 13 July 2026, 18:20-19:00",
     "event_type": "Hail",
-    "event_date": "2026-07-13"
+    "event_date": "2026-07-13",
+    "started_at": "2026-07-13 18:20"
   },
 
   "matching": {

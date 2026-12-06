@@ -1,7 +1,7 @@
 """The Markdown report (``output/report.md``): the run's numbers for humans, the memo and the CI summary.
 
 Sections in order: imports into the database (with a warning about data later than the snapshot), the
-queue clean-up, lanes, the AI reading, the handbook check per work item, deadlines, the pending AI
+queue clean-up and joins, lanes, the AI reading, the plausibility checks, the handbook check per work item, deadlines, the pending AI
 drafts, our suggested replies, Lena's pre-storm handling as ground truth, the top of Lena's list, and the
 questions to answer once.
 """
@@ -98,6 +98,19 @@ def _reading(rd: dict | None) -> list[str]:
     return lines
 
 
+def _consistency(s: dict) -> list[str]:
+    """The plausibility checks between sources (P14): ok, info and conflict per check."""
+    rows = s.get("consistency")
+    if not rows:
+        return []
+    lines = ["", "## Plausibility checks between sources", "",
+             "| # | Check | Sources | OK | Info | Conflict |", "|---:|---|---|---:|---:|---:|"]
+    for c in rows:
+        extra = f" ({c['flagged_texts']} texts flagged)" if c["check"] == 14 else ""
+        lines.append(f"| {c['check']} | {c['name']}{extra} | {c['sources']} | {c['ok']} | {c['info']} | {c['conflict']} |")
+    return lines
+
+
 def _handbook_and_deadlines(data: dict) -> list[str]:
     """The handbook ledger totals per rule, and every deadline in the top-level list."""
     s = data["summary"]
@@ -168,6 +181,7 @@ def render_report(data: dict) -> str:
     lines += _imports(meta)
     lines += [""] + _queue_and_lanes(s)
     lines += _reading(s.get("reading"))
+    lines += _consistency(s)
     lines += _handbook_and_deadlines(data)
     lines += _drafts_replies_baseline(s)
     lines += _top_and_questions(data)

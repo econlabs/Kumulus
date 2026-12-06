@@ -6,8 +6,9 @@ Per group, in this order (each step lives in its own module of this package):
     2. AI reading                     AI-only deadlines and amounts, unread texts (reading.py)
     3. facts                          cover, statuses, orphan replies, follow-up ages (facts.py)
     4. AI drafts                      check every pending draft (drafts.py)
-    5. lane and reasons               the work-plan step (lanes.py), the reading's overrides (reading.py),
-                                      the policy-link gate and the review sub-step (sub_lanes.py)
+    5. lane and reasons               the work-plan step (lanes.py), the reading's overrides and conflicting
+                                      sources (reading.py, consistency/), the policy-link gate and the review
+                                      sub-step (sub_lanes.py)
     6. messages                       suggested messages, checked, with their approval mode (messages.py)
     7. actions and presentation       steps for Lena, tags, headline, timeline (actions.py, presentation.py)
 
@@ -20,6 +21,8 @@ from collections import defaultdict
 from datetime import datetime
 
 from ..checks import coverage_context
+from ..consistency import check_item
+from ..consistency.run import counts as consistency_counts
 from ..deadlines import detect_deadlines
 from ..linking import ClaimGroup, PolicyMatch
 from ..loader import Dataset
@@ -33,7 +36,7 @@ from .messages import auto_send_eligible, check_messages, suggested_messages
 from .ordering import rank_items
 from .presentation import (attention, coverage_line, customer_contact, headline, next_deadlines, reply_channel,
                            tags_for, timeline)
-from .reading import add_reading_findings, apply_reading_to_lane
+from .reading import add_reading_findings, apply_conflicts_to_lane, apply_reading_to_lane
 from .sub_lanes import assign_sub_lane, link_gate_flag, unconfirmed_links
 
 
@@ -55,13 +58,15 @@ def build_work_items(ds: Dataset, matches: dict[str, PolicyMatch], groups: list[
     for link in orphan_links:
         if link["claim_id"]:
             orphans_by_claim[link["claim_id"]].append(ds.messages[link["message_id"]])
-    items = [_work_item(ds, matches, g, orphans_by_claim, rules, cal, now) for g in groups]
+    # Car brands of all policies, for the check "car mentioned in a text against the policy" (P14, check 10).
+    brands = sorted({p["vehicle"].split()[0] for p in ds.policies.values() if p.get("vehicle")})
+    items = [_work_item(ds, matches, g, orphans_by_claim, rules, cal, now, brands) for g in groups]
     rank_items(items, rules["lanes"]["order"], rules["lanes"]["review_sub_lanes"]["order"])
     return items
 
 
 def _work_item(ds: Dataset, matches: dict[str, PolicyMatch], g: ClaimGroup, orphans_by_claim: dict,
-               rules: dict, cal: WorkCalendar, now: datetime) -> dict:
+               rules: dict, cal: WorkCalendar, now: datetime, brands: list[str]) -> dict:
     """Build the work item of one claim group (not yet ranked)."""
     storm = rules["storm"]
     master = ds.claims[g.master]
@@ -88,6 +93,9 @@ def _work_item(ds: Dataset, matches: dict[str, PolicyMatch], g: ClaimGroup, orph
     #    needs confirming keeps a reply out of the batch; review items get their sub-step (5a-5e).
     lane, reasons = decide_lane(f, rules, now)
     lane = apply_reading_to_lane(lane, reasons, sig, deadlines, f.hard_now, rules)
+    # P14: sources that contradict each other keep the item out of the batch.
+    consistency = check_item(ds, g, matches, sig, deadlines, cov, orphans, pol, rules, brands)
+    lane = apply_conflicts_to_lane(lane, reasons, consistency)
     unconfirmed = unconfirmed_links(g, matches, rules)
     lane, sub_lane = assign_sub_lane(lane, reasons, f, unconfirmed, matches, rules)
 
@@ -102,6 +110,8 @@ def _work_item(ds: Dataset, matches: dict[str, PolicyMatch], g: ClaimGroup, orph
         "master_claim": master, "policy_row": pol, "coverage_check": cov,
         "reply_channel": channel, "signals": sig, "deadlines": deadlines,
         "lane": lane, "sub_lane": sub_lane, "reasons": reasons, "open_questions": f.questions,
+        "consistency": [e for e in consistency if e["result"] != "ok"],
+        "consistency_counts": consistency_counts(consistency),
     }
     item["customer"] = customer_contact(ds, g, pol, channel)
 

@@ -34,6 +34,7 @@ DROP VIEW IF EXISTS v_policies_with_several_events;
 DROP TABLE IF EXISTS tool_rule_checks; DROP TABLE IF EXISTS tool_deadlines; DROP TABLE IF EXISTS tool_draft_checks;
 DROP TABLE IF EXISTS tool_work_item_claims; DROP TABLE IF EXISTS tool_work_items; DROP TABLE IF EXISTS tool_message_links;
 DROP TABLE IF EXISTS tool_policy_links; DROP TABLE IF EXISTS tool_run; DROP TABLE IF EXISTS tool_joins;
+DROP TABLE IF EXISTS tool_consistency;
 
 -- The run's meta data (snapshot, versions, source files ...), one key per row.
 CREATE TABLE tool_run (key TEXT PRIMARY KEY, value TEXT);
@@ -82,6 +83,12 @@ CREATE TABLE tool_deadlines (
     title TEXT, detail TEXT, message_id TEXT REFERENCES raw_messages(message_id),
     source_type TEXT NOT NULL CHECK (source_type IN ('computed', 'text', 'mixed')), source_from TEXT NOT NULL,
     quote TEXT, why TEXT NOT NULL);
+
+-- Plausibility checks between sources (P14): every comparison that is not simply "ok".
+CREATE TABLE tool_consistency (
+    work_item_id TEXT NOT NULL REFERENCES tool_work_items(work_item_id),
+    check_no INTEGER NOT NULL, name TEXT NOT NULL, field TEXT, a TEXT, b TEXT,
+    result TEXT NOT NULL CHECK (result IN ('info', 'conflict')), why TEXT NOT NULL);
 
 -- The check of every AI draft against the handbook: verdict and flags.
 CREATE TABLE tool_draft_checks (

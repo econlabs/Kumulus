@@ -17,7 +17,7 @@ from __future__ import annotations
 from collections import Counter
 from datetime import date, datetime
 
-from .. import __version__, handbook
+from .. import __version__, consistency, handbook
 from ..util import iso
 from .summary import drafts_summary, lane_summary, queue_summary, question_clusters, replies_summary
 
@@ -99,6 +99,7 @@ def assemble(ds, rules: dict, now: datetime, matches: dict, orphan_links: list[d
         "suggested_customer_replies": replies_summary(items),
         "question_clusters": question_clusters(items, rules),
         "handbook_checks": handbook.summarize(work_items),
+        "consistency": consistency.summarize(items),
         "lena_baseline": {k: history[k] for k in _BASELINE_KEYS},
     }
 
