@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 4 (D-2, D-3, D-11 to D-14 and F5 decided; repo goes public). Nothing is built from this spec until Max approves it. |
+| Status | Draft 5 (D-2, D-3, D-11 to D-14 and F5 decided; P12 joins added; repo goes public). Nothing is built from this spec until Max approves it. |
 | Date | 6 December 2026 |
 | Repository | `econlabs/Kumulus` (private while we build, public when GitHub Pages goes live) |
 | Data basis | `data/Kumulus - Claims Export 14 July 2026.xlsx`, pipeline `kumulus_prep 0.1.0`, rules version `2026-12-04.1`, snapshot Tue 14 July 2026, 07:45 |
@@ -381,6 +381,7 @@ All timestamps are Europe/Berlin wall-clock strings without an offset (`2026-07-
 | P8 | `output/raw_tabs.json`: README text and the 7 tabs as `{columns, rows}`, values as in the sheet | G4 | row counts 270 / 249 / 583 / 741 / 304 / 40 / 868 |
 | P10 | Link confidence (D-11): `rules.json → autonomy.batch_min_link_confidence = "high"`. A batch candidate with a medium link goes to review with `sub_lane = "confirm_link"`. Every item with a medium link gets the action "Confirm policy link", and its replies carry the block flag `LINK_UNCONFIRMED` until the link is confirmed (the app lifts it when Lena confirms). | We work with personal data; a wrong link would show someone else's car and plate. | batch 65, confirm link 4, 11 items gated ✓ |
 | P11 | Deadline provenance, stored per deadline and per claim. Each deadline gets `source = {type: "computed" \| "text" \| "mixed", from: "claims.opened_at" \| "messages.MSG-…" \| "claims.notes", quote}` and a one-line `why` ("R7: claim opened 13.07. 18:37, no reply yet, + 1 working day"). Each claim gets `next_due` with the same fields. The pipeline also writes `output/deadlines.csv`, one row per deadline (work item, claim, kind, rule, due time, hard, source type, source, quote, why), and the raw data view shows it as an eighth tab, "Deadlines". | Max: every claim needs its due time and the reason, computed and stored where anyone can check it. Today the due time and rule are stored, but the source is only implicit for R7. | every deadline has a source; CSV rows = 218 |
+| P12 | Transparent joins, computed on every run. (1) Every policy link stores its points per identifier: `points = [{identifier: "plate", on_claim: "M-JG 8991", on_policy: "M-JK 8991", points: 2, note: "one character differs"}, …]`, the total, the confidence rule (high ≥ 6, medium ≥ 4, lead over the runner-up ≥ 1 point) and the runner-up with its score. The 201 links from the export get the same breakdown, as a cross-check. (2) Every orphan message stores *all* methods that were tried (claim number in the subject, sender address → policy → claim) and whether they agree. (3) Every duplicate merge stores both claims, channels and times, the shared policy and event date, and why the kept claim is kept (the older one, R4). (4) `output/joins.csv`: one row per join (kind, from, to, method, score, confidence, points, runner-up, status). (5) `summary.joins` with counts per status, including **open**: unresolved claims, unlinked messages and unconfirmed medium links. (6) Invariant tests: every claim, message and policy ends in exactly one state; nothing is silently open. | Max: how we join must be traceable, recomputed before every start, with confidence and score always visible. | 69 + 201 links with points; 11 messages, 8 with two agreeing methods and 3 by sender only ✓; 21 merges; open = 0 now |
 | P9 | Net amounts confirmed: the repair-approval deadline says "Both amounts are net (confirmed)" instead of the assumption, and the README assumption 1 is updated | Max confirmed the numbers are net. €3,860 estimate against €3,910 assessor: within 10 %, so Lena may approve (R3). | text check |
 
 ---
@@ -394,6 +395,7 @@ All timestamps are Europe/Berlin wall-clock strings without an offset (`2026-07-
 | `#/batch` | Batch approval | Review samples, approve the 65 in one go |
 | `#/answers` | Answer once | One answer per question type, filled into every reply that needs it |
 | `#/how` | How it works | For the assessors: pipeline, rules, evidence, autonomy policy, assumptions |
+| `#/joins` | Joins | Every policy link, message link and duplicate merge, with score, points and confidence (P12) |
 | `#/data/claims` (and the other tabs) | Raw data | The 7 sheet tabs, searchable, cross-linked |
 
 **Top bar (56 px, on every screen):** wordmark (cloud glyph, "Kumulus" and "Claims Cockpit") on the left, then the navigation. On the right are the clock ("Tue 14 Jul, 07:45" with a "Simulate the day" popover containing the slider and quick jumps) and "Start the morning again" (reset, with a confirmation).
@@ -501,6 +503,7 @@ Each group header shows the title, `x of n done`, and the group's action where o
 | Customer | Name, claim id and a "+1 merged" chip for duplicates |
 | Damage | Headline, e.g. "Hail: dents on all panels; drivable" |
 | Why here | The first reason and rule badges (R1 … R7, MOB) |
+| Link | Policy link chip with confidence and score: "Export", "Tool, high 10", "Tool, medium 4" (P12) |
 | Reply | Provenance badge, plus "2 to fill" when slots are open |
 | Channel | Icon (app, email, WhatsApp, SMS) |
 
@@ -584,7 +587,7 @@ The panel sits on the right, sticky, with its own scroll. Its sections, in order
    - **Buttons:** "Approve and send" (enabled only without block flags and open slots, and, for the 11 medium links, only after "Confirm policy link"), "Edit", "Discard AI draft". The AI draft can be edited too, but it can only be sent once the live check is clear.
 5. **Internal handovers (E4).** One card per internal message: Reparaturfreigabe to Autohaus Brandl, handover to the Personenschaden team, approval request to the team lead. Each card shows the recipient, subject, text, due time and "Send handover".
 6. **Timeline.** Inbound messages on the left and outbound on the right, each with a channel icon, time, read receipt and attachments. Lena's earlier draft decisions appear (sent unchanged, edited, discarded). Calls appear with the captured fields and a collapsible transcript.
-7. **Policy and linking** (collapsed). Policy fields, match evidence, the runner-up, and the plate discrepancy ("reported M-JG 8991, policy M-JK 8991").
+7. **Policy and linking.** Policy fields, the points breakdown per identifier, score, confidence, the runner-up, and the plate discrepancy ("reported M-JG 8991, policy M-JK 8991"). Open by default when the tool made the link, collapsed for links from the export.
 
 ---
 
@@ -769,7 +772,23 @@ This page is written for the assessors and reads top to bottom:
 8. What we left out, and why
 9. Glossary of German terms
 
-### 16.2 Raw data (G4)
+### 16.2 Joins (`#/joins`, P12)
+
+How every record is connected, in three tables. All values come from the run that built the site, so the page is always as fresh as the data.
+
+| Table | Rows ✓ | Columns |
+|---|---:|---|
+| Policy links | 270 claims (69 linked by the tool, 201 from the export, cross-checked) | claim, channel, policy, method, **score with a points breakdown** (e.g. plate +4, phone +4, name +2 = 10), **confidence chip**, runner-up, notes (e.g. plate misheard), status (confirmed / needs confirmation / open) |
+| Message links | 11 replies to the noreply address | message, sender, subject, linked claim, **every method and whether they agree** (8: claim number in the subject *and* sender address; 3: sender address only) |
+| Duplicate merges | 21 pairs | kept claim, merged claim, channels and times, shared policy and event date, reason ("older claim kept, R4") |
+
+What the export shows, joined: the 69 claims without a policy are 31 voice calls, 24 WhatsApp messages and 14 e-mails. 48 of them belong to the 48 policies that have no other claim. The other 21 are the second report of a damage event already in the queue: 17 voice calls (11 with the exact plate, 6 with a misheard one) that came *before* an app or e-mail report of the same car, and 4 WhatsApp messages that came after an app report. R4 keeps the older claim, so in the 17 voice pairs the voice claim stays and the later app or e-mail claim is merged into it. Example: Lukas Huber, M-AX 1743E, calls at 18:37 (KS-26-110372) and reports again in the app at 02:17 (KS-26-116497). 270 claims minus 21 merged = 249 damage events = 249 policies.
+
+A badge in the top bar shows **open joins** (now 0). If a future export brings a claim nobody can link, it appears here as "open", its work item goes to Lena with "No policy could be matched", and the count turns critical.
+
+In the worklist, a **Link** column shows the confidence chip for every row ("Export", "Tool, high 10", "Tool, medium 4"). In the detail panel, the policy section is open by default whenever the tool made the link, and shows the same points breakdown.
+
+### 16.3 Raw data (G4)
 
 Tabs for README and the 7 sheets, with row counts. The table is virtualised, with a search box and per-column filters. Id cells link across: a claim id jumps to its row or work item, a policy id to the policy, a message id to the message. Rows the tool changed carry a badge, for example "Policy linked by the tool" on 69 claims and "Linked by the tool" on 11 messages. This view proves that the prototype uses the data from the sheet.
 
