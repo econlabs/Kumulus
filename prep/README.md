@@ -44,6 +44,7 @@ Options:
 | 7. Check drafts | `checks.py` | Every pending AI draft gets flags with severity `block` / `warn`: cover promised, deductible ignored, cover on a liability-only policy, no do-not-drive warning, duplicate reply, promises the handbook does not back, questions left unanswered, documents asked for again. | R1-R7 |
 | 8. Triage | `triage.py` | One work item per damage event, sorted into a lane with reasons, actions and a merged timeline. | |
 | 9. Suggest replies | `replies.py` | Handbook-grounded replies. Anything the handbook doesn't settle becomes a `[[LENA: ...]]` placeholder. Our own suggestions run through the same checks. | |
+| 9b. Handbook ledger | `handbook.py` | After everything is collected, every handbook rule (covers, deductible, items in the car, mobility, R1–R7) is evaluated for every work item: applies, status (violation / action / ok / not applicable), reason, evidence, source. R6 is decided per item from known amounts, the assessor's report and Lena's messages. | all |
 | 10. Ground truth | `history.py` | Lena's 91 pre-storm decisions (sent / edited / discarded) are used to test the checks. | |
 
 ## What it finds in this export

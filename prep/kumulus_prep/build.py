@@ -7,7 +7,7 @@ from collections import Counter
 from datetime import date, datetime
 from pathlib import Path
 
-from . import __version__
+from . import __version__, handbook
 from .history import evaluate_history
 from .linking import group_claims, link_orphan_messages, resolve_policies
 from .loader import load_dataset
@@ -63,6 +63,7 @@ def assemble(ds, rules, now, matches, orphan_links, groups, items, history) -> d
         pol = it.pop("policy_row")
         it["policy"] = _plain(pol)
         it["master_claim_status"] = master["status"]
+        it["rule_checks"] = handbook.evaluate(it, rules)
         work_items.append(it)
 
     pending = [d for it in items for d in it["ai_drafts"]]
@@ -118,6 +119,7 @@ def assemble(ds, rules, now, matches, orphan_links, groups, items, history) -> d
             "resends_of_lena_text": sum(1 for m in customer_msgs if m.get("origin") == "resend_of_lena_message"),
         },
         "question_clusters": question_clusters(items, rules),
+        "handbook_checks": handbook.summarize(work_items),
         "lena_baseline": {k: history[k] for k in ("handled_drafts", "status_counts", "unchanged_rate",
                                                    "checker_vs_lena", "recall_on_lena_changes",
                                                    "clean_rate_on_unchanged", "flags_removed_by_lena_edits",
@@ -203,6 +205,12 @@ def render_report(data: dict) -> str:
     for lane, v in s["lanes"].items():
         lines.append(f"| {lane} | {v['label']} | {v['work_items']} | {v['claims']} | {v['storm_work_items']} |")
 
+    lines += ["", "## Handbook check per work item", "",
+              "Every rule evaluated for every work item (violation = a pending AI draft breaks it).", "",
+              "| Rule | Applies | Violation | Action | OK | Not applicable |", "|---|---:|---:|---:|---:|---:|"]
+    for rule, v in s["handbook_checks"].items():
+        lines.append(f"| {v['title']} | {v['applies']} | {v['violation']} | {v['action']} | {v['ok']} | "
+                     f"{v['not_applicable']} |")
     lines += ["", "## Deadlines", "", "| Due | State | Claim | Customer | What | Rule |", "|---|---|---|---|---|---|"]
     for d in data["deadlines"]:
         lines.append(f"| {d['due_at'].replace('T', ' ')} | {d['state']} | {d['claim_id']} | {d['customer']} | "

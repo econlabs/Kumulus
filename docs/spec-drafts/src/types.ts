@@ -206,6 +206,19 @@ export interface SuggestedMessage {
   handbook_gap?: boolean;        // P5: Claude text answers something the handbook does not settle
 }
 
+/** P15: one entry per handbook rule, for every work item. */
+export type RuleId = 'COVER' | 'DEDUCTIBLE' | 'ITEMS' | 'MOB' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7';
+export interface RuleCheck {
+  rule: RuleId;
+  title: string;
+  applies: boolean;
+  status: 'violation' | 'action' | 'ok' | 'not_applicable';
+  why: string;
+  evidence: string | null;
+  source: string | null;
+  drafts_breaking: string[];   // pending AI drafts with a block flag against this rule
+}
+
 export interface WorkAction {
   type: ActionType;
   rule: string | null;
@@ -298,6 +311,7 @@ export interface WorkItem {
   policy_matches: Record<string, PolicyMatch>; // claim_id -> match
   policy: Policy;
   timeline: TimelineEvent[];
+  rule_checks: RuleCheck[];              // P15
 }
 
 export interface Claim {
@@ -351,6 +365,7 @@ export interface Summary {
     with_block_flags: number; resends_of_lena_text: number;
   };
   question_clusters: QuestionCluster[];
+  handbook_checks: Record<RuleId, { title: string; applies: number; violation: number; action: number; ok: number; not_applicable: number }>;
   lena_baseline: {
     handled_drafts: number;
     status_counts: Record<string, number>;

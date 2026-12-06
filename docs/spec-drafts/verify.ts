@@ -92,6 +92,8 @@ expect('R7 deadlines by day: before Tue / Tue / Wed', [
   items.flatMap((it) => it.deadlines).filter((x) => x.kind === 'reply_sla' && x.due_at < '2026-07-14').length,
   items.flatMap((it) => it.deadlines).filter((x) => x.kind === 'reply_sla' && x.due_at.startsWith('2026-07-14')).length,
   items.flatMap((it) => it.deadlines).filter((x) => x.kind === 'reply_sla' && x.due_at.startsWith('2026-07-15')).length], [17, 131, 60]);
+expect('P15: 11 handbook entries for every item', items.every((it) => it.rule_checks.length === 11), true);
+expect('P15: R6 decisions', countBy(items, (it) => it.rule_checks.find((e) => e.rule === 'R6')!.status), { action: 212, ok: 35, not_applicable: 2 });
 const pd = data.summary.pending_drafts;
 expect('F3: pending AI drafts, all blocked, storm drafts confirming cover', [pd.total, pd.verdicts.block, pd.storm_drafts_confirming_cover], [213, 213, 210]);
 expect('F3: deductible ignored, photos asked again, glass in 48 h',
