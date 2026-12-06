@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 5 (D-2, D-3, D-11 to D-14 and F5 decided; P12 joins added; repo goes public). Nothing is built from this spec until Max approves it. |
+| Status | Draft 6 (D-2, D-3, D-11 to D-14 and F5 decided; P12–P14 added; repo goes public). Nothing is built from this spec until Max approves it. |
 | Date | 6 December 2026 |
 | Repository | `econlabs/Kumulus` (private while we build, public when GitHub Pages goes live) |
 | Data basis | `data/Kumulus - Claims Export 14 July 2026.xlsx`, pipeline `kumulus_prep 0.1.0`, rules version `2026-12-04.1`, snapshot Tue 14 July 2026, 07:45 |
@@ -383,6 +383,7 @@ All timestamps are Europe/Berlin wall-clock strings without an offset (`2026-07-
 | P11 | Deadline provenance, stored per deadline and per claim. Each deadline gets `source = {type: "computed" \| "text" \| "mixed", from: "claims.opened_at" \| "messages.MSG-…" \| "claims.notes", quote}` and a one-line `why` ("R7: claim opened 13.07. 18:37, no reply yet, + 1 working day"). Each claim gets `next_due` with the same fields. The pipeline also writes `output/deadlines.csv`, one row per deadline (work item, claim, kind, rule, due time, hard, source type, source, quote, why), and the raw data view shows it as an eighth tab, "Deadlines". | Max: every claim needs its due time and the reason, computed and stored where anyone can check it. Today the due time and rule are stored, but the source is only implicit for R7. | every deadline has a source; CSV rows = 218 |
 | P12 | Transparent joins, computed on every run. (1) Every policy link stores its points per identifier: `points = [{identifier: "plate", on_claim: "M-JG 8991", on_policy: "M-JK 8991", points: 2, note: "one character differs"}, …]`, the total, the confidence rule (high ≥ 6, medium ≥ 4, lead over the runner-up ≥ 1 point) and the runner-up with its score. The 201 links from the export get the same breakdown, as a cross-check. (2) Every orphan message stores *all* methods that were tried (claim number in the subject, sender address → policy → claim) and whether they agree. (3) Every duplicate merge stores both claims, channels and times, the shared policy and event date, and why the kept claim is kept (the older one, R4). (4) `output/joins.csv`: one row per join (kind, from, to, method, score, confidence, points, runner-up, status). (5) `summary.joins` with counts per status, including **open**: unresolved claims, unlinked messages and unconfirmed medium links. (6) Invariant tests: every claim, message and policy ends in exactly one state; nothing is silently open. | Max: how we join must be traceable, recomputed before every start, with confidence and score always visible. | 69 + 201 links with points; 11 messages, 8 with two agreeing methods and 3 by sender only ✓; 21 merges; open = 0 now |
 | P13 | Voice calls: (1) the join call → claim is direct via `claim_id` (40 of 40, no scoring); the pipeline cross-checks the call against the claim and stores the result in the joins (name, plate, phone 40 of 40 equal; captured policy number 9 of 9 equal to the claim's; location 37 of 40 equal, the 3 others differ only in the district name). (2) District aliases in `rules.json` ("Messestadt Riem" → "Riem"), so the Location tab doesn't split one place in two. | The claims tab already carries what the voice agent captured; the calls tab adds the transcript (via `call_id`), the caller's phone for SMS replies and the call time. The cross-check proves the copy is faithful. | 40 calls linked; Location tab shows Riem 41 |
+| P14 | Plausibility checks between sources, on every run (Max, 6 Dec: "always check whether the information contradicts itself"). Each check compares two sources for the same fact and stores `consistency = [{check, sources, a, b, result: ok \| conflict \| info, rule}]` per work item, plus counts in `summary.consistency`. A **conflict** adds the reason "Sources contradict: …", makes the item ineligible for the batch and shows both sides with their source; the customer's own latest words win over a form, and Lena decides. The list of checks and today's results is in section 16.3. | Data from a voice agent, forms, customers and the export can disagree. Nothing that contradicts itself may go out unchecked. | counts in 16.4 asserted by tests |
 | P9 | Net amounts confirmed: the repair-approval deadline says "Both amounts are net (confirmed)" instead of the assumption, and the README assumption 1 is updated | Max confirmed the numbers are net. €3,860 estimate against €3,910 assessor: within 10 %, so Lena may approve (R3). | text check |
 
 ---
@@ -789,7 +790,30 @@ A badge in the top bar shows **open joins** (now 0). If a future export brings a
 
 In the worklist, a **Link** column shows the confidence chip for every row ("Export", "Tool, high 10", "Tool, medium 4"). In the detail panel, the policy section is open by default whenever the tool made the link, and shows the same points breakdown.
 
-### 16.3 Raw data (G4)
+### 16.3 Plausibility checks (P14)
+
+Every run compares sources that describe the same fact. Results on the export (scan of 6 Dec):
+
+| # | Check | Sources compared | Result now |
+|---|---|---|---|
+| 1 | Name, phone, e-mail and plate on the claim against the policy | claims ↔ policies | 6 plates differ (misheard by the voice agent, one character); 0 names, phones or e-mails differ |
+| 2 | What the voice agent captured against the claim | voice_calls ↔ claims | name, plate, phone, damage 40 of 40 equal; policy number 9 of 9; location 37 of 40, the 3 others only name the district differently |
+| 3 | Intake form against the customer's own words (glass, water, drivable) | intake summary ↔ messages and transcripts | **2 conflicts:** form says "Glass broken: no", customer writes "There is glass all over the seats." The customer's words win and both items are flagged |
+| 4 | Event type and date against the storm | claims | all 210 hail claims dated 13 July and opened after 18:20; 1 other claim on the storm day (manoeuvring damage at 17:12, before the storm) stays a non-storm claim |
+| 5 | Both claims of a duplicate pair agree | claims ↔ claims | 21 of 21 pairs: same policy, date and event type |
+| 6 | Claim status against what has arrived | status ↔ messages | **11** claims say "waiting on customer" although the customer answered (via the noreply address) |
+| 7 | Promises against status | Lena's messages ↔ status | **3** payouts promised "within five working days", still `payout_pending` |
+| 8 | Lawyer's claimant against the driver the customer named | letter ↔ customer messages | **4 of 4** differ (owner vs driver?), checked before any answer |
+| 9 | Customer's belief against the policy | customer text ↔ coverage | **1** customer believes they are fully covered; the policy doesn't pay for the damage |
+| 10 | Car and plate mentioned in texts against the policy | messages ↔ policies | 61 brand mentions and 67 plates: 0 contradictions |
+| 11 | Workshop estimate against the assessor | messages | 1 approval: €3,860 against €3,910, both net (confirmed), within 10 % |
+| 12 | Rental end against the date the car is ready | claim note ↔ workshop message | **1:** ready around 22 July, 8 days after day 14 |
+| 13 | Timestamps (read before sent, sent before drafted) | messages, drafts | 0 |
+| 14 | Every outgoing text against the facts | AI drafts and suggestions ↔ policy, signals, handbook | the 30+ checks of section 14.4 |
+
+The export is consistent apart from the rows in bold and the six misheard plates; each of them is shown in the item's detail ("Sources disagree") and on the How it works page.
+
+### 16.4 Raw data (G4)
 
 Tabs for README and the 7 sheets, with row counts. The table is virtualised, with a search box and per-column filters. Id cells link across: a claim id jumps to its row or work item, a policy id to the policy, a message id to the message. Rows the tool changed carry a badge, for example "Policy linked by the tool" on 69 claims and "Linked by the tool" on 11 messages. This view proves that the prototype uses the data from the sheet.
 
