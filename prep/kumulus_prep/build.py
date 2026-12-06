@@ -60,6 +60,7 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
     store.write_results(db_path, data)
     data["meta"]["database"] = db_path.name if not tmp else None
     data["meta"]["imports"] = store.imports(db_path)
+    data["meta"]["after_snapshot"] = store.rows_after(db_path, now.strftime("%Y-%m-%d %H:%M"))
     if tmp:
         tmp.cleanup()
     if out_dir:
@@ -213,8 +214,12 @@ def render_report(data: dict) -> str:
         *[f"| {i['id']} | {i['mode']} | {i['file']} | {sum(c['inserted'] for c in i['rows'].values())} | "
           f"{sum(c['identical'] for c in i['rows'].values())} | {sum(c['conflicts'] for c in i['rows'].values())} | "
           f"{len(i['issues'])} |" for i in meta.get("imports", [])],
-        *[f"- Import {i['id']}, {x['tab']} row {x['row']}: {x['kind']}, {x['detail']}"
+        *[f"- Import {i['id']}, {x['tab']}" + (f" row {x['row']}" if x["row"] else "") + f": {x['kind']}, {x['detail']}"
           for i in meta.get("imports", []) for x in i["issues"]],
+        *([""] + [f"**Warning: data later than the snapshot {meta['snapshot_at'].replace('T', ' ')} is not used.** "
+                  "Re-run with a later `--snapshot` to include it."] +
+          [f"- {a['tab']}.{a['column']}: {a['rows']} row(s), latest {a['latest']}"
+           for a in meta.get("after_snapshot", [])] if meta.get("after_snapshot") else []),
         "",
         "## Queue clean-up (done by the tool before 08:00)",
         "",

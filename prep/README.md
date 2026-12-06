@@ -19,7 +19,7 @@ Deadlines today: 12:00 KS-26-104234 repair approval; 17:12 KS-26-104111 Personen
 cd prep
 pip install -r requirements.txt
 python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --out output
-python -m pytest -q            # 31 tests; or: python tests/test_pipeline.py
+python -m pytest -q            # 32 tests; or: python tests/test_pipeline.py
 
 # new rows during the onsite session (any tabs, .xlsx or CSV folder): added, never overwritten
 python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" --append "../data/extra/new rows.xlsx" --out output
@@ -28,7 +28,9 @@ python -m kumulus_prep.store --db output/kumulus.db --append "new rows.xlsx"
 python -m kumulus_prep --input output/kumulus.db --out output
 ```
 
-CI appends every `.xlsx` in [`../data/extra/`](../data/extra/README.md) in name order.
+CI appends every `.xlsx` in [`../data/extra/`](../data/extra/README.md) in name order. Rows later than the
+snapshot (Tue 07:45) are stored but not used until the clock is moved with `--snapshot "2026-07-14 11:00"`;
+the run warns about them. Sheets the pipeline doesn't know are stored as their own `raw_*` table and reported.
 
 Every run goes through a SQLite database, `output/kumulus.db`:
 

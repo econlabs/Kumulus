@@ -26,7 +26,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Import {imp['id']} ({imp['mode']}) {imp['file']}: {rows or 'no new rows'}; "
               f"{len(imp['issues'])} issue(s)")
         for i in imp["issues"]:
-            print(f"  {i['kind']} {i['tab']} row {i['row']}: {i['detail']}")
+            print(f"  {i['kind']} {i['tab']}" + (f" row {i['row']}" if i["row"] else "") + f": {i['detail']}")
+    for a in data["meta"]["after_snapshot"]:
+        print(f"WARNING {a['tab']}.{a['column']}: {a['rows']} row(s) later than the snapshot "
+              f"{data['meta']['snapshot_at']} (latest {a['latest']}) are not used. Re-run with --snapshot.")
     q, lanes = data["summary"]["queue"], data["summary"]["lanes"]
     print(f"{q['claims']} claims -> {q['work_items']} work items "
           f"({q['duplicate_claims_merged']} duplicates merged, {q['policies_linked_by_tool']} policies linked, "

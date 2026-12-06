@@ -30,6 +30,7 @@ import csv
 import datetime as dt
 import hashlib
 import json
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -71,47 +72,61 @@ def sql_value(value):
     return value
 
 
-def read_export(path: Path, tabs: list[str] | None = None) -> tuple[dict[str, list[tuple[int, dict]]], list[str]]:
-    """Rows per tab as (sheet row number, {column: value}), plus the README lines.
+def table_key(sheet: str) -> str:
+    """The table suffix for a sheet name: raw_<key>. The 7 export tabs keep their names."""
+    return re.sub(r"[^0-9A-Za-z_]+", "_", str(sheet)).strip("_").lower() or "sheet"
 
-    Accepts the .xlsx export or a folder with one CSV per tab (only the tabs present are read when
-    `tabs` is None and the input is used for --append)."""
+
+def _csv_tab(stem: str) -> str:
+    known = [t for t in TABS if t in stem]
+    if known:
+        return max(known, key=len)
+    return table_key(stem.rsplit(" - ", 1)[-1])
+
+
+def read_export(path: Path) -> tuple[dict[str, list[tuple[int, dict]]], list, dict[str, str]]:
+    """Every sheet (or CSV file) of an export as (row number in the file, {column: value}) per tab, the
+    README lines, and the original sheet name per tab. Sheets the pipeline doesn't know are read too:
+    everything in the file goes into the database."""
     path = Path(path)
-    data, readme = {}, []
+    data, readme, names = {}, [], {}
     if path.is_dir():
-        for tab in tabs or TABS:
-            files = list(path.glob(f"*{tab}*.csv"))
-            if not files:
-                if tabs is None:
-                    continue
-                raise ValueError(f"No CSV for tab '{tab}' in {path}")
-            with open(files[0], encoding="utf-8-sig", newline="") as fh:
+        for f in sorted(path.glob("*.csv")):
+            tab = _csv_tab(f.stem)
+            with open(f, encoding="utf-8-sig", newline="") as fh:
                 rows = list(csv.reader(fh))
-            header = rows[0]
+            if not rows:
+                continue
+            header = [str(h).strip() if h is not None else "" for h in rows[0]]
             data[tab] = [(i, {h: sql_value(v) for h, v in zip(header, r) if h})
                          for i, r in enumerate(rows[1:], start=2) if any(c.strip() for c in r)]
-        return data, readme
+            names[tab] = f.name
+        return data, readme, names
 
     import openpyxl
 
     wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
-    for tab in tabs or [t for t in TABS if t in wb.sheetnames]:
-        if tab not in wb.sheetnames:
-            raise ValueError(f"{path.name} is missing tab '{tab}'")
-        rows = wb[tab].iter_rows(values_only=True)
-        header = [h for h in next(rows)]
+    for sheet in wb.sheetnames:
+        if sheet == "README":
+            for i, values in enumerate(wb[sheet].iter_rows(values_only=True), start=1):
+                cells = [str(v) for v in values if v not in (None, "")]
+                if cells:
+                    readme.append((i, " | ".join(cells)))
+            continue
+        rows = wb[sheet].iter_rows(values_only=True)
+        try:
+            header = [str(h).strip() if h is not None else "" for h in next(rows)]
+        except StopIteration:
+            continue
         out = []
         for i, values in enumerate(rows, start=2):
             record = {h: sql_value(v) for h, v in zip(header, values) if h}
             if any(v is not None for v in record.values()):
                 out.append((i, record))
+        tab = sheet if sheet in TABS else table_key(sheet)
         data[tab] = out
-    if "README" in wb.sheetnames:
-        for i, values in enumerate(wb["README"].iter_rows(values_only=True), start=1):
-            cells = [str(v) for v in values if v not in (None, "")]
-            if cells:
-                readme.append((i, " | ".join(cells)))
-    return data, readme
+        names[tab] = sheet
+    return data, readme, names
 
 
 def _sha256(path: Path) -> str:
@@ -160,48 +175,67 @@ def _columns(con: sqlite3.Connection, table: str) -> list[str]:
 def import_export(source: str | Path, db_path: str | Path) -> dict:
     """Build a fresh database from a complete export. Returns the import summary."""
     source, db_path = Path(source), Path(db_path)
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    if db_path.exists():
-        db_path.unlink()
-    data, readme = read_export(source, TABS if not source.is_dir() else None)
+    data, readme, names = read_export(source)
     missing = [t for t in TABS if t not in data]
     if missing:
         raise ValueError(f"{source.name}: missing tabs {missing}")
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    if db_path.exists():
+        db_path.unlink()
     con = sqlite3.connect(db_path)
     try:
         _base_schema(con)
-        for tab in TABS:
-            columns = list(dict.fromkeys(c for _, r in data[tab] for c in r)) or []
-            _create_raw_table(con, tab, columns)
-        return _insert(con, source, "full", data, readme)
+        notes = _prepare_tables(con, data, names)
+        return _insert(con, source, "full", data, readme, notes)
     finally:
         con.close()
 
 
 def append_export(source: str | Path, db_path: str | Path) -> dict:
-    """Add the rows of an extra file (any subset of tabs) to an existing database."""
+    """Add the rows of an extra file (any subset of tabs, also new ones) to an existing database."""
     source, db_path = Path(source), Path(db_path)
     if not db_path.exists():
         raise FileNotFoundError(f"{db_path} doesn't exist; run a full import first")
-    data, readme = read_export(source)
+    data, readme, names = read_export(source)
     con = sqlite3.connect(db_path)
     try:
-        for tab, rows in data.items():
-            existing = _columns(con, f"raw_{tab}")
-            for c in dict.fromkeys(c for _, r in rows for c in r):
-                if c not in existing:     # a new column in new data is kept, not dropped
-                    con.execute(f'ALTER TABLE "raw_{tab}" ADD COLUMN "{c}"')
-        return _insert(con, source, "append", data, readme)
+        notes = _prepare_tables(con, data, names)
+        return _insert(con, source, "append", data, readme, notes)
     finally:
         con.close()
 
 
-def _insert(con: sqlite3.Connection, source: Path, mode: str, data: dict, readme: list) -> dict:
+def _prepare_tables(con: sqlite3.Connection, data: dict, names: dict) -> list[tuple]:
+    """Create missing tables and columns. Nothing in the file is dropped; what the pipeline doesn't
+    use is stored as well and reported, so it is visible rather than silently ignored."""
+    notes = []
+    for tab, rows in data.items():
+        columns = list(dict.fromkeys(c for _, r in rows for c in r))
+        exists = con.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+                             (f"raw_{tab}",)).fetchone()
+        if not exists:
+            _create_raw_table(con, tab, columns)
+            if tab not in TABS:
+                notes.append(("unknown_tab", tab, None,
+                              f"Sheet '{names.get(tab, tab)}' ({len(rows)} rows) stored as raw_{tab}; "
+                              "the pipeline doesn't use it yet."))
+            continue
+        existing = _columns(con, f"raw_{tab}")
+        for c in columns:
+            if c not in existing:
+                con.execute(f'ALTER TABLE "raw_{tab}" ADD COLUMN "{c}"')
+                notes.append(("new_column", tab, None,
+                              f"Column '{c}' added to raw_{tab}; the pipeline doesn't use it yet."))
+    return notes
+
+
+def _insert(con: sqlite3.Connection, source: Path, mode: str, data: dict, readme: list,
+            notes: list[tuple] | None = None) -> dict:
     now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     cur = con.execute("INSERT INTO import_log (file, sha256, mode, imported_at, rows_json) VALUES (?,?,?,?,?)",
                       (source.name, _sha256(source), mode, now, "{}"))
     import_id = cur.lastrowid
-    counts, issues = {}, []
+    counts, issues = {}, list(notes or [])
     for tab, rows in data.items():
         pk = PRIMARY_KEYS.get(tab)
         inserted = identical = conflicts = 0
@@ -297,6 +331,29 @@ def imports(db_path: str | Path) -> list[dict]:
                 "SELECT kind, tab, row, detail FROM import_issues WHERE import_id = ? ORDER BY id", (iid,))]
             out.append({"id": iid, "file": file, "sha256": sha, "mode": mode, "imported_at": at,
                         "rows": json.loads(rows), "issues": issues})
+        return out
+    finally:
+        con.close()
+
+
+def rows_after(db_path: str | Path, moment: str) -> list[dict]:
+    """Rows with a timestamp later than `moment` ('YYYY-MM-DD HH:MM'), per tab and column.
+
+    The pipeline works as of its snapshot; anything later is not yet visible to it. New data from the
+    onsite session usually is later, so this is reported loudly instead of being silently ignored."""
+    from .loader import TIMESTAMP_FIELDS
+    con = sqlite3.connect(db_path)
+    try:
+        out = []
+        for tab, cols in TIMESTAMP_FIELDS.items():
+            have = _columns(con, f"raw_{tab}")
+            for c in cols:
+                if c not in have:
+                    continue
+                n, latest = con.execute(f'SELECT COUNT(*), MAX("{c}") FROM "raw_{tab}" WHERE "{c}" > ?',
+                                        (moment,)).fetchone()
+                if n:
+                    out.append({"tab": tab, "column": c, "rows": n, "latest": latest})
         return out
     finally:
         con.close()
@@ -453,7 +510,7 @@ def main(argv: list[str] | None = None) -> int:
     for tab, c in result["rows"].items():
         print(f"{tab:18} inserted {c['inserted']:4}  identical {c['identical']:4}  conflicts {c['conflicts']:3}")
     for i in result["issues"]:
-        print(f"ISSUE {i['kind']} {i['tab']} row {i['row']}: {i['detail']}")
+        print(f"ISSUE {i['kind']} {i['tab']}" + (f" row {i['row']}" if i["row"] else "") + f": {i['detail']}")
     print(f"{'Imported' if args.full else 'Appended'} {result['file']} into {args.db}. "
           f"Re-run: python -m kumulus_prep --input {args.db} --out output")
     return 0

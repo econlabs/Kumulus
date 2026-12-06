@@ -348,6 +348,39 @@ def test_pipeline_with_appended_rows():
     assert lost["claim_id"] is None and "KS-26-999999" in lost["notes"][0]
 
 
+
+def test_late_data_is_reported_and_used_with_a_later_snapshot():
+    """Rows from the onsite session are later than 07:45. They are never silently dropped: as of 07:45
+    they are reported as not yet visible; with the clock moved on, the same rules use them."""
+    import sqlite3
+    with tempfile.TemporaryDirectory() as tmp:
+        extra = Path(tmp) / "extra"
+        extra.mkdir()
+        with open(extra / "late - messages.csv", "w", newline="", encoding="utf-8") as fh:
+            csv.writer(fh).writerows([
+                ["message_id", "claim_id", "sent_at", "channel", "direction", "author", "sender_address", "body"],
+                ["MSG-99997", "KS-26-110372", "2026-07-14 10:15", "app", "inbound", "Lukas Huber", "Kumulus app",
+                 "Can I still drive the car? The windscreen has a crack now."]])
+        with open(extra / "late - hotline notes.csv", "w", newline="", encoding="utf-8") as fh:
+            csv.writer(fh).writerows([["note_id", "claim_id", "text"], ["N-1", "KS-26-110372", "Called at 10:20"]])
+        item = lambda d: next(w for w in d["work_items"] if w["id"] == "KS-26-110372")  # noqa: E731
+
+        early = run(INPUT, out_dir=None, append=[extra])
+        assert early["meta"]["after_snapshot"] == [
+            {"tab": "messages", "column": "sent_at", "rows": 1, "latest": "2026-07-14 10:15"}]
+        assert item(early)["lane"] == "batch"
+        notes = [i for i in early["meta"]["imports"][1]["issues"] if i["kind"] == "unknown_tab"]
+        assert len(notes) == 1 and "raw_hotline_notes" in notes[0]["detail"]
+
+        out = Path(tmp) / "out"
+        late = run(INPUT, out_dir=out, append=[extra], snapshot="2026-07-14 11:00")
+        assert late["meta"]["after_snapshot"] == []
+        assert item(late)["lane"] == "safety" and item(late)["signals"]["glass_broken"]
+        con = sqlite3.connect(out / "kumulus.db")
+        assert con.execute("SELECT text FROM raw_hotline_notes").fetchall() == [("Called at 10:20",)]
+        con.close()
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in sorted(globals().items()):
