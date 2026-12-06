@@ -8,7 +8,7 @@ export type LocalDate = string;
 
 export type Lane = 'today' | 'overdue' | 'review' | 'safety' | 'batch' | 'follow_up' | 'no_action';
 /** Review is split in four (decision D5). Set by the pipeline (P3); derived in the app until then. */
-export type SubLane = 'lawyer' | 'not_covered' | 'call' | 'questions';
+export type SubLane = 'lawyer' | 'not_covered' | 'call' | 'questions' | 'confirm_link';
 export type Cover = 'Haftpflicht' | 'Teilkasko' | 'Vollkasko';
 export type Channel = 'app' | 'email' | 'whatsapp' | 'voice' | 'phone' | 'system' | 'sms';
 export type ReplyChannel = 'app' | 'email' | 'whatsapp' | 'sms';

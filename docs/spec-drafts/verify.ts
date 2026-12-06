@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import type { CheckPatterns, IntentSpec, KumulusData } from './src/types';
 import { countdown, formatDue, formatTime, toMin } from './src/time';
-import { GROUP_TABS, WORK_PLAN, comparator, groupItems, stepOf } from './src/workplan';
+import { GROUP_TABS, WORK_PLAN, comparator, deadlineAlerts, groupItems, hasUnconfirmedLink, stepOf } from './src/workplan';
 import { heroMetric, type UserAction } from './src/metric';
 import { applyAnswer, openSlotCount, parseSlots } from './src/placeholders';
 import { checkText, contextFor } from './src/checks';
@@ -32,7 +32,7 @@ expect('formatDue next day', formatDue(toMin('2026-07-15T07:36'), now), 'Wed 15 
 // --- work plan -------------------------------------------------------------------------------
 const perStep = Object.fromEntries(WORK_PLAN.map((s) => [s.id, items.filter((it) => stepOf(it) === s.id).length]));
 expect('items per work-plan step', perStep, {
-  today: 3, safety: 21, overdue: 13, batch: 69, questions: 49, not_covered: 28, call: 22, lawyer: 4, follow_up: 14, no_action: 26,
+  today: 3, safety: 21, overdue: 13, batch: 65, confirm_link: 4, questions: 49, not_covered: 28, call: 22, lawyer: 4, follow_up: 14, no_action: 26,
 });
 
 const sorted = [...items].sort(comparator('urgency', now));
@@ -56,15 +56,15 @@ expect('question tab: biggest group', [q[0]?.title, q[0]?.items.length], ['Pleas
 const countBy = <T,>(xs: T[], f: (x: T) => string) => xs.reduce<Record<string, number>>((acc, x) => ((acc[f(x)] = (acc[f(x)] ?? 0) + 1), acc), {});
 const sizes = (by: Parameters<typeof groupItems>[1]) =>
   Object.fromEntries(groupItems(items, by, 'urgency', now, { questionLabels: labels }).map((g) => [g.id, g.items.length]));
-const needYou = ['today', 'safety', 'overdue', 'questions', 'not_covered', 'call', 'lawyer'];
+const needYou = ['today', 'safety', 'overdue', 'confirm_link', 'questions', 'not_covered', 'call', 'lawyer'];
 expect('split: need Lena / one approval / nothing today',
   [items.filter((it) => needYou.includes(stepOf(it))).length, items.filter((it) => stepOf(it) === 'batch').length,
-   items.filter((it) => ['follow_up', 'no_action'].includes(stepOf(it))).length], [140, 69, 40]);
+   items.filter((it) => ['follow_up', 'no_action'].includes(stepOf(it))).length], [144, 65, 40]);
 expect('due tab at 07:45', sizes('due'), { overdue: 16, later_today: 132, tomorrow: 60, later: 4, none: 37 });
 expect('channel tab', sizes('channel'), { app: 157, email: 53, whatsapp: 26, sms: 13 });
 expect('coverage tab', sizes('coverage'), { Teilkasko: 108, Vollkasko: 112, Haftpflicht: 29 });
 expect('location tab, top three', Object.entries(sizes('location')).slice(0, 3), [['Riem', 31], ['Isarvorstadt', 27], ['Sendling', 23]]);
-expect('batch by reply channel', countBy(items.filter((it) => it.lane === 'batch'), (it) => it.reply_channel), { app: 34, email: 18, whatsapp: 9, sms: 8 });
+expect('batch by reply channel', countBy(items.filter((it) => stepOf(it) === 'batch'), (it) => it.reply_channel), { app: 34, email: 18, whatsapp: 5, sms: 8 });
 const firstDue = (step: string) => items.filter((it) => stepOf(it) === step && it.next_due).map((it) => it.next_due!.due_at).sort()[0]?.slice(11);
 expect('first due in safety / batch', [firstDue('safety'), firstDue('batch')], ['18:34', '18:35']);
 expect('top-level deadlines', data.deadlines.length, 28);
@@ -96,13 +96,23 @@ expect('orphan replies sent between', [data.orphan_messages.map((o) => o.sent_at
 // --- the one number --------------------------------------------------------------------------
 const m0 = heroMetric(items, [], now);
 expect('hero at 07:45', [m0.inTime, m0.total, m0.open, formatTime(m0.nextDue!), m0.dueToday], [0, 189, 189, '18:34', 129]);
-const batch: UserAction[] = items.filter((it) => it.lane === 'batch').map((it, i) => ({
+const batch: UserAction[] = items.filter((it) => stepOf(it) === 'batch').map((it, i) => ({
   id: `a${i}`, at: toMin('2026-07-14T09:30'), type: 'send_reply', itemId: it.id, payload: { blockFlags: [], openSlots: 0 },
 }));
 const m1 = heroMetric(items, batch, toMin('2026-07-14T09:31'));
-expect('hero after batch approval at 09:30', [m1.inTime, (m1.share * 100).toFixed(1)], [69, '36.5']);
+expect('hero after batch approval at 09:30', [m1.inTime, (m1.share * 100).toFixed(1)], [65, '34.4']);
 const m2 = heroMetric(items, batch, toMin('2026-07-15T08:00'));
-expect('hero next morning, only the batch done', [m2.inTime, m2.missed, m2.open], [69, 120, 0]);
+expect('hero next morning, only the batch done', [m2.inTime, m2.missed, m2.open], [65, 124, 0]);
+
+// --- D-11 medium links, D-12 escalation, D-13 alerts ----------------------------------------------
+expect('items with a medium-confidence link, by step', countBy(items.filter(hasUnconfirmedLink), (it) => stepOf(it)),
+  { confirm_link: 4, questions: 4, safety: 2, not_covered: 1 });
+expect('no lawyer deadline is pulled into step 1 before Wed 08:00',
+  items.filter((it) => stepOf(it, toMin('2026-07-15T08:00')) === 'today').length, 3);
+expect('lawyer deadline escalates on its day', stepOf(items.find((it) => it.id === 'KS-26-107629')!, toMin('2026-07-17T08:00')), 'today');
+const al = (t: string) => deadlineAlerts(items, toMin(t), () => false);
+expect('alerts at 07:45 (all overdue)', [al('2026-07-14T07:45').length, al('2026-07-14T07:45').filter((a) => a.hard).length], [21, 0]);
+expect('alerts at 10:30: repair approval due 12:00 is first', al('2026-07-14T10:30')[0]?.title.slice(0, 31), 'Send the repair approval (Repar');
 
 // --- slots / answer once ---------------------------------------------------------------------
 const customerMsgs = items.flatMap((it) => it.suggested_messages.filter((mm) => mm.to === 'customer'));

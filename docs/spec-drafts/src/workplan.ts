@@ -4,7 +4,7 @@ import { DUE_BUCKETS, DUE_BUCKET_RANK, dueBucket, toMin, type Minutes } from './
 
 export type StepId =
   | 'today' | 'safety' | 'overdue' | 'batch'
-  | 'questions' | 'not_covered' | 'call' | 'lawyer'
+  | 'confirm_link' | 'questions' | 'not_covered' | 'call' | 'lawyer'
   | 'follow_up' | 'no_action';
 
 export interface Step {
@@ -32,16 +32,19 @@ export const WORK_PLAN: Step[] = [
   { id: 'batch', n: '4', lane: 'batch', title: 'Ready for batch approval', mode: 'batch',
     why: 'Every check passes and nothing needs a decision. A few minutes secure many first replies.',
     how: 'Read a few samples, then approve all.' },
-  { id: 'questions', n: '5a', lane: 'review', subLane: 'questions', title: 'Open questions', mode: 'answer',
+  { id: 'confirm_link', n: '5a', lane: 'review', subLane: 'confirm_link', title: 'Confirm the policy link', mode: 'fill_in',
+    why: 'Standard reply, but the policy was found by one identifier only (medium confidence). The reply names car and plate, so a wrong link would show a customer someone else\'s data (D-11).',
+    how: 'Check the evidence, confirm the link, then send.' },
+  { id: 'questions', n: '5b', lane: 'review', subLane: 'questions', title: 'Open questions', mode: 'answer',
     why: "Questions the handbook doesn't answer. The same few questions repeat across customers.",
     how: 'Answer each question type once, then check and send each reply.' },
-  { id: 'not_covered', n: '5b', lane: 'review', subLane: 'not_covered', title: 'Not covered', mode: 'fill_in',
+  { id: 'not_covered', n: '5c', lane: 'review', subLane: 'not_covered', title: 'Not covered', mode: 'fill_in',
     why: 'Haftpflicht only: hail damage to the own car is not paid. Telling a customer this always needs a human.',
     how: 'Check each reply, then send.' },
-  { id: 'call', n: '5c', lane: 'review', subLane: 'call', title: 'Calls', mode: 'call',
+  { id: 'call', n: '5d', lane: 'review', subLane: 'call', title: 'Calls', mode: 'call',
     why: 'The customer asked for a call or said they cannot use the app.',
     how: 'Call, log the call, send a short written summary.' },
-  { id: 'lawyer', n: '5d', lane: 'review', subLane: 'lawyer', title: 'Lawyer letters', mode: 'fill_in',
+  { id: 'lawyer', n: '5e', lane: 'review', subLane: 'lawyer', title: 'Lawyer letters', mode: 'fill_in',
     why: "Anspruchsschreiben with a 14-day deadline. The claimant isn't the driver the customer named.",
     how: 'Check the claimant, then answer before the deadline.' },
   { id: 'follow_up', n: '6', lane: 'follow_up', title: 'Follow-up', mode: 'fill_in',
@@ -64,7 +67,22 @@ export function subLaneOf(it: WorkItem): SubLane | undefined {
   return 'questions';
 }
 
-export function stepOf(it: WorkItem): StepId {
+/** D-11: a link found by one identifier only must be confirmed by Lena before any reply goes out. */
+export function hasUnconfirmedLink(it: WorkItem): boolean {
+  return Object.values(it.policy_matches).some((m) => m.method === 'matched' && m.confidence !== 'high');
+}
+
+const endOfDay = (now: Minutes): Minutes => (Math.floor(now / 1440) + 1) * 1440;
+
+/** D-12: a hard deadline that falls due on the (simulated) day pulls its item into step 1, whatever its lane. */
+export function hasHardDeadlineToday(it: WorkItem, now: Minutes): boolean {
+  return it.deadlines.some((d) => d.hard && toMin(d.due_at) < endOfDay(now));
+}
+
+export function stepOf(it: WorkItem, now?: Minutes): StepId {
+  if (now !== undefined && hasHardDeadlineToday(it, now)) return 'today';
+  // Until P10 lands in the pipeline, batch items with a medium link are moved here.
+  if (it.lane === 'batch' && hasUnconfirmedLink(it)) return 'confirm_link';
   return it.lane === 'review' ? (subLaneOf(it) as StepId) : (it.lane as StepId);
 }
 
@@ -96,7 +114,7 @@ export const SORTS: { id: SortBy; title: string; explain: string }[] = [
 type Key = (number | string)[];
 
 function urgencyKey(it: WorkItem, now: Minutes): Key {
-  const step = STEP_RANK.get(stepOf(it)) ?? 99;
+  const step = STEP_RANK.get(stepOf(it, now)) ?? 99;
   const due = dueOf(it);
   const dueMin = due ?? Number.MAX_SAFE_INTEGER;
   if (it.lane === 'today') return [step, dueMin, 0, 0, it.opened_at]; // strictly by the clock
@@ -163,7 +181,7 @@ export const districtOf = (it: WorkItem): string => it.location.split(',').pop()
 /** Keys an item belongs to. Only the question tab allows several groups per item. */
 function keysOf(it: WorkItem, by: GroupBy, now: Minutes): string[] {
   switch (by) {
-    case 'plan': return [stepOf(it)];
+    case 'plan': return [stepOf(it, now)];
     case 'due': return [dueBucket(dueOf(it), now)];
     case 'question': return it.open_questions.length ? [...new Set(it.open_questions.map((q) => q.id))] : ['none'];
     case 'channel': return [it.reply_channel];
@@ -203,4 +221,24 @@ function titleOf(by: GroupBy, id: string, questionLabels: Record<string, string>
     case 'coverage': return id === 'Haftpflicht' ? 'Haftpflicht (own car not covered)' : id;
     case 'location': return id;
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Deadline alerts (D-13): the bar under the top bar. Nothing due may go unnoticed.
+// ---------------------------------------------------------------------------------------------
+
+export interface DeadlineAlert { itemId: string; title: string; due: Minutes; level: 'overdue' | 'soon'; hard: boolean }
+
+/** Open deadlines that are overdue or due within `withinMin` minutes, hard deadlines first. */
+export function deadlineAlerts(items: WorkItem[], now: Minutes, isDone: (id: string) => boolean, withinMin = 120): DeadlineAlert[] {
+  const out: DeadlineAlert[] = [];
+  for (const it of items) {
+    if (isDone(it.id)) continue;
+    for (const d of it.deadlines) {
+      const due = toMin(d.due_at);
+      if (due - now > withinMin) continue;
+      out.push({ itemId: it.id, title: d.title, due, level: due < now ? 'overdue' : 'soon', hard: d.hard });
+    }
+  }
+  return out.sort((a, b) => Number(b.hard) - Number(a.hard) || a.due - b.due);
 }
