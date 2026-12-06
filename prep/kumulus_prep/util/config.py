@@ -18,8 +18,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-# The package lives in prep/kumulus_prep/util/, so the default files are three levels up, in prep/.
-PREP_DIR = Path(__file__).resolve().parent.parent.parent
+from ..paths import PREP_DIR
+
+# The two files the pipeline reads unless a test or the command line names others.
 DEFAULT_RULES = PREP_DIR / "rules.json"
 DEFAULT_CONFIG = PREP_DIR / "config.yaml"
 
