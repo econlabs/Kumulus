@@ -8,9 +8,10 @@ import { heroMetric, type UserAction } from './src/metric';
 import { applyAnswer, openSlotCount, parseSlots } from './src/placeholders';
 import { checkText, contextFor } from './src/checks';
 
-const [dataPath = '../../prep/output/kumulus_data.json', rulesPath = '../../prep/rules.json'] = process.argv.slice(2);
+const [dataPath = '../../prep/output/kumulus_data.json'] = process.argv.slice(2);
 const data = JSON.parse(readFileSync(dataPath, 'utf8')) as KumulusData;
-const rules = JSON.parse(readFileSync(rulesPath, 'utf8')) as { checks: CheckPatterns; intents: IntentSpec[] };
+// P6: the live checks use the patterns shipped in the JSON, the same the pipeline used.
+const rules: { checks: CheckPatterns; intents: IntentSpec[] } = data.rules;
 const items = data.work_items;
 let failures = 0;
 /** JSON with object keys sorted, so key order never makes two equal objects differ. */

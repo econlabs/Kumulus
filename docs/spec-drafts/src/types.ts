@@ -56,7 +56,6 @@ export interface Deadline {
   detail: string;
   claim_id: string;
   message_id?: string;
-  assumption?: string;
   data?: Record<string, string | number | boolean>;
 }
 
@@ -216,9 +215,11 @@ export interface SuggestedMessage {
   channel: string;
   recipient: string;
   subject: string | null;
-  /** Contains [[LENA: …]] slots where Lena must decide; P4 adds a key: [[LENA#flat_amount: …]]. */
+  /** Contains [[LENA: …]] slots where Lena must decide; question slots carry their type: [[LENA#flat_amount: …]] (P4). */
   text: string;
   placeholders: string[];
+  /** P4: the slots of the text in order; key = question type, or null for any other decision. */
+  slots: { key: string | null; prompt: string }[];
   before_sending: string[];
   needs_lena: boolean;
   basis: string[];
@@ -443,11 +444,19 @@ export interface KumulusData {
     handbook: { source: string; covers: Record<string, string>; rules: Record<string, string> };
     thresholds: Record<string, number | boolean>;
     autonomy: { note: string; auto_send_lanes: Lane[]; allowed_categories: MessageCategory[]; never_auto: string[] };
-    lanes: { order: Lane[]; labels: Record<Lane, string> };
+    lanes: {
+      order: Lane[]; labels: Record<Lane, string>;
+      review_sub_lanes: { order: SubLane[]; precedence: SubLane[]; labels: Record<SubLane, string> };  // P3
+    };
     coverage: Record<string, unknown>;
-    checks?: CheckPatterns;            // P6: patterns for the live checks
-    intents?: IntentSpec[];            // P6
-    glossary?: Record<string, string>; // P7: German terms -> English explanation
+    checks: CheckPatterns;             // P6: patterns for the live checks
+    intents: IntentSpec[];             // P6
+    intent_handling: { auto_answerable: string[] };
+    matching: Record<string, unknown>; // weights and confidence thresholds of the policy links
+    reading: Record<string, unknown>;  // P17: parameters and allowed values of the AI reading
+    glossary: { note: string; terms: { term: string; meaning: string; source: string }[] };  // P7
+    /** I12: which config keys come from the handbook and which are decisions, with the comment of each key. */
+    config: { handbook: string[]; decisions: string[]; notes: Record<string, string> };
   };
   summary: Summary;
   deadlines: QueueDeadline[];

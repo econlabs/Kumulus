@@ -9,7 +9,7 @@ from ..util import humanize_delta, iso
 
 def make_deadline(kind: str, rule: str, due: datetime, hard: bool, title: str, detail: str, claim_id: str,
                   now: datetime, **extra) -> dict:
-    """One deadline; ``extra`` adds kind-specific fields (message_id, data, assumption, source ...).
+    """One deadline; ``extra`` adds kind-specific fields (message_id, data, source ...).
 
     State: ``overdue`` before now, ``today`` until 23:59 of the snapshot day, else ``upcoming``.
     """

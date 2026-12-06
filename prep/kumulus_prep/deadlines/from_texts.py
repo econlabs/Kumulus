@@ -36,8 +36,9 @@ def repair_approval(msgs: list[dict], outbound: list[dict], P: dict, T: dict, no
         slot = rx(P["repair_slot"]).search(body)
         fallback = rx(P["next_slot"]).search(body)
         if ratio is not None:
-            verdict = (f"Estimate {fmt_eur(estimate)} net vs assessor {fmt_eur(assessor)} "
-                       f"({(ratio - 1) * 100:+.1f}%): {'within' if ratio <= 1 + tol else 'ABOVE'} the "
+            # P9: both figures are net (confirmed by the case owner), so they compare directly.
+            verdict = (f"Estimate {fmt_eur(estimate)} vs assessor {fmt_eur(assessor)}, both net (confirmed): "
+                       f"{(ratio - 1) * 100:+.1f}%, {'within' if ratio <= 1 + tol else 'ABOVE'} the "
                        f"{T['approval_tolerance_pct']}% limit, so you "
                        f"{'may approve' if ratio <= 1 + tol else 'may not approve'} (R3).")
         else:
@@ -51,8 +52,6 @@ def repair_approval(msgs: list[dict], outbound: list[dict], P: dict, T: dict, no
             "repair_approval", "R3", due, True,
             f"Send the repair approval (Reparaturfreigabe) to {m.get('author')} by {a.group(1)}",
             detail, m["claim_ref"], now, message_id=m["message_id"],
-            assumption="Assumes the assessor's figure is net, like the estimate. If it is gross, the estimate "
-                       "is about 17% higher and must not be approved.",
             data={"estimate_eur": estimate, "assessor_eur": assessor,
                   "ratio": round(ratio, 4) if ratio else None,
                   "within_tolerance": ratio is not None and ratio <= 1 + tol,

@@ -187,7 +187,7 @@ Both files go into `meta` (rules version, the config as used), so every number i
 
 ## Assumptions (state them in the memo)
 
-1. The assessor's €3,910 is net, like the workshop's €3,860. If it were gross, the estimate would be about 17% higher and must not be approved.
+1. The assessor's €3,910 and the workshop's €3,860 are both net (confirmed by the case owner), so the estimate is 1.3 % below the assessor's figure and may be approved (R3).
 2. Rental day 1 is the pick-up day (01.07.), so day 14 is today.
 3. "Within one working day" means 24 hours, skipping weekends. A message received at the weekend counts from Monday 00:00.
 4. Hail claims need Dekra (R6), so cover and amounts wait for the assessor's report (R1). Suggested replies never confirm cover before that.
