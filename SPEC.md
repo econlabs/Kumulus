@@ -770,7 +770,7 @@ This page is written for the assessors and reads top to bottom:
 4. The autonomy policy: what the AI may send alone and what never (memo question 3)
 5. Evidence: the checks against Lena's 91 decisions as a 2 × 2 table, plus which flags her edits removed
 6. The one number and how to measure it in production
-7. Assumptions (net amounts confirmed; rental day 1 is the pick-up day; a working day is 24 hours skipping weekends; hail goes to Dekra; a repair invoice ends "do not drive"; texts are English translations; `payout_pending` means not paid yet)
+7. Assumptions (net amounts confirmed; rental day 1 is the pick-up day; a working day is 24 hours skipping weekends; hail goes to Dekra; a repair invoice ends "do not drive"; texts are English translations; `payout_pending` means not paid yet; **4 photos count as a complete set**: the handbook has no photo rule and Lena never asked for photos herself, the number comes from the AI drafts' "all four sides of the car"; it only changes the wording of the reply — none, "please send photos"; 1–3, a polite "if you can, please also…"; 4 or more, "that is all we need" — never a step, a deadline or a block, because Dekra assesses hail damage anyway, R6; documents are recognised by file name only)
 8. What we left out, and why
 9. Glossary of German terms
 
