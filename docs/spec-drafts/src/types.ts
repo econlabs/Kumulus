@@ -275,6 +275,8 @@ export interface SuggestedMessage {
   approval_mode?: ApprovalMode;  // missing for internal handover messages
   origin?: MessageOrigin;        // missing = template
   handbook_gap?: boolean;        // P5: Claude text answers something the handbook does not settle
+  input_hash?: string;           // P5: hash of the context the Claude text was written from
+  template_text?: string;        // P5: the template a Claude text replaced
 }
 
 /** P15: one entry per handbook rule, for every work item. */
@@ -424,11 +426,17 @@ export interface QuestionCluster {
   count: number;
   hint: string;
   work_items: { work_item_id: string; evidence: string }[];
-  answer?: { text: string; origin: MessageOrigin; handbook_gap: boolean }; // P5
+  /** P5: Claude's answer-once text (a handbook gap is marked); "Please call me" also has a call guide. */
+  answer: { text: string; origin: MessageOrigin; handbook_gap: boolean; basis: string[]; guide: string | null;
+            flags: string[] } | null;
+  open_slots: number;                 // keyed slots in the current texts that answer once fills
+  work_items_with_slot: string[];
 }
 
 export interface Summary {
   consistency: ConsistencySummaryRow[];   // P14
+  claude_answers: { file: string | null; written_with: string | null; prompt_version: string | null; used: number;
+                    dropped: { key: string; reason: string }[]; by_kind: Record<string, number> };   // P5
   joins: Record<string, unknown>;          // P12: counts per kind and status; open, needs_confirmation
   queue: {
     claims: number; storm_claims: number; pre_storm_claims: number; work_items: number;

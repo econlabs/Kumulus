@@ -109,6 +109,21 @@ python -m kumulus_prep.read --db output/kumulus.db --missing-only   # via API (n
 
 See `output/report.md` for the full numbers and the top of Lena's list.
 
+## Claude-written texts (P5)
+
+Where a template can only leave slots, Claude wrote the text in the development session (no API call): one
+answer per question type for "answer once" (13), the messages of the three hard deadlines (6), the replies to the
+customers who waited too long (13), and the "not covered" replies (28). They are in `claude/claude_answers.json`,
+each with the hash of the context it was written from. On every run a text is used only if its context is
+unchanged and it passes every check; it is marked `origin: "claude"` and is never sent without Lena.
+
+```bash
+python -m kumulus_prep.answers --export-context contexts.json   # what Claude writes from
+python -m kumulus_prep.answers --from-notes notes.json           # build claude/claude_answers.json
+python -m kumulus_prep.answers --check                           # stale or blocked texts? (exit 1 if any)
+python -m kumulus_prep.answers --generate                        # optional: through the API, needs .env
+```
+
 ## Lanes
 
 | Lane | Meaning | How Lena approves the reply |
@@ -216,6 +231,9 @@ kumulus_prep/          the pipeline; every module starts with a docstring that s
   store/               export -> SQLite unchanged (raw_*), results next to it (tool_*); python -m kumulus_prep.store
   loader.py            raw tables -> typed rows with indexes
   read/                AI reading of the inbound texts: units, prompt, validation, files, API; python -m kumulus_prep.read
+  answers/             Claude-written texts: targets, contexts and hashes, merge, API; python -m kumulus_prep.answers
+  consistency/         plausibility checks between sources (P14)
+  llm.py               the API client of the optional scripts (Anthropic or OpenAI-compatible)
   linking/             claim -> policy, orphan message -> claim, duplicates (R4)
   signals/             what the customer told us (rules), combined with the AI reading
   deadlines/           deadlines from texts, from handbook rules, from the AI reading

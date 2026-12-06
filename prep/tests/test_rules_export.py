@@ -10,11 +10,16 @@ from support import data  # noqa: E402  (support puts prep/ on the path)
 
 
 def test_question_slots_are_keyed_and_match_the_clusters():
-    """P4: every open question becomes a slot keyed by its type; the count per key equals the cluster size."""
+    """P4: every open question becomes a slot keyed by its type in the template; the count per key equals the
+    cluster size. (A Claude text may answer a question directly; its template is kept as template_text.)"""
     d = data()
-    keys = Counter(s["key"] for it in d["work_items"] for m in it["suggested_messages"] for s in m["slots"]
-                   if s["key"])
+    keys = Counter(m_.group(1) for it in d["work_items"] for m in it["suggested_messages"]
+                   for m_ in re.finditer(r"\[\[LENA#([a-z_]+):", m.get("template_text") or m["text"]))
     assert dict(keys) == {c["intent"]: c["count"] for c in d["summary"]["question_clusters"]}
+    # What answer once fills today: the keyed slots in the current texts, per cluster.
+    for c in d["summary"]["question_clusters"]:
+        assert c["open_slots"] == sum(1 for it in d["work_items"] for m in it["suggested_messages"]
+                                      for s in m["slots"] if s["key"] == c["intent"])
     for it in d["work_items"]:
         for m in it["suggested_messages"]:
             # The slots list mirrors the text: one entry per [[LENA ...]] part, in order.

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from support import INPUT, data  # noqa: E402  (support puts prep/ on the path)
 from kumulus_prep.build import run  # noqa: E402
 
@@ -37,7 +39,8 @@ def test_not_covered_storm_cars_go_to_review():
         if it["storm"] and it["coverage_check"]["covers_event"] is False:
             expected = "safety" if it["signals"]["must_not_drive"] else "review"
             assert it["lane"] == expected, it["id"]
-            assert "cannot pay for the hail damage" in it["suggested_messages"][0]["text"]
+            # The template says "cannot", Claude's text (P5) "can't"; both state the same.
+            assert re.search(r"can(no|')t pay for the hail damage", it["suggested_messages"][0]["text"])
             lanes.append(it["lane"])
     assert (lanes.count("review"), lanes.count("safety")) == (20, 8)
 

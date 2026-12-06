@@ -282,7 +282,7 @@ Kumulus/
 ├── prep/
 │   ├── kumulus_prep/       packages: util, store, read, linking, signals, deadlines, checks, replies, triage,
 │   │                       handbook, build; modules loader, history, paths (each with a docstring)
-│   ├── claude/             message_readings.json, reading_prompt.md (P17); (M2) claude_answers.json, prompts/, generate.py
+│   ├── claude/             message_readings.json, reading_prompt.md (P17); claude_answers.json, prompts/answers.md (P5)
 │   ├── rules.json          the rules: phrase lists, intents, checks, handbook texts, matching weights
 │   ├── config.yaml         numbers, switches and the case setting, commented with their source (I12)
 │   ├── tests/              pytest
@@ -384,9 +384,9 @@ A `Dockerfile` that serves `web/dist` with nginx is about ten lines. It is out o
 | `workspace.db` (I3) | the app: everything Lena does | the app; the pipeline later (P18); anyone after "Download my work" | never (lives in each browser's private file system) |
 | `prep/output/kumulus_data.json` | pipeline | app | no (D-6) |
 | `prep/output/report.md` | pipeline | memo, humans | no |
-| `prep/claude/claude_answers.json` (P5) | Claude (in advance), or `generate.py` | pipeline | yes |
+| `prep/claude/claude_answers.json` (P5) | Claude (in the chat session), or `python -m kumulus_prep.answers --generate` | pipeline | yes |
 | `prep/config.yaml` (I12) | Max, by hand | pipeline (merged into the rules, passed to the app in the JSON) | yes |
-| `.env` | Max | `generate.py` and `kumulus_prep.read` only | never |
+| `.env` | Max | `kumulus_prep.answers --generate` and `kumulus_prep.read` only | never |
 
 ### 7.2 `kumulus_data.json` (schema version 1)
 
@@ -416,7 +416,7 @@ All timestamps are Europe/Berlin wall-clock strings without an offset (`2026-07-
 | P2 | **Implemented 7 Dec.** `rules.json → lanes.order = [today, safety, overdue, batch, review, follow_up, no_action]` (D-2); `rank` follows, review in the order of its sub-steps | The work plan | first 3 ranks are today, ranks 4–44 safety (I13: 21 simple ones first) |
 | P3 | **Implemented 7 Dec** (`triage/sub_lanes.py`). `work_items[].sub_lane` for review items (precedence D-10), counts in `summary.lanes.review.sub_lanes`, order, precedence and labels in `rules.json → lanes.review_sub_lanes` | D5 | 49 / 20 / 18 / 4 ✓ (after I13, I16) |
 | P4 | **Implemented 7 Dec** (`replies/compose.py`). Keyed slots: `[[LENA#<intent>: …]]` for question slots, plus `suggested_messages[].slots = [{key, prompt}]` (`placeholders` stays for compatibility) | Answer once can fill all slots of a type. | slot count by key matches question clusters |
-| P5 | Merge `prep/claude/claude_answers.json` (section 15.4): check each text, drop it if blocked or stale, set `origin: "claude"` and `handbook_gap`, add answers to `question_clusters[].answer` | B2–B4, B6 | stale hash dropped; block dropped; count report |
+| P5 | **Implemented 7 Dec** (`answers/`, `prep/claude/claude_answers.json`, 60 texts). Merge `prep/claude/claude_answers.json` (section 15.4): check each text, drop it if blocked or stale, set `origin: "claude"` and `handbook_gap`, add answers to `question_clusters[].answer` | B2–B4, B6 | stale hash dropped; block dropped; count report |
 | P6 | **Implemented 7 Dec.** Export `rules.checks` and `rules.intents` into the JSON, with `intent_handling`, `matching`, `reading`, `glossary` and `config` (each config key's comment from the file, for the table on How it works) | Live checks use the same patterns (E3) | parity test in CI |
 | P7 | **Implemented 7 Dec.** `rules.json → glossary` (20 terms, each with its handbook source) from the handbook ("German terms in the data" + covers + Selbstbeteiligung, Reparaturfreigabe, Dekra, Klarsicht Autoglas), exported | G2 tooltips | every German tag in the UI has a glossary entry |
 | P8 | ~~`output/raw_tabs.json`~~ **Dropped (I3):** the raw data view reads the `raw_*` tables of `kumulus.db`, which the app loads anyway. | G4 | row counts 270 / 249 / 583 / 741 / 304 / 40 / 868 from `kumulus.db` ✓ (P16 tests) |
@@ -860,23 +860,25 @@ The record of the day, read from `workspace.db`.
 | Answer-once texts | 13 | 12 text answers, one per question type, plus a short call guide for "Please call me" (what to cover on the phone). Where the handbook has no rule (flat amount, premium, leasing, registration document, drive-in points, tree, holiday), the answer is marked as a handbook gap (B3). |
 | Today | 6 | The customer reply and the internal message for each of the 3 hard deadlines |
 | Overdue | 13 | Apology for the wait, confirmation of what the customer sent (police reference, certificate, sketch) and the next step |
-| Not covered | 28 | A clear, kind "your Haftpflicht doesn't cover hail damage to your own car", with answers to the customer's other questions in the same text |
+| Not covered | 28 | A clear, kind "your Haftpflicht doesn't cover hail damage to your own car", with answers to the customer's other questions in the same text (20 in review, 8 in step 2 with the do-not-drive paragraph) |
+
+All 60 are written and merged ✓: 0 stale, 0 blocked; 7 answer-once texts are marked as handbook gaps.
 
 Everything else keeps the checked template texts.
 
 ### 15.2 How (no API call needed)
 
-1. `prep/claude/export_context.py` writes the input context per target (customer messages, policy, signals, the handbook rules that apply, the template text) and its SHA-256 hash.
-2. Claude writes the texts **in this development session** and commits `prep/claude/claude_answers.json` together with the prompts used (`prep/claude/prompts/*.md`). The prompts and the chat are part of the work record.
-3. The pipeline merges them (P5, 15.4).
+1. `python -m kumulus_prep.answers --export-context contexts.json` writes the input context per target (customer messages, policy, signals, the handbook rules that apply, the template text) and its SHA-256 hash.
+2. Claude writes the texts **in this development session** following `prep/claude/prompts/answers.md`; `python -m kumulus_prep.answers --from-notes notes.json` adds the hashes, checks every text and writes `prep/claude/claude_answers.json`. The prompt and the chat are part of the work record.
+3. The pipeline merges them on every run (P5, 15.4); `python -m kumulus_prep.answers --check` reports stale or blocked texts.
 
 ### 15.3 Optional regeneration via API (B1, B5)
 
-`prep/claude/generate.py` reads `.env`, calls the configured provider with the same prompts, and writes the same file. It is never run in CI or in the app.
+`python -m kumulus_prep.answers --generate` reads `.env`, calls the configured provider (through `kumulus_prep/llm.py`, shared with the AI reading) with the same prompt, and writes the same file. It is never run in CI or in the app.
 
 ```dotenv
 # .env.example: copy to .env and fill in. .env is git-ignored.
-# Only the prep scripts that call a model read this file: prep/claude/generate.py (P5) and
+# Only the prep scripts that call a model read this file: python -m kumulus_prep.answers --generate (P5) and
 # python -m kumulus_prep.read (P17). The web app and CI never do.
 
 # "anthropic" or "openai_compatible" (e.g. a LiteLLM proxy)
@@ -906,7 +908,7 @@ OPENAI_MODEL=your-model-name
 
 1. **Stale guard:** if `input_hash` differs from the current context hash (because the data changed, e.g. onsite), the text is dropped and the template is used. The report lists it.
 2. **Checks:** `check_draft` runs on the text with the item's context. Any block flag means the text is dropped and listed in `report.md`.
-3. **Provenance:** merged texts get `origin: "claude"` and `handbook_gap`. They replace the template message for that item, or fill `question_clusters[].answer`.
+3. **Provenance:** merged texts get `origin: "claude"`, `handbook_gap`, `input_hash` and the replaced `template_text`. They replace the template message for that item, or fill `question_clusters[].answer` (with a call guide for "Please call me"). `question_clusters[].open_slots` counts the keyed slots answer once still fills (a Claude text may answer a question in its own words).
 4. **Never auto-send:** a Claude text is never batch-eligible. Lena approves each one.
 
 ---
