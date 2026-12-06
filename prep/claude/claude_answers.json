@@ -1,0 +1,615 @@
+{
+ "schema": "kumulus-claude-answers/1",
+ "prompt_version": "1",
+ "written_with": "Claude Opus 5.5 (claude.ai development session)",
+ "written_on": "2026-12-07",
+ "answers": [
+  {
+   "key": "question:callback",
+   "text": "I'll call you to go through your claim and what happens next. If a particular time suits you, just reply with it.",
+   "handbook_gap": false,
+   "basis": [
+    "Autonomy: customers who ask for a call get one"
+   ],
+   "input_hash": "de65e43e750c65aa1001434baf6566ce888950134122693750bc21446591d626",
+   "guide": "Before the call: open the claim and the policy. On the call: confirm the claim number and the car; ask whether any glass is broken or water got in (if so: don't drive, offer Klarsicht Autoglas, R5); agree how the photos reach us; explain that Dekra will contact them to assess the damage (R6); say nothing about amounts or what will be paid before the assessment (R1); for a possible injury, hand over to the Personenschaden team (R2). After the call: log it and send a short written summary."
+  },
+  {
+   "key": "question:can_drive",
+   "text": "Hail dents on their own are no reason not to drive. Please check that no window or the windscreen is cracked and that no water got into the car: if one of them is, please don't drive it and tell me, so that our glass partner Klarsicht Autoglas can repair it at your address.",
+   "handbook_gap": false,
+   "basis": [
+    "R5"
+   ],
+   "input_hash": "e8266b44b1a3fece22f0f4028fffe23f2fa4e3be2e43b4937f5ca73b9d83310b"
+  },
+  {
+   "key": "question:cost_estimate",
+   "text": "You don't need a cost estimate from a workshop yet: Dekra assesses the damage first, and the repair is approved on the basis of the assessor's figure.",
+   "handbook_gap": false,
+   "basis": [
+    "R6",
+    "R3"
+   ],
+   "input_hash": "d4d97a8ed38f2b4a148bc65bf7d898227e0dac5135f9b74e722d622a29751219"
+  },
+  {
+   "key": "question:drive_in_assessment",
+   "text": "For your claim, an assessor from Dekra will contact you to arrange an appointment, so you don't need to look for a drive-in assessment point.",
+   "handbook_gap": true,
+   "basis": [
+    "R6"
+   ],
+   "input_hash": "757bb526f58ad68f79ef490592fe0aeb9099a9c90c0e9e8f82e746d9e106e41f"
+  },
+  {
+   "key": "question:flat_amount",
+   "text": "I can't confirm a flat amount: what is paid for hail damage depends on Dekra's assessment of your car and on your policy. I'll be in touch as soon as the assessment is in.",
+   "handbook_gap": true,
+   "basis": [
+    "R1",
+    "R6"
+   ],
+   "input_hash": "2133fa29e21cd523352f6e675389d96c901e916f9af04e054d0bc2d8827dff52"
+  },
+  {
+   "key": "question:holiday",
+   "text": "Thank you for telling me that you're going on holiday with the car. I'll ask Dekra to see your car before you leave if they can; they will contact you to arrange the appointment.",
+   "handbook_gap": true,
+   "basis": [
+    "R6"
+   ],
+   "input_hash": "3878198bca71dc642c79f5b2f09d8dbb68a188e7ec19f8b3d1b396c80abf84a4"
+  },
+  {
+   "key": "question:leasing",
+   "text": "Please check your leasing contract to see whether you need to tell the leasing company about the damage; many leasing contracts ask for that. Your claim with us goes ahead in the meantime.",
+   "handbook_gap": true,
+   "basis": [],
+   "input_hash": "092dadffe5c858c6f44dce32a846c13c47bbfd967e0a40ce7b381fe98fe64de7"
+  },
+  {
+   "key": "question:mobility",
+   "text": "A rental car is paid only if your policy includes mobility cover, and then only while the car can't be driven after a covered event, for up to 14 days. If your car can still be driven, there is no rental car for now; if that changes, please tell me and I'll check your policy.",
+   "handbook_gap": false,
+   "basis": [
+    "Mobility cover (up to 14 days)"
+   ],
+   "input_hash": "2a90a29ec72adbd01d9b499f9ec7c18bcde5c03d74ff413f30b86fe39f8c28ef"
+  },
+  {
+   "key": "question:own_repair",
+   "text": "Please don't have the dents repaired, also not by a dent repair (PDR) specialist, before the assessor has seen the car: Dekra needs to see the damage as it is.",
+   "handbook_gap": false,
+   "basis": [
+    "R6"
+   ],
+   "input_hash": "225248f93ef8b6a4101b100d524fbcf8d1fc6a6f6368bd5bfac286af2799480f"
+  },
+  {
+   "key": "question:parked_under_tree",
+   "text": "Please just tell the assessor where the car was parked, also that it stood under a tree; Dekra assesses the hail damage as it is.",
+   "handbook_gap": true,
+   "basis": [
+    "R6"
+   ],
+   "input_hash": "ca51a46dceff9c14a1b3a0448b59c0f889c0742d45a8f291f753a4644381ecb4"
+  },
+  {
+   "key": "question:premium",
+   "text": "I can't answer that from your claim: whether a claim affects the premium depends on your contract. I'll find out and let you know.",
+   "handbook_gap": true,
+   "basis": [],
+   "input_hash": "5fe0f0ad0be914e45c36b03dfc2b8b30737d24e2dc574dc7c4f4ebf9683a854e"
+  },
+  {
+   "key": "question:registration_document",
+   "text": "We don't need the vehicle registration document for now. If Dekra needs it for the assessment, they will tell you.",
+   "handbook_gap": true,
+   "basis": [],
+   "input_hash": "eee69f6022abb157f5d220460a809569a881c03cf1db16dd9195441326908b11"
+  },
+  {
+   "key": "question:workshop_booked_out",
+   "text": "You don't need to book a workshop yet: Dekra assesses the damage first, and after that you can choose one of our partner workshops, which start the repair once I have approved it.",
+   "handbook_gap": false,
+   "basis": [
+    "R6",
+    "R3"
+   ],
+   "input_hash": "b35ed5f10c0d6f01e428f3a026b9b52b0b465b8f0e7b836ff48bb794f34fc99a"
+  },
+  {
+   "key": "item:KS-26-104234:workshop",
+   "text": "Dear Ms Wieser,\n\nThank you for your cost estimate for the VW Passat Variant M-F 8000 (claim KS-26-104234): €3,860 net. It is within 10 % of the assessor's figure of €3,910 net, so I approve the repair (Reparaturfreigabe). Please go ahead with the slot today, Tuesday 14 July, at 13:00.\n\nThe customer's deductible of €500 will be deducted from our payment to you.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "R3"
+   ],
+   "input_hash": "5b86632b755698559fdd28d5c1cb899f77b3356fb17ae35b70d6d02339365a27"
+  },
+  {
+   "key": "item:KS-26-104234:customer",
+   "text": "Hello Ms Popescu,\n\nAutohaus Brandl's cost estimate for your VW Passat is within the assessor's figure, so I have approved the repair. They have a repair slot for your car today, Tuesday 14 July, at 13:00 and will contact you about the details.\n\nYour deductible of €500 will be deducted from our payment to the workshop.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "R3",
+    "deductible as in Lena's earlier approvals"
+   ],
+   "input_hash": "6a1a2ab49bc6431dbd8a870fff7ddf3f181ae25ac6208bbca2e7880584310007"
+  },
+  {
+   "key": "item:KS-26-104111:personenschaden_team",
+   "text": "Handover KS-26-104111 to the Personenschaden team, due today by 17:12 (24 hours after the report, R2).\n\nCustomer: Hannes Thaler, Kia Ceed SW M-DB 3529, Teilkasko.\nWhat happened (his message of 13.07. 17:12): turning right into Belgradstraße he touched a cyclist, who fell, lay on the road for a while and was taken to be checked by ambulance. His car has a scratch on the passenger door.\nPolice: they attended (his message of 13.07. 21:47); no reference number yet, I have asked him for it.\nFault has not been discussed with him.\n\nNote: a Teilkasko policy does not pay for accidents the driver causes, so his own damage is not covered. I'll tell him once you have taken over.",
+   "handbook_gap": false,
+   "basis": [
+    "R2"
+   ],
+   "input_hash": "811fa465eb8ad0abaa3542907a118a00cd07c8b358be6c4030b324b30db515ab"
+  },
+  {
+   "key": "item:KS-26-104111:customer",
+   "text": "Hello Mr Thaler,\n\nThank you for your report, and for letting me know that the police were there.\n\nAs someone may have been injured, the next step is that our bodily injury team (Personenschaden) takes over this part of your claim. They will contact you.\n\nYou asked whether we need anything from you: just the police reference number, as soon as you have it. You can simply reply to this message with it.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "R2 (hand over within 24 hours, no talk about fault)"
+   ],
+   "input_hash": "af722b0e2d8848b3804ba7dbb841eda164386276185d51a3ae6ce74ed949edb9"
+  },
+  {
+   "key": "item:KS-26-104413:team_lead",
+   "text": "Request for written approval: extend the rental car for KS-26-104413 beyond 14 days.\n\nCustomer: Tom Clarke, BMW X1 M-PZ 4752, Vollkasko with mobility cover. The car can't be driven (front damage after hitting a bollard on 30.06.); the repair at Autohaus Kaiser is approved.\nRental with Isar Mobil since 01.07.; day 14 of the mobility cover is today, 14.07. The approval has to be requested before it ends.\nThe workshop is waiting for a headlight unit (arriving 20.07.), so the car will be ready around 22.07.: about 8 more rental days. He needs the car for work.\n\nPlease approve the rental until the car is ready.",
+   "handbook_gap": false,
+   "basis": [
+    "Mobility cover: longer than 14 days needs written team-lead approval before day 14 ends"
+   ],
+   "input_hash": "67cb24abbff4b4d664733e9fc085ebd09f54691c649376a86d395dcb8144d6fa"
+  },
+  {
+   "key": "item:KS-26-104413:customer",
+   "text": "Hello Mr Clarke,\n\nThank you for letting me know about the delay with the headlight unit.\n\nYour mobility cover pays for the rental car for up to 14 days, and that period ends today. A longer rental needs the written approval of my team lead: I have asked for it today, until your car is ready around 22 July, and will let you know as soon as I have the answer.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Mobility cover (14 days)",
+    "no promise before team-lead approval"
+   ],
+   "input_hash": "c59ce62835a87f882c9ac3e3d5c5a01647cfb0d717f1aa85c5eda3848a460e6d"
+  },
+  {
+   "key": "item:KS-26-106590:customer",
+   "text": "Hello Ms Eder,\n\nThank you for your description of the accident on Leopoldstraße and the drawing you attached, and I'm sorry you have waited since 20 June for an answer.\n\nWe will now contact the other driver's side. I'll let you know if we need anything else from you.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "R7 (reply owed since the customer's message)"
+   ],
+   "input_hash": "3bce06a9df1fad951849f464553c0aace0bd3827eeff271ecc5fd7a235118f1a",
+   "before_sending": [
+    "Contact the other driver's side"
+   ]
+  },
+  {
+   "key": "item:KS-26-106358:customer",
+   "text": "Hello Mr Hadžić,\n\nThank you for sending the police reference number (Polizeiinspektion 24, 364398/26), and I'm sorry you have waited since 22 June for an answer.\n\nI have asked Dekra to assess the damage to your Fiat 500. They will contact you to arrange an appointment.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "R7 (reply owed since the customer's message)",
+    "R6 (Dekra)"
+   ],
+   "input_hash": "a5550024029a7528619c911ccffeecbd67e6fcf9c082dab969d3041aae28e437"
+  },
+  {
+   "key": "item:KS-26-106001:customer",
+   "text": "Hello Ms Sokolov,\n\nThank you for sending the police reference number (477288/26), and I'm sorry you have waited since 29 June for an answer.\n\nDekra will contact you to arrange an assessment of the damage to your VW Polo.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "R7 (reply owed since the customer's message)",
+    "R6 (Dekra)"
+   ],
+   "input_hash": "4eb5b75ac8889944094c9cc49a3bda4e45bb4fbec1c8deba9465a90b10cc0eb9"
+  },
+  {
+   "key": "item:KS-26-108364:customer",
+   "text": "Hello Mr Eder,\n\nThank you for sending the police report, and I'm sorry you have waited since 30 June for an answer.\n\n[[LENA: Have both keys arrived by registered post? Confirm that they have, or ask the customer for the tracking number.]]\n\nOnce I have both keys and the police report, I will take your claim to the next step and let you know.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": true,
+   "basis": [
+    "R7 (reply owed since the customer's message)"
+   ],
+   "input_hash": "36911995d97dfc463630162de316e086d0ffac433397f787d6cad87c96c52e18"
+  },
+  {
+   "key": "item:KS-26-106519:customer",
+   "text": "Hello Ms Fuchs,\n\nThank you for sending the police report, and I'm sorry you have waited since 2 July for an answer.\n\nFor the side window: please don't drive the car until the glass has been repaired. Please book the repair with our glass partner Klarsicht Autoglas; they repair the car at your address.\n\nFor the laptop and the sunglasses, your household insurance (Hausratversicherung) is the right place, as you are already checking.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "R7 (reply owed since the customer's message)",
+    "R5 (broken glass: do not drive, offer Klarsicht)",
+    "Items inside the car: household insurance"
+   ],
+   "input_hash": "2dad401c07662043b72ebe991bf0eba3c928778fe719f71ee3035c37aca352b7"
+  },
+  {
+   "key": "item:KS-26-105544:customer",
+   "text": "Hello Ms Becker,\n\nThank you for sending the certificate from the hunting tenant, and I'm sorry you have waited since 2 July for an answer.\n\nI have asked Dekra to assess the damage to your Toyota Yaris. They will contact you to arrange an appointment.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "R7 (reply owed since the customer's message)",
+    "R6 (Dekra: the cost is unclear)"
+   ],
+   "input_hash": "da209a2cb53e6a68ff1982c2e512f6476c9f4aa54622e29693f383bb7314d898",
+   "before_sending": [
+    "Commission the Dekra assessment"
+   ]
+  },
+  {
+   "key": "item:KS-26-105655:customer",
+   "text": "Hello Mr Petrović,\n\nThank you for sending the certificate from the hunting tenant, and I'm sorry you have waited since 2 July for an answer.\n\nI have asked Dekra to assess the damage to your Kia Ceed. They will contact you to arrange an appointment.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "R7 (reply owed since the customer's message)",
+    "R6 (Dekra: the cost is unclear)"
+   ],
+   "input_hash": "55517319968748ddda52eb83ecbad2d8b36617778155b5d4d6fc6e469a0ec4bf",
+   "before_sending": [
+    "Commission the Dekra assessment"
+   ]
+  },
+  {
+   "key": "item:KS-26-105790:customer",
+   "text": "Hello Ms Huber,\n\nThank you for sending the certificate from the hunting tenant, and I'm sorry you have waited since 5 July for an answer.\n\nI have asked Dekra to assess the damage to your BMW X1. They will contact you to arrange an appointment.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "R7 (reply owed since the customer's message)",
+    "R6 (Dekra: the cost is unclear)"
+   ],
+   "input_hash": "0d5e8403c6bc98f36ebb6d4c72861fc7b3f5254248d383d7a2c74d162273bbad",
+   "before_sending": [
+    "Commission the Dekra assessment"
+   ]
+  },
+  {
+   "key": "item:KS-26-105834:customer",
+   "text": "Hello Ms Wallner,\n\nThank you for sending the certificate from the hunting tenant, and I'm sorry you have waited since 9 July for an answer.\n\nI have asked Dekra to assess the damage to your Seat Leon. They will contact you to arrange an appointment.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "R7 (reply owed since the customer's message)",
+    "R6 (Dekra: the cost is unclear)"
+   ],
+   "input_hash": "704894b49bf8fb633a91d3e0db17c8313f619f14ef6fe2a351e360b810e224c5",
+   "before_sending": [
+    "Commission the Dekra assessment"
+   ]
+  },
+  {
+   "key": "item:KS-26-108538:customer",
+   "text": "Hello Ms Wagner,\n\nThank you for sending the police report, and I'm sorry you have waited since 7 July for an answer.\n\n[[LENA: Have both keys arrived by registered post? Confirm that they have, or ask the customer for the tracking number.]]\n\nOnce I have both keys and the police report, I will take your claim to the next step and let you know.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": true,
+   "basis": [
+    "R7 (reply owed since the customer's message)"
+   ],
+   "input_hash": "2626a9ccac04f0838256013d89e811ebd8cdad04cd405b89fddcd242bac47e09"
+  },
+  {
+   "key": "item:KS-26-105909:customer",
+   "text": "Hello Ms Demir,\n\nThank you for sending the police reference number (497128/26), and I'm sorry you have waited since 8 July for an answer.\n\nDekra will contact you to arrange an assessment of the damage to your Škoda Fabia.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "R7 (reply owed since the customer's message)",
+    "R6 (Dekra)"
+   ],
+   "input_hash": "0f827dd0111b4a8a488029617ea0cabedd4146a288609d2391a3c6c646b64963"
+  },
+  {
+   "key": "item:KS-26-105925:customer",
+   "text": "Hello Mr Schuster,\n\nThank you for sending the police reference number (495882/26), and I'm sorry you have waited since 8 July for an answer.\n\nDekra will contact you to arrange an assessment of the damage to your Mercedes C 220.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "R7 (reply owed since the customer's message)",
+    "R6 (Dekra)"
+   ],
+   "input_hash": "7daef28f85363ea65a547cfb3c34dd4c401f67ee98486c9f1b7977cd20d82e21"
+  },
+  {
+   "key": "item:KS-26-106121:customer",
+   "text": "Hello Ms Hadžić,\n\nThank you for sending the police reference number (913319/26), and I'm sorry you have waited since 10 July for an answer.\n\nDekra will contact you to arrange an assessment of the damage to your Mazda CX-5.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "R7 (reply owed since the customer's message)",
+    "R6 (Dekra)"
+   ],
+   "input_hash": "ad94409f3e8b14d1fb900a8c36118cf6d8dc476c74ed399f941c269cd1aa9712"
+  },
+  {
+   "key": "item:KS-26-111297:customer",
+   "text": "Hello Ms Thaler,\n\nThank you for reporting the hail damage to your Porsche Macan (M-S 8544). Your claim number is KS-26-111297.\n\nYou asked whether we pay for this. I have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nFor your safety, please don't drive the car until the glass has been repaired. If you like, our glass partner Klarsicht Autoglas can repair it at your address; as your policy doesn't cover your own car, the repair would be at your own cost.\n\nI know you need to get to your early shift at the hospital. As your own car isn't covered, there is no rental car from us either; I'm sorry I can't help you with that.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)",
+    "R5 (safety applies whatever the cover)"
+   ],
+   "input_hash": "2d474229cfdbb68ba10660445488fe6a7d2008934e62fff967ca9e110f348c76"
+  },
+  {
+   "key": "item:KS-26-112149:customer",
+   "text": "Hello Ms Demir,\n\nThank you for reporting the hail damage to your Toyota Yaris Hybrid (M-K 2759). Your report by phone last night did arrive: you reported the damage by phone and by e-mail, so I have combined both reports under one claim number, KS-26-112149. I'm sorry for the wait: we received far more claims than usual after Monday's storm.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nFor your safety, please don't drive the car until the glass has been repaired. If you like, our glass partner Klarsicht Autoglas can repair it at your address; as your policy doesn't cover your own car, the repair would be at your own cost. Thank you also for telling me about the cracked rear light.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)",
+    "R5 (safety applies whatever the cover)",
+    "R4"
+   ],
+   "input_hash": "3db95ac0f97e24fbbc3061a77cec4247ee0bfb9b2983636ba92a5fa667327659"
+  },
+  {
+   "key": "item:KS-26-114600:customer",
+   "text": "Hello Mr Hinterberger,\n\nThank you for reporting the hail damage to your Ford Fiesta (M-IU 5535). Your claim number is KS-26-114600.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nFor your safety, please don't drive the car until the glass has been repaired. If you like, our glass partner Klarsicht Autoglas can repair it at your address; as your policy doesn't cover your own car, the repair would be at your own cost.\n\nAs your own car isn't covered, no assessor needs to see it, so you don't need a drive-in assessment point or an appointment. There is no rental car from us either, I'm sorry.\n\n[[LENA#premium: Customer asked: \"Will my premium go up because of this?\" Answer the question about the premium; the handbook has no rule on this.]]\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)",
+    "R5 (safety applies whatever the cover)"
+   ],
+   "input_hash": "872d0930cc86366ac0f84f52aaa1a596f5ae598f0fda89f924023af77ea9729d"
+  },
+  {
+   "key": "item:KS-26-117501:customer",
+   "text": "Hello Mr Lindner,\n\nThank you for reporting the hail damage to your Hyundai i30 (M-KT 3997). Your claim number is KS-26-117501.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nFor your safety, please don't drive the car until the glass has been repaired. If you like, our glass partner Klarsicht Autoglas can repair it at your address; as your policy doesn't cover your own car, the repair would be at your own cost.\n\nI know you need the car for your work; as Klarsicht repairs at your address, you don't have to take it anywhere.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)",
+    "R5 (safety applies whatever the cover)"
+   ],
+   "input_hash": "ec6db4dcd4b66a700a7f1ddeb892715e151f3e5271a2caae12b7683b890bf8fb"
+  },
+  {
+   "key": "item:KS-26-111491:customer",
+   "text": "Hello Mr Hartmann,\n\nThank you for reporting the hail damage to your Audi A3 Sportback (M-DX 7064). Your claim number is KS-26-111491.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nAs it's a company car, please ask your employer whether the company has its own insurance for the car itself.\n\nFor your safety, please don't drive the car until the glass has been repaired. If you like, our glass partner Klarsicht Autoglas can repair it at your address; as your policy doesn't cover your own car, the repair would be at your own cost.\n\n[[LENA#premium: Customer asked: \"Will my premium go up because of this?\" Answer the question about the premium; the handbook has no rule on this.]]\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)",
+    "R5 (safety applies whatever the cover)"
+   ],
+   "input_hash": "84544f92a37bb4feed0386be4d60ff51444c2eaa4bbf26b0609d3fa1c3e0abee"
+  },
+  {
+   "key": "item:KS-26-112080:customer",
+   "text": "Hello Ms Sommer,\n\nThank you for reporting the hail damage to your Opel Corsa (M-TV 4112). Your claim number is KS-26-112080.\n\nYou asked about the flat amount your neighbour mentioned. I have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car. So there is no flat amount for your car either.\n\nFor your safety, please don't drive the car until the glass has been repaired. If you like, our glass partner Klarsicht Autoglas can repair it at your address; as your policy doesn't cover your own car, the repair would be at your own cost.\n\nAs the damage to your car isn't covered, no assessor will come to see it, and there is nothing else you need to do for this claim.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)",
+    "R5 (safety applies whatever the cover)"
+   ],
+   "input_hash": "ce2c0b34af5ebe17993df7a82eb98a46f92cdc9ee88c2226db082531adcfbb2f"
+  },
+  {
+   "key": "item:KS-26-112700:customer",
+   "text": "Hello Ms Steiner,\n\nThank you for reporting the hail damage to your VW Tiguan (M-BV 5892). Your claim number is KS-26-112700.\n\nYou asked whether we pay for this. I have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nFor your safety, please don't drive the car until the glass has been repaired. If you like, our glass partner Klarsicht Autoglas can repair it at your address; as your policy doesn't cover your own car, the repair would be at your own cost.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)",
+    "R5 (safety applies whatever the cover)"
+   ],
+   "input_hash": "0e9850fb9ae1a89eb530cd2e69bb3e1bda372f48554470793b29668646ca1fe5"
+  },
+  {
+   "key": "item:KS-26-112967:customer",
+   "text": "Hello Ms Schulz,\n\nThank you for reporting the hail damage to your Škoda Octavia Combi (M-DS 8014). Your claim number is KS-26-112967.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nFor your safety, please don't drive the car until the glass has been repaired. If you like, our glass partner Klarsicht Autoglas can repair it at your address; as your policy doesn't cover your own car, the repair would be at your own cost. Please also take care with the glass on the seats.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)",
+    "R5 (safety applies whatever the cover)"
+   ],
+   "input_hash": "9cdf0258aff0957248dfa18054b0116a84ca96a037907390e1bfdfc1f566b8c0"
+  },
+  {
+   "key": "item:KS-26-110472:customer",
+   "text": "Hello Mr Lindner,\n\nThank you for reporting the hail damage to your VW Passat Variant (STA-BG 1947). Both your call and your message in the app arrived, and I have combined them under one claim number, KS-26-110472. I'm sorry for the wait: we received far more claims than usual after Monday's storm.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nAs the damage to your car isn't covered, you don't need to send photos, and you are free to have the dents repaired by the PDR specialist your colleague recommended; we won't need to see the car first.\n\n[[LENA#callback: Customer asked: \"Is there a phone number where someone actually picks up?\" The customer asked for a call. Call, or say when you will.]]\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)",
+    "R4"
+   ],
+   "input_hash": "d7bf67ac07e8a5db7cdf11b7f0e0155e42a20c92f47916ab3bb06caf5b4f62d8"
+  },
+  {
+   "key": "item:KS-26-115211:customer",
+   "text": "Hello Mr Obermeier,\n\nThank you for reporting the hail damage to your Opel Corsa (M-GO 1595). Your claim number is KS-26-115211. I'm sorry for the wait: we received far more claims than usual after Monday's storm.\n\nYou asked whether we pay for this. I have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\n[[LENA: A tail light and the mirror are broken. Decide whether to ask the customer not to drive until it is repaired: R5 covers broken glass, and the handbook doesn't say whether a mirror or a light counts.]]\n\n[[LENA#callback: Customer asked: \"Is there a phone number where someone actually picks up?\" The customer asked for a call. Call, or say when you will.]]\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "39b61f0cf2ea74ed142cc0540ee7a440d6c6245cc9215d5b2a0c93ed5b6a5171"
+  },
+  {
+   "key": "item:KS-26-112249:customer",
+   "text": "Hello Ms Vogel,\n\nThank you for reporting the hail damage to your Smart fortwo (M-XG 9197). Your claim number is KS-26-112249. I'm sorry you had to ask again.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nAs the damage to your car isn't covered, no assessor will come to see it.\n\n[[LENA#can_drive: Customer asked: \"I need to know whether I can drive to work.\" A rear light and the mirror housing are broken: decide whether the car may be driven (R5 covers broken glass; the handbook doesn't say whether a light or a mirror counts).]]\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "0a880824df52639dce340f9f4261104a0bbc7b97caeaf1dd897ab094a50f874d"
+  },
+  {
+   "key": "item:KS-26-113563:customer",
+   "text": "Hello Ms Hinterberger,\n\nThank you for reporting the hail damage to your VW ID.3 (M-IL 4215E). Both your call and your message in the app arrived, and I have combined them under one claim number, KS-26-113563. I'm sorry for the wait: we received far more claims than usual after Monday's storm.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nAs the damage to your car isn't covered, no assessor will come to see it and you don't need to send photos.\n\n[[LENA#callback: Customer asked: \"Please call me back, I'm reachable all day.\" The customer asked for a call. Call, or say when you will.]]\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)",
+    "R4"
+   ],
+   "input_hash": "3112d62c605a0609ae3b28a2e0e6154125715793fae2f7ca9b3a8ba434dbad15"
+  },
+  {
+   "key": "item:KS-26-115191:customer",
+   "text": "Hello Ms Ziegler,\n\nThank you for reporting the hail damage to your VW Tiguan (M-MU 9096). Your report by phone did arrive, and I have combined it with your message in the app under one claim number, KS-26-115191. I'm sorry you had to wait so long on the phone, and for the wait since: we received far more claims than usual after Monday's storm.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car. I know you understood that you have full cover; if you think your policy should include more, just reply and I'll go through it with you.\n\nPlease do tell your leasing company about the damage, and check your leasing contract: leasing contracts usually require full cover (Vollkasko) for the car.\n\nAs the damage to your car isn't covered, you don't need to wait for us: you can book any workshop, also one of our partner workshops, directly.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": true,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)",
+    "R4"
+   ],
+   "input_hash": "078ce30248f9d4930dc4102ae2e1840429c64cfe709d3fcaf7a41de2506f10d8"
+  },
+  {
+   "key": "item:KS-26-110801:customer",
+   "text": "Hello Mr Sommer,\n\nThank you for reporting the hail damage to your Ford Fiesta (ED-W 5525). Your claim number is KS-26-110801.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\n[[LENA#callback: Customer asked: \"Can someone call me back please?\" The customer asked for a call. Call, or say when you will.]]\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "5cbd8d754d5abbb1682963fe64838f97ee170c7c662724337e84fb924a98397c"
+  },
+  {
+   "key": "item:KS-26-112694:customer",
+   "text": "Hello Ms Moser,\n\nThank you for reporting the hail damage to your Ford Focus Turnier (M-ET 3611). Your claim number is KS-26-112694.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nAs it's a company car, please check whether your business has its own insurance for the car itself.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "edda88cfbae52e01d87eef75b0dfd98385844fb5fc80b40f575c7075eb97e842"
+  },
+  {
+   "key": "item:KS-26-110451:customer",
+   "text": "Hello Ms Bauer,\n\nThank you for reporting the hail damage to your Porsche Macan (M-MX 7180). Your claim number is KS-26-110451.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nAs it's a company car, please ask your employer whether the company has its own insurance for the car itself.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "3018224f7b1e2b841188e2b4469971b17e56d1908d93e84dd325d1485972b471"
+  },
+  {
+   "key": "item:KS-26-110586:customer",
+   "text": "Hello Mr Ivanova,\n\nThank you for reporting the hail damage to your Mercedes-Benz A 180 (M-ZE 3333). Your claim number is KS-26-110586.\n\nYou asked about the flat amount your neighbour mentioned. I have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car. So there is no flat amount for your car either.\n\nYou are free to have the dents repaired by the PDR specialist your colleague recommended; we won't need to see the car first.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "b2aa9b208dbdd44d9a67208dbed7bd58092a5cc1c7e23807d84fba0cf5d46aa2"
+  },
+  {
+   "key": "item:KS-26-111027:customer",
+   "text": "Hello Ms Thaler,\n\nThank you for reporting the hail damage to your Seat Leon (M-WV 2319). Your claim number is KS-26-111027.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nAs the damage to your car isn't covered, no assessor will come to see it, and you don't need to go to a workshop for us. If you have the car repaired, you can choose any workshop you like.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "a600abc58d3c1ebb042be2550e4b309624a5779df201a5c3b0946008e1f744a4"
+  },
+  {
+   "key": "item:KS-26-111244:customer",
+   "text": "Hello Ms Wimmer,\n\nThank you for reporting the hail damage to your Škoda Enyaq (M-RE 5996E). Your claim number is KS-26-111244.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nAs the damage to your car isn't covered, we don't need the vehicle registration document or photos from you.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "f481141b125a290abe1c0648d1d96355ff7052802079bb08dafd03245e59516c"
+  },
+  {
+   "key": "item:KS-26-112122:customer",
+   "text": "Hello Ms Meyer,\n\nThank you for reporting the hail damage to your BMW i4 (M-CU 5792E). Your claim number is KS-26-112122.\n\nYou asked about the flat amount your neighbour mentioned. I have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car. So there is no flat amount for your car either.\n\n[[LENA: A mirror and a tail light are broken. Decide whether to ask the customer not to drive until it is repaired: R5 covers broken glass, and the handbook doesn't say whether a mirror or a light counts.]]\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "84edea6698d99e51d6bb5eba17b77100510be936627412db3d3fa0634efc7a09"
+  },
+  {
+   "key": "item:KS-26-114948:customer",
+   "text": "Hello Mr Vogel,\n\nThank you for reporting the hail damage to your Smart fortwo (EBE-VT 5085). Your claim number is KS-26-114948.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nYou asked whether it matters that you parked under a tree: as the damage to your car isn't covered, it makes no difference here.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "c86c0f109e9708642efc4d97d58f114ead72359e95c0dbf40f11fb21e358a415"
+  },
+  {
+   "key": "item:KS-26-115238:customer",
+   "text": "Hello Ms Kraus,\n\nThank you for reporting the hail damage to your Toyota RAV4 Hybrid (M-GD 7402). Your claim number is KS-26-115238.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nAs the damage to your car isn't covered, we don't need the vehicle registration document or photos from you.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "a63274e6272316c40ea7197fd70cf059db6ad333bea1bf6e12b8975fbb896299"
+  },
+  {
+   "key": "item:KS-26-115735:customer",
+   "text": "Hello Mr Graf,\n\nThank you for reporting the hail damage to your Fiat 500 (M-BI 4016). Your claim number is KS-26-115735. Thank you also for the photos.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "d263c31d1d827eb74bc2a6d8e659c4c9d2793340310cdeecadda383c9ab46c3e"
+  },
+  {
+   "key": "item:KS-26-117647:customer",
+   "text": "Hello Ms Schneider,\n\nThank you for reporting the hail damage to your BMW i4 (M-EM 5456E). Your report in the app did arrive, and I have combined it with your WhatsApp message under one claim number, KS-26-117647. I'm sorry for the wait: we received far more claims than usual after Monday's storm.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nAs the damage to your car isn't covered, no assessor will come to see it, and you don't need to send any more photos.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)",
+    "R4"
+   ],
+   "input_hash": "cb7f9b58bbb33e1ff8717b0aa9447817c28d5d7f822af6f7266ea2705d14df79"
+  },
+  {
+   "key": "item:KS-26-116142:customer",
+   "text": "Hello Ms Vogel,\n\nThank you for reporting the hail damage to your Mercedes-Benz C 220 d T-Modell (M-BB 637). Your claim number is KS-26-116142.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "cb509e94565eccdcaf8b720f5efbf9c9b1c2eda1373bcc60200f7f932d6e85a3"
+  },
+  {
+   "key": "item:KS-26-117285:customer",
+   "text": "Hello Mr Nowak,\n\nThank you for reporting the hail damage to your Opel Corsa (STA-MT 8990). Your claim number is KS-26-117285.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nAs the damage to your car isn't covered, no assessor will come to see it, and there is nothing else you need to do for this claim.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "4546827f65255a53a3aee07268e0fc7a8b537342904f556d18b433958981dacd"
+  },
+  {
+   "key": "item:KS-26-117671:customer",
+   "text": "Hello Mr Schmid,\n\nThank you for reporting the hail damage to your Smart fortwo (M-Z 170). Your claim number is KS-26-117671.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "94e46d4c80b779191935b25a92cd3519d4e9e054b262fdfdebe62981b7a3520b"
+  },
+  {
+   "key": "item:KS-26-118240:customer",
+   "text": "Hello Mr Tran,\n\nThank you for reporting the hail damage to your VW Tiguan (M-LK 5554). Your claim number is KS-26-118240.\n\nI have checked your policy. It is a liability policy (Haftpflicht): it pays for damage you cause to other people and their property, but not for damage to your own car. I'm sorry, but this means we can't pay for the hail damage to your car.\n\nI'm sorry I can't give you better news. If you have any questions, just reply to this message.\n\nKind regards\nLena Huber\nMotor Claims, Kumulus Versicherung",
+   "handbook_gap": false,
+   "basis": [
+    "Haftpflicht pays nothing for the own car (handbook)",
+    "R1 (policy checked)"
+   ],
+   "input_hash": "6d50b70b1cc7aedcb4426cb8dfb4b25c5f1f2d9c043f5cbc3d9e484a6af09ff0"
+  }
+ ]
+}
