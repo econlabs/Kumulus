@@ -1165,7 +1165,7 @@ Errors say what went wrong and what to do; they don't apologise. Empty states in
 | M3 ✓ | **Done 7 Dec.** Web skeleton: Vite, tokens, top bar with the four tabs, deadline bar, clock, data loading, database worker with `kumulus.db` and an empty `workspace.db`; the **Overview pane** (section 9) | M | **interim screenshots** (H5) |
 | M4 ✓ | **Done 7 Dec.** **Claims pane:** the list (tabs, sort, filters, search, multi-select), the case (section 11) with the action buttons writing to `workspace.db`, live checks, on hold, undo | L | screenshots and a short screen recording |
 | M5 ✓ | **Done 7 Dec.** Batch mode and answer-once mode, internal handovers, the **Activity pane** with export and "Load my work" (decisions I20–I25) | M | |
-| M6 | **How it works** with its sub-pages: units, data flow, AI reading, evidence charts b–d, joins, checks, handbook, raw data from `kumulus.db` | M | |
+| M6 ✓ | **Done 7 Dec.** **How it works** with its sub-pages: units, data flow, AI reading, evidence charts b–d, joins, checks, handbook, raw data from `kumulus.db` (loaded only when opened) | M | |
 | M7 | Tests, Playwright screenshots, accessibility pass; the repo goes public and Pages goes live | S | the link |
 | M8 | Feedback round, memo (one page), work log | S | memo and record |
 
