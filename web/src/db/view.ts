@@ -5,6 +5,7 @@
 import { toMin } from '../domain/time';
 import type { ActivityEntry, ApprovedAnswer, Handover, ItemState, LoggedAction, SentMessage, WorkspaceView } from '../domain/workspace';
 import type { WorkspaceRows } from './protocol';
+import type { CaseResolver } from '../domain/activity';
 
 /** The live check stored with a sent message (app_messages.check_json), as far as the one number needs it. */
 interface StoredCheck {
@@ -140,19 +141,43 @@ function toActivity(r: Record<string, unknown>): ActivityEntry {
   };
 }
 
-/** The workspace rows as the domain's view. */
-export function toWorkspaceView(rows: WorkspaceRows): WorkspaceView {
+/** The case a row belongs to; without data to look in, every row stays on the case it was written on. */
+const sameCase: CaseResolver = (itemId) => itemId;
+
+/**
+ * The workspace rows as the domain's view. Each row is attached to the case that holds it in this data (I18): its
+ * own case, or the one that now holds any of its claims after new data. Rows whose case is gone leave the view;
+ * Activity still lists them as "not found in the new data" (14.2).
+ */
+export function toWorkspaceView(rows: WorkspaceRows, resolve: CaseResolver = sameCase): WorkspaceView {
+  /** Re-attach a row that has a work item id and the claim ids of its action; null when its case is gone. */
+  const attach = <T extends { itemId: string }>(row: T, raw: Record<string, unknown>): T | null => {
+    const caseId = resolve(row.itemId, parseJson<string[]>(raw.action_claim_ids ?? raw.claim_ids, []));
+    return caseId === null ? null : { ...row, itemId: caseId };
+  };
+  const attached = <T extends { itemId: string }>(raws: Record<string, unknown>[], to: (r: Record<string, unknown>) => T): T[] =>
+    raws.flatMap((r) => attach(to(r), r) ?? []);
   return {
     dataVersion: rows.session.data_version ?? null,
     actions: rows.actions,
     lastActionAt: rows.lastActionAt ? toMin(rows.lastActionAt) : null,
-    messages: rows.messages.map(toMessage),
-    handovers: rows.handovers.map(toHandover),
-    states: new Map(rows.states.map(toState).map((s) => [s.itemId, s])),
+    messages: attached(rows.messages, toMessage),
+    handovers: attached(rows.handovers, toHandover),
+    states: new Map(attached(rows.states, toState).map((s) => [s.itemId, s])),
     links: new Map(rows.links.map((l) => [str(l.claim_id), str(l.decision) as 'confirmed' | 'rejected'])),
-    texts: new Map(rows.texts.map((t) => [str(t.work_item_id), str(t.text)])),
-    log: rows.log.map(toLogged),
+    texts: new Map(rows.texts.flatMap((t) => {
+      const caseId = resolve(str(t.work_item_id), []);
+      return caseId === null ? [] : [[caseId, str(t.text)] as const];
+    })),
+    // An approved answer belongs to no case: it keeps its empty item id.
+    log: rows.log.flatMap((r) => {
+      const a = toLogged(r);
+      return a.itemId ? (attach(a, r) ?? []) : [a];
+    }),
     answers: new Map(rows.answers.map(toAnswer).map((a) => [a.intent, a])),
-    activity: rows.activity.map(toActivity),
+    activity: rows.activity.map((r) => {
+      const e = toActivity(r);
+      return { ...e, caseId: e.itemId === null ? null : resolve(e.itemId, e.claimIds) };
+    }),
   };
 }

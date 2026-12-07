@@ -15,8 +15,8 @@ const data = loadData();
 const items = new Map(data.work_items.map((it) => [it.id, it]));
 const [A, B] = data.work_items.filter((it) => it.lane === 'batch');
 const base = (itemId: string, atSim: string) => ({ itemId, claimIds: items.get(itemId)?.claim_ids ?? [itemId], atSim, dataVersion: 'test' });
-const reply = (itemId: string, atSim: string, batchId: string | null = null): NewAction => ({
-  ...base(itemId, atSim), type: 'send_reply', batchId,
+const reply = (itemId: string, atSim: string, batchId: string | null = null, claimIds?: string[]): NewAction => ({
+  ...base(itemId, atSim), ...(claimIds ? { claimIds } : {}), type: 'send_reply', batchId,
   message: { channel: 'app', toParty: 'customer', recipient: 'Kumulus app', subject: null, body: 'Hello, "you", and\nbye', provenance: 'template', check: { verdict: 'ok', flags: [], open_slots: 0 } },
 });
 
@@ -75,6 +75,20 @@ describe('after new data (I18)', () => {
     expect(resolve('KS-OLD-ID', [merged.duplicate_claim_ids[0]!])).toBe(merged.id);
     expect(resolve('KS-GONE', ['KS-GONE'])).toBeNull();
     expect(resolve(null, [])).toBeNull();
+  });
+});
+
+describe('re-attaching Lena\'s rows (I18)', () => {
+  it('moves rows to the case that now holds their claims and keeps the rest in Activity as not found', async () => {
+    const merged = data.work_items.find((it) => it.duplicate_claim_ids.length)!;
+    const { db } = await newWorkspace();
+    // Written on a case id that this data no longer has, but carrying a claim of the merged case.
+    writeActions(db, [reply('KS-OLD-ID', '2026-07-14T08:05', null, ['KS-OLD-ID', merged.duplicate_claim_ids[0]!])], 'now');
+    writeActions(db, [{ ...base('KS-GONE', '2026-07-14T08:06'), type: 'hold', until: '2026-07-15T08:00', reason: 'x' }], 'now');
+    const ws = toWorkspaceView(readRows(db), caseResolver(data, items));
+    expect(ws.messages.map((m) => m.itemId)).toEqual([merged.id]);
+    expect(ws.states.size).toBe(0);
+    expect(ws.activity.map((e) => [e.itemId, e.caseId])).toEqual([['KS-OLD-ID', merged.id], ['KS-GONE', null]]);
   });
 });
 

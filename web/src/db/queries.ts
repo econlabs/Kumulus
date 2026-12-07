@@ -15,7 +15,8 @@ export const SQL_HANDOVERS = `
 
 /** The state she set on each case she touched. */
 export const SQL_STATES = `
-  SELECT s.* FROM app_item_state s JOIN app_actions a ON a.id = s.action_id WHERE a.undone = 0`;
+  SELECT s.*, a.claim_ids AS action_claim_ids FROM app_item_state s JOIN app_actions a ON a.id = s.action_id
+  WHERE a.undone = 0`;
 
 /** Her policy link decisions (D-11). */
 export const SQL_LINKS = `
@@ -47,7 +48,7 @@ export const SQL_TEXTS = `SELECT work_item_id, text FROM app_texts`;
 
 /** The log: every action that still stands, oldest first (undo actions are not listed). */
 export const SQL_LOG = `
-  SELECT id, type, work_item_id, claim_id, at_sim, at_real, batch_id, payload_json FROM app_actions
+  SELECT id, type, work_item_id, claim_id, claim_ids, at_sim, at_real, batch_id, payload_json FROM app_actions
   WHERE undone = 0 AND type <> 'undo' ORDER BY id`;
 
 /** Actions that still stand, and the simulated time of the latest one (the clock can't go back behind it, I18). */

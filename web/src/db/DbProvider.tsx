@@ -5,22 +5,24 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createWorkspaceClient, type WorkspaceClient } from './client';
 import { DbContext, type DbState } from './context';
-import type { OpenInfo } from './protocol';
+import type { OpenInfo, WorkspaceRows } from './protocol';
 import { toWorkspaceView } from './view';
+import { caseResolver } from '../domain/activity';
 import { dataUrl } from '../data/load';
 import { useData } from '../data/context';
 import { LoadScreen } from '../components/LoadScreen';
-import type { WorkspaceView } from '../domain/workspace';
 
 type Phase =
   | { status: 'opening' }
-  | { status: 'ready'; client: WorkspaceClient; info: OpenInfo; workspace: WorkspaceView; session: Record<string, string> }
+  | { status: 'ready'; client: WorkspaceClient; info: OpenInfo; rows: WorkspaceRows }
   | { status: 'error'; message: string };
 
 export function DbProvider({ children }: { children: ReactNode }) {
-  const { data } = useData();
+  const { data, itemById } = useData();
   const [phase, setPhase] = useState<Phase>({ status: 'opening' });
   const dataVersion = data.meta.data_version ?? 'unknown';
+  // Lena's rows find their case by its claims, also after new data (I18).
+  const resolve = useMemo(() => caseResolver(data, itemById), [data, itemById]);
 
   useEffect(() => {
     const client = createWorkspaceClient();
@@ -28,7 +30,7 @@ export function DbProvider({ children }: { children: ReactNode }) {
     (async () => {
       const info = await client.open(dataUrl('kumulus.db'), dataVersion);
       const rows = await client.rows();
-      if (!cancelled) setPhase({ status: 'ready', client, info, workspace: toWorkspaceView(rows), session: rows.session });
+      if (!cancelled) setPhase({ status: 'ready', client, info, rows });
     })().catch((e: Error) => !cancelled && setPhase({ status: 'error', message: e.message }));
     return () => {
       cancelled = true;
@@ -39,24 +41,32 @@ export function DbProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     if (phase.status !== 'ready') return;
     const rows = await phase.client.rows();
-    setPhase({ ...phase, workspace: toWorkspaceView(rows), session: rows.session });
+    setPhase({ ...phase, rows });
   }, [phase]);
 
   const reopened = useCallback(
     async (info: OpenInfo) => {
       if (phase.status !== 'ready') return;
       const rows = await phase.client.rows();
-      setPhase({ ...phase, info, workspace: toWorkspaceView(rows), session: rows.session });
+      setPhase({ ...phase, info, rows });
     },
     [phase],
   );
 
+  // The view of Lena's work is derived from the rows, so it follows the data the rows are attached to.
   const value = useMemo<DbState | null>(
     () =>
       phase.status === 'ready'
-        ? { client: phase.client, info: phase.info, workspace: phase.workspace, session: phase.session, refresh, reopened }
+        ? {
+            client: phase.client,
+            info: phase.info,
+            workspace: toWorkspaceView(phase.rows, resolve),
+            session: phase.rows.session,
+            refresh,
+            reopened,
+          }
         : null,
-    [phase, refresh, reopened],
+    [phase, resolve, refresh, reopened],
   );
 
   if (phase.status === 'opening') return <LoadScreen title="Opening your workspace" />;
