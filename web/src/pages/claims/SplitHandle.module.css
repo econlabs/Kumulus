@@ -1,0 +1,44 @@
+/* The line between list and case (SPEC 11). The grid column is 0 wide; the handle reaches 5 px into each side,
+   so it is easy to grab without taking room from either. The list's own border stays the visible line at rest. */
+.handle {
+  position: relative;
+  z-index: 2;
+  width: 11px;
+  margin: 0 -5px 0 -6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+/* A stronger line shows while the pointer is on it, while it has focus and while it is dragged. */
+.handle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 3px;
+  background: transparent;
+  transition: background-color 120ms ease-out;
+}
+
+.handle:hover::after,
+.handle:focus-visible::after,
+.handle:active::after {
+  background: var(--accent);
+}
+
+.handle:focus-visible {
+  outline: none;
+}
+
+/* During a drag the whole page shows the resize cursor and no text gets selected. */
+:global(body[data-resizing]) {
+  cursor: col-resize;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handle::after {
+    transition: none;
+  }
+}

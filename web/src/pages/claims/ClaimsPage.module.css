@@ -8,8 +8,10 @@
   border-top: 1px solid var(--line);
 }
 
+/* Next to an open case: list, the 0-wide column of the line Lena drags (SplitHandle), case. The list's share comes
+   from --list-share in percent (40 to start with, as the former 2 : 3 split). */
 .split {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(0, calc(var(--list-share, 40) * 1%)) 0 minmax(0, 1fr);
 }
 
 .list {

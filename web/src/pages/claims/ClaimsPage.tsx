@@ -1,17 +1,19 @@
 /**
- * The Claims pane (SPEC 10-12): the list on the left (about 40 % next to an open case, all of the width without one)
- * and the case on the right, each with its own scroll. The URL carries the open case and the filters, so every case
+ * The Claims pane (SPEC 10-12): the list on the left (40 % next to an open case to start with, all of the width without
+ * one) and the case on the right, each with its own scroll. Lena drags the line between them to give the list more or
+ * less room (SplitHandle); the width is kept as a preference. The URL carries the open case and the filters, so every case
  * and every filtered list can be linked.
  *
  * Keyboard (10.2): j / k next and previous case, x select the open case, / search, Esc close the case.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useData } from '../../data/context';
 import { useDb } from '../../db/context';
 import { useClock } from '../../state/useClock';
 import { GROUP_TABS, type Group, type GroupBy } from '../../domain/grouping';
 import { useClaimsPrefs } from '../../state/claimsPrefs';
+import { clampShare } from '../../state/listSplit';
 import { useBatchExclusions } from '../../state/batchExclusions';
 import { batchSelectable, splitBatch } from '../../domain/batch';
 import { useClaimsList, type RowInfo } from './useClaimsList';
@@ -23,6 +25,7 @@ import { SelectionBar } from './list/SelectionBar';
 import { CaseView } from './case/CaseView';
 import { AnswerPanel } from './answers/AnswerPanel';
 import { BatchPanel } from './batch/BatchPanel';
+import { SHARE_VAR, SplitHandle } from './SplitHandle';
 import styles from './ClaimsPage.module.css';
 
 export function ClaimsPage() {
@@ -128,6 +131,9 @@ export function ClaimsPage() {
   // A link may ask for a grouping (`?group=due` from the deadline bar and the Overview's tiles): switch the tab to
   // it and drop it from the URL, so the tab stays Lena's to change.
   const setGroup = useClaimsPrefs((st) => st.setGroup);
+  // How wide the list is next to an open case; clamped again here, in case an old preference is out of bounds.
+  const listShare = clampShare(useClaimsPrefs((st) => st.listShare));
+  const setListShare = useClaimsPrefs((st) => st.setListShare);
   useEffect(() => {
     const asked = params.get('group');
     if (!asked) return;
@@ -192,9 +198,12 @@ export function ClaimsPage() {
   }, [mode, openItem, openId, list, actions, openNext, cluster]);
 
   return (
-    <div className={`${styles.page} ${right ? styles.split : ''}`}>
+    <div
+      className={`${styles.page} ${right ? styles.split : ''}`}
+      style={right ? ({ [SHARE_VAR]: listShare } as CSSProperties) : undefined}
+    >
       <h1 className="visually-hidden">Claims</h1>
-      <section className={styles.list} aria-label="Work items">
+      <section id="claims-list" className={styles.list} aria-label="Work items">
         <ListToolbar ref={searchRef} search={list.filters.search} onSearch={setSearch} mode={modeTitle} />
         <FilterChips filters={list.filters} shown={list.shown} total={list.total} now={clock.now} />
         <div className={styles.scroll}>
@@ -216,6 +225,7 @@ export function ClaimsPage() {
         )}
       </section>
       {/* Keyed by the case, so a new case starts at its top (what to do first, I8). */}
+      {right && <SplitHandle share={listShare} onChange={setListShare} controls="claims-list" />}
       {right && (
         <section key={openId ?? mode ?? 'none'} className={styles.case}>
           {right}
