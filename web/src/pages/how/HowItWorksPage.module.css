@@ -1,0 +1,112 @@
+/* How it works (16): contents on the left, the text on the right, at a reading width. */
+.page {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.toc {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  font-size: var(--size-label);
+}
+
+.tocTitle {
+  margin: 0;
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+.parts,
+.pages {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pages {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.toc a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 3px var(--space-2);
+  border-left: 2px solid transparent;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.toc a:hover {
+  color: var(--ink);
+}
+
+.toc a[aria-current] {
+  border-left-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.n {
+  display: inline-block;
+  min-width: 1.6em;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.content {
+  min-width: 0;
+}
+
+.story {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 980px;
+  padding-bottom: var(--space-6);
+}
+
+.intro h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--size-h1);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.intro p {
+  max-width: 72ch;
+  margin: var(--space-2) 0 0;
+  color: var(--ink-2);
+}
+
+.part {
+  display: grid;
+  gap: var(--space-3);
+  scroll-margin-top: var(--space-4);
+}
+
+.part h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+@media (max-width: 1000px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .toc {
+    position: static;
+  }
+}
