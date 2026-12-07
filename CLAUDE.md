@@ -3,6 +3,9 @@
 Read `SPEC.md` before changing anything. It holds the decisions (A1–H5, D-1 …), the data contract and the build plan.
 The case itself is in `docs/assignment.md`; the handbook text in `docs/handbook.md`.
 
+- Two stages in the pipeline (SPEC 5.6, I29): Stage A (`facts/`) turns every damage event into its case facts and is
+  the only place that reads a text; Stage B (deadlines, triage, consistency, handbook, replies) decides on the case
+  facts alone. A judge never reaches the Dataset or searches a message (`test_stage_b_reads_only_the_case_facts`).
 - The Python pipeline in `prep/` decides everything: links, duplicates, lanes, deadlines, checks, suggested texts.
   The web app renders, sorts, groups, re-evaluates time-dependent states for the simulated clock and runs the
   live checks while Lena edits. Business rules never move into the app.

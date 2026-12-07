@@ -112,12 +112,13 @@ python -m kumulus_prep.read --db output/kumulus.db --missing-only   # via API (n
 | 2. Link policies | `linking.py` | 69 claims have no `policy_id`. Each is matched by plate, phone, e-mail, name and stated policy number, with a score and a confidence. Plates the voice agent misheard (6) are matched with a one-character tolerance and flagged for correction. | R1 |
 | 3. Link orphan messages | `linking.py` | 11 messages have no `claim_id`: customers answered the noreply notification. They are linked by claim number in the subject or by the sender's address. | R7 |
 | 4. Find duplicates | `linking.py` | Same policy and same event date = one damage event. The oldest claim is the master. 21 duplicates, 189 real storm events. | R4 |
-| 5. Read the customer | `signals.py` | Across app, e-mail, WhatsApp, phone notes, call transcripts and intake form: glass, water, injury, documents sent, questions asked, call requests, frustration, dates ("holiday on Saturday"). Phrase rules and the AI reading are combined (rules OR reading raises attention, both are needed to lower it). Everything can be computed "as of" a point in time. | R2, R5 |
-| 6. Deadlines | `deadlines.py` | Repair approval slot (R3), Personenschaden 24 h (R2), rental day 14 (mobility), lawyer letters (14 days), promised payouts, reply within one working day (R7). | R2, R3, R7 |
+| 5. Case facts (Stage A) | `facts/` | Everything about one damage event in one structured record: the case, the policy, what the customer told us (step 5b), what Lena, workshops and lawyers wrote, rentals, every amount stated, what only the AI reading found. Every text is read here and only here; each fact keeps its message and its words. The steps after this decide on the case facts alone (SPEC 5.6, I29). | |
+| 5b. Read the customer | `signals/` | Across app, e-mail, WhatsApp, phone notes, call transcripts and intake form: glass, water, injury, documents sent, questions asked, call requests, frustration, dates ("holiday on Saturday"). Phrase rules and the AI reading are combined (rules OR reading raises attention, both are needed to lower it). Everything can be computed "as of" a point in time. | R2, R5 |
+| 6. Deadlines (Stage B) | `deadlines/` | From the case facts: repair approval slot (R3), Personenschaden 24 h (R2), rental day 14 (mobility), lawyer letters (14 days), promised payouts, reply within one working day (R7). | R2, R3, R7 |
 | 7. Check drafts | `checks.py` | Every pending AI draft gets flags with severity `block` / `warn`: cover promised, deductible ignored, cover on a liability-only policy, no do-not-drive warning, duplicate reply, promises the handbook does not back, questions left unanswered, documents asked for again. | R1-R7 |
 | 8. Triage | `triage.py` | One work item per damage event, sorted into a lane with reasons, actions and a merged timeline. | |
 | 9. Suggest replies | `replies.py` | Handbook-grounded replies. Anything the handbook doesn't settle becomes a `[[LENA: ...]]` placeholder. Our own suggestions run through the same checks. | |
-| 9b. Handbook ledger | `handbook.py` | After everything is collected, every handbook rule (covers, deductible, items in the car, mobility, R1–R7) is evaluated for every work item: applies, status (violation / action / ok / not applicable), reason, evidence, source. R6 is decided per item from known amounts, the assessor's report and Lena's messages. | all |
+| 9b. Handbook ledger | `handbook/` | After everything is collected, every handbook rule (covers, deductible, items in the car, mobility, R1–R7) is evaluated for every work item: applies, status (violation / action / ok / not applicable), reason, evidence, source. R6 is one `if` on the largest amount in the case facts, after the assessor's report and what Lena's messages state. | all |
 | 10. Ground truth | `history.py` | Lena's 91 pre-storm decisions (sent / edited / discarded) are used to test the checks. | |
 
 ## What it finds in this export
@@ -197,9 +198,15 @@ A work item (most useful fields):
   "suggested_messages": [{"to": "customer", "channel": "app", "text": "...", "placeholders": [], "before_sending": [],
                           "approval_mode": "batch", "check": {"verdict": "ok", "auto_send_eligible": true, "flags": []}}],
   "auto_send_eligible": true,
-  "timeline": [{"kind": "call"|"message"|"draft", "at": "...", ...}]
+  "timeline": [{"kind": "call"|"message"|"draft", "at": "...", ...}],
+  "facts": {"schema": "case-facts-v1", "case": {...}, "lena": {...}, "workshop": {...}, "lawyer": {...},
+            "rental": {...}, "amounts": [{"eur": 4767.0, "kind": "lawyer_claim", "quote": "...", "text": "message:MSG-11012"}],
+            "reading": {...}, "mentions": [...]}
 }
 ```
+
+`facts` holds the case facts the item was decided on (SPEC 5.6); the table `tool_case_facts` in `kumulus.db` has the
+same, one row per work item and section.
 
 ## Changing numbers and rules (`config.yaml`, `rules.json`)
 
@@ -261,18 +268,19 @@ kumulus_prep/          the pipeline; every module starts with a docstring that s
   llm.py               the API client of the optional scripts (Anthropic or OpenAI-compatible)
   linking/             claim -> policy, orphan message -> claim, duplicates (R4)
   signals/             what the customer told us (rules), combined with the AI reading
-  deadlines/           deadlines from texts, from handbook rules, from the AI reading
+  facts/               Stage A: the case facts of every damage event; the only step that reads a text
+  deadlines/           deadlines from the statements and times in the case facts, and the AI reading
   checks/              text checks against the handbook, verdict and autonomy
   replies/             suggested replies (storm, not covered, step 1, older claims)
-  triage/              work items: facts, drafts, lanes, reading overrides, messages, actions, order
+  triage/              Stage B: work items: situation, drafts, lanes, reading overrides, messages, actions, order
   handbook/            the handbook ledger: every rule for every work item (P15)
   workspace/           Lena's work read back from the app's workspace.db (P18); schema.sql is the app's schema too
   history.py           Lena's pre-storm handling as ground truth
   build/               the run: steps in order, JSON assembly, summary counts, Markdown report
 rules.json             rules and phrase lists
 config.yaml            numbers, switches and the case setting, commented with their source
-tests/                 67 tests by topic (store, reading, queue and links, deadlines and lanes, checks, handbook,
-                       work plan, joins, consistency, Claude texts, workspace read-back)
+tests/                 77 tests by topic (store, reading, queue and links, deadlines and lanes, checks, handbook,
+                       work plan, joins, consistency, Claude texts, workspace read-back, case facts)
 ../data/           the claims export and handbook (synthetic data from the case), at the repository root
 output/            kumulus_data.json (for the prototype), report.md (numbers for the memo)
 ```

@@ -237,6 +237,7 @@ Claude went through every column of the export and every work item against its s
 | I26 | Grouping tabs (revises D2) | Three tabs instead of six: **Work plan**, **Due** and **Questions**. A tab must change what Lena does next with the whole group: the work plan is the order of the morning, Due is the safety net for deadlines (sorted by due time, the most overdue first, whatever the sort menu says; the sort menu gives way to "Sorted by due time"), Questions holds only the cases with an open question (answer once, call list). Channel, cover and district become filters; the place with many storm cars is named once on the Overview (`on_site_assessment_min_cars` in config.yaml) with a link to its cases. Outside the work plan every row shows its step ("Step 3"). | Max, 7 Dec: "what is the added value of grouping by channel, cover or district?" None of the three changes the next action; six tabs times four sorts made orders that looked random (the Due tab sorted by step first). |
 | I27 | Three logic fixes (7 Dec) | (1) **R7 in every lane:** an open reply deadline always gets a prepared customer reply, whatever the lane (`triage/messages.py`); before, only some lanes had a reply, so the 4 lawyer cases (step 5e) showed an overdue R7 and "nothing to send". When a lawyer wrote for the other side, the next step is a slot for Lena (`rules.json` `next_step_when_lawyer`) instead of "we will contact the other driver's side". (2) **A thank-you is not a request:** the ask-again checks ignore the clause that acknowledges what arrived (`checks.acknowledges_receipt`), in Python and in the live check alike; no flag on the 213 AI drafts changed, the false alarm on "Thank you for sending the sketch" is gone. (3) **The status says why:** `replyNeeds` returns the status with its reasons; the list shows the status, the case banner the reasons and the required actions still open (`requiredActions`), so "Ready" never hides a Dekra request still to send. | Max, 7 Dec: fix the cause, not the one case. |
 | I28 | Lena's input and the live check (7 Dec) | (1) **A slot isn't customer text:** the checks read the text around a [[LENA]] slot, not the hint inside it (pipeline and live check); the hint in a mobility slot had raised a MOB flag on 14 replies. (2) **The mobility hint follows the policy** (`replies/texts.py` `MOBILITY_HINTS`): no mobility cover, or cover that doesn't pay while the car can be driven, each with a suggested answer; the not-covered hint keeps its wording, so the 44 Claude texts stay valid. (3) **A rental-car offer is judged against the facts:** MOB flags only a sentence that offers a rental car the policy, the cover or the car's state doesn't back (`checks.rental_refused`, `rental_condition`); a refusal or a correct offer is fine. On the 213 AI drafts one MOB warning goes, on a draft RENTAL_UNLIMITED still blocks. (4) **The screen:** the slots are cards under "Your input is required (n)": the customer's question, a note, the suggestion already in the field, "Put into the reply". The live check has two groups with a sentence each, "Can't be sent yet" and "Please check", and names every rule in words. | Max, 7 Dec: "not intuitive; what is Quality, what is MOB?" |
+| I29 | Structure first, then judge (7 Dec) | The pipeline works in two stages (section 5.6). **Stage A** (`facts/`) turns the rows of each damage event (claims, policy, messages with their files, calls, AI drafts, the AI reading, Lena's work) into one structured record, the **case facts**; everything read out of a text happens there (the phrase lists of `rules.json` and the AI reading), each fact with its message and the words that state it. **Stage B** (`deadlines/`, `triage/`, `consistency/`, `handbook/`, `replies/`, the check context) decides on the case facts alone: no access to the export, no search in a customer's text. "Dekra or not" (R6) is one `if` on the largest amount the case facts list. The facts are stored: `facts` per work item in `kumulus_data.json` and the table `tool_case_facts` (one row per work item and section). A test scans Stage B for any access to the export or a text. Checks of an outgoing text (`checks/`) read that text, because the text is what they judge. | Max, 7 Dec: "The first step must transfer messages, claims and policies into a structured format; deciding and judging happens on that format. This architecture is important and shows clean work." Before, the deadline detectors, R6, the follow-up rules, the reply wording and three consistency checks still searched the texts themselves. |
 
 ---
 
@@ -276,7 +277,8 @@ Claude went through every column of the export and every work item against its s
 4. **Deterministic.** The same input always gives the same JSON. xlsx, CSV and the raw upload give identical output (tested).
 5. **Nothing secret in the browser.**
 6. **Time is a parameter.** Snapshot plus simulated "now". The viewer's own time zone never shifts a deadline (sections 7.3 and 14.3).
-7. **Data in, work out, never mixed (I3).** The Excel files are only imported. `kumulus.db` is the pipeline's; the app opens it read-only. Everything Lena does is recorded in `workspace.db`, append-only, with the simulated and the real time. A view puts both together where the screen needs them (for example the message history).
+7. **Structure first, then judge (I29).** Stage A reads the export and every text once into the case facts; every decision reads those facts. A judge never opens a message to look for a phrase.
+8. **Data in, work out, never mixed (I3).** The Excel files are only imported. `kumulus.db` is the pipeline's; the app opens it read-only. Everything Lena does is recorded in `workspace.db`, append-only, with the simulated and the real time. A view puts both together where the screen needs them (for example the message history).
 
 ### 5.3 Repository layout
 
@@ -293,8 +295,9 @@ Kumulus/
 │   ├── memo.md             (M8) the one-page memo
 │   └── worklog.md          (M8) record of how we worked, tools used
 ├── prep/
-│   ├── kumulus_prep/       packages: util, store, read, linking, signals, deadlines, checks, replies, triage,
-│   │                       handbook, build; modules loader, history, paths (each with a docstring)
+│   ├── kumulus_prep/       packages: util, store, read, linking, signals, facts (Stage A), deadlines, checks,
+│   │                       replies, triage, consistency, handbook (Stage B), build; modules loader, history,
+│   │                       paths (each with a docstring)
 │   ├── claude/             message_readings.json, reading_prompt.md (P17); claude_answers.json, prompts/answers.md (P5)
 │   ├── rules.json          the rules: phrase lists, intents, checks, handbook texts, matching weights
 │   ├── config.yaml         numbers, switches and the case setting, commented with their source (I12)
@@ -339,6 +342,32 @@ The browser loads `index.html` and the JS bundle, then fetches `data/kumulus_dat
 Versions are the current stable ones at build time, pinned in `web/package-lock.json`.
 
 ---
+
+### 5.6 Two stages: the case facts, then the decisions (I29)
+
+```
+ raw_* (unchanged)     Stage A: structure (facts/)                     Stage B: judge
+ claims, policies ──►  one record per damage event, the case facts ──► deadlines/   from the statements and times
+ messages + files      case       ids, event, storm, statuses, intake form            in the facts
+ calls + transcripts   customer   what the customer told us (signals/:  triage/     situation, lane, messages,
+ AI drafts                        phrase rules + AI reading)                        actions, screen fields
+ AI readings           lena       Dekra commissioned, paid and closed,  consistency/ 16 comparisons of facts
+ Lena's work (P18)                payout promises                       handbook/   R1–R7 on the facts:
+                       workshop   approval requests, assessor's figure              R6 = one if on max(amounts)
+                       lawyer     claim letters, the driver named        checks/     context of a text from
+                       rental     rentals, ready date                                 the facts
+                       amounts    every amount stated, with its words
+                       reading    what only the AI reading found
+                       mentions   brands and plates the customer named
+                       records    the rows themselves, each message with
+                                  its files and what was read in it
+```
+
+Every fact keeps where it comes from: the message id, the time and the words (`quote`). Stage B gets the case facts of one case (`judge_case(facts, rules, cal, now)`) and nothing else; the test `test_stage_b_reads_only_the_case_facts` fails if a judge reaches the export or searches a text. The phrases Stage A reads with are in `rules.json` (`signals`, `deadline_patterns`); the AI reading is a committed file (P17). What the case facts hold, per section, is in `facts/__init__.py`; the exported part in `web/src/domain/types.ts` (`CaseFacts`).
+
+Outputs: `work_items[].facts` in `kumulus_data.json` (the customer section is the item's `signals`, the policy its `policy`, the records its `timeline` and `policy_matches`, so nothing is copied twice) and `tool_case_facts` in `kumulus.db`, one row per work item and section (249 × 8).
+
+What changed with I29 besides the structure: an amount the data states always counts for R1 and R6. Before, the amounts were collected from the deadlines, so an amount dropped out when Lena met its deadline (in the sample workspace, the lawyer's €4,767 then came only from the AI reading of the same letter) and a payout promise only counted while the claim was `payout_pending`. On the case data the output is otherwise unchanged, compared value by value for the plain run and two workspace runs; the amounts the AI reading found moved from `signals.amounts_read` (read by nothing else) to `facts.reading.amounts`. The JSON grows by 19 KB gzip (334 to 353 KB).
 
 ## 6. Build, CI and hosting
 
@@ -417,7 +446,7 @@ A `Dockerfile` that serves `web/dist` with nginx is about ten lines. It is out o
 | `orphan_messages` | how each of the 11 unlinked messages was linked | detail, How it works |
 | `lena_history` | per handled draft: Lena's action, our verdict, flags, what her edit removed | evidence tile, How it works |
 
-A work item carries: ids (master and duplicates), storm flag, event, opened time, intake channels, statuses, location, coverage check, reply channel, signals (glass, water, injury, documents, questions, dates, frustration…), deadlines and `next_due`, lane, reasons, open questions, customer, headline, coverage line, tags, actions, AI drafts with flags and verdict, suggested messages with check and approval mode, attention score, policy matches, policy and timeline (messages, drafts, calls with transcript). The complete TypeScript types are in `web/src/domain/types.ts` (appendix A1). The web tests read the real JSON through these types, and all their assertions pass ✓.
+A work item carries: ids (master and duplicates), storm flag, event, opened time, intake channels, statuses, location, coverage check, reply channel, signals (glass, water, injury, documents, questions, dates, frustration…), deadlines and `next_due`, lane, reasons, open questions, customer, headline, coverage line, tags, actions, AI drafts with flags and verdict, suggested messages with check and approval mode, attention score, policy matches, policy and timeline (messages, drafts, calls with transcript). Since I29 every item also carries `facts`, the case facts the pipeline decided on (section 5.6). The complete TypeScript types are in `web/src/domain/types.ts` (appendix A1). The web tests read the real JSON through these types, and all their assertions pass ✓.
 
 ### 7.3 Time handling
 
@@ -1151,6 +1180,7 @@ Errors say what went wrong and what to do; they don't apologise. Empty states in
 | Level | What | Tool |
 |---|---|---|
 | Pipeline | The existing 43 tests (among them: store and append never overwrite, every text has a valid AI reading, the reading catches what the rules miss, an AI-only deadline escalates, do-not-drive first, overdue never hidden, partial glass never in the batch, stalled older claims followed up, a changed `config.yaml` value changes the result), plus P1–P7, P9–P14: sub-lane counts 49 / 20 / 18 / 4, lane order, schema and data version, keyed slots, Claude merge (stale and blocked texts dropped), raw tab row counts, the net-amount text | pytest |
+| Architecture (I29) | Stage B never reaches the export or searches a text (a scan of its modules); every work item carries its case facts; R6 follows the largest amount; 249 × 8 rows in `tool_case_facts` | pytest |
 | Domain | The verify assertions become unit tests: time, work plan, sorting, grouping, the one number, slots | Vitest |
 | Parity | TypeScript checks against Python flags on every AI draft and suggested reply. Zero differences allowed. | Vitest in CI |
 | Workspace (I3) | Schema and migrations; every action type writes its rows in one transaction; the I18 edge cases (on hold with a deadline today returns to step 1; a new inbound message after Lena's action reopens the case; the clock refuses to move behind the last action; a rejected link leads to the reply without car and plate; "Not the same damage" is recorded; actions re-attach by claim id after new data); undo marks, never deletes; "done today" and the work status derived from the log match section 14.5 for every step; `v_messages_all` = imported + sent; a workspace from an older data version lists the actions it can't place; nothing ever writes to `kumulus.db` | Vitest (sqlite-wasm in Node) |

@@ -13,7 +13,7 @@ nothing is sent, and Lena's work stays in the browser that made it.
 
 | Part | State |
 |---|---|
-| Python pipeline `prep/` | Done (M2). 72 tests. Turns the claims export into `kumulus.db` and one JSON file for the app, and reads Lena's work back in (`--workspace`). |
+| Python pipeline `prep/` | Done (M2). 77 tests. Turns the claims export into `kumulus.db` and one JSON file for the app, and reads Lena's work back in (`--workspace`). Two stages: first every damage event becomes one structured record (the case facts), then every decision is made on those facts alone (SPEC 5.6). |
 | Web app `web/` | Built (M3 to M7): Overview, Claims (list, case, batch approval, answer once), Activity and How it works, with the workspace database in the browser and the simulated clock. 105 unit and domain tests on the real data, 25 end-to-end tests at 1440 × 900 (panes, flows, accessibility scan). |
 | Hosting | Live on GitHub Pages: https://econlabs.github.io/Kumulus/. Every push to `main` builds and deploys in about a minute (`.github/workflows/deploy.yml`), without the checks. The checks (`checks.yml`: pipeline tests, typecheck, lint, unit and end-to-end tests) run only when started by hand (SPEC 6.4). |
 | Memo and work log | After the app. |
