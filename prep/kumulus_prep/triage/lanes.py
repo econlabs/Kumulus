@@ -22,13 +22,17 @@ from .facts import ItemFacts
 
 
 def decide_lane(f: ItemFacts, rules: dict, now: datetime) -> tuple[str, list[str]]:
-    """Return (lane, reasons) for one item. Hard deadlines and orphan replies come before anything else."""
+    """Return (lane, reasons) for one item. Hard deadlines, then do-not-drive, then orphans and the rest."""
     reasons: list[str] = []
     if f.hard_now:
         # Step 1: name every hard deadline that is due, with its time and whether it is already late.
         reasons += [f"{d['title']} (due {d['due_at'][11:]} {'today' if d['state'] == 'today' else 'OVERDUE'})"
                     for d in f.hard_now]
         return "today", reasons
+    T = rules["thresholds"]
+    # Physical risk first for storm and older claims (I13): before orphan overdue and follow-up stalls.
+    if f.sig["must_not_drive"] and T.get("do_not_drive_first"):
+        return _do_not_drive_first(f, T, now)
     if f.orphans:
         # The customer answered long ago, but to noreply@, so the claim still waits on them: overdue.
         first = min(f.orphans, key=lambda m: m["sent_at"])
@@ -37,8 +41,91 @@ def decide_lane(f: ItemFacts, rules: dict, now: datetime) -> tuple[str, list[str
                        f"'waiting on customer' ({(now - first['sent_at']).days} days).")
         return "overdue", reasons
     if f.is_storm:
-        return _storm_lane(f, rules["thresholds"], reasons)
-    return _older_claim_lane(f, rules["thresholds"], reasons)
+        return _storm_lane(f, T, reasons)
+    return _older_claim_lane(f, T, reasons)
+
+
+def _do_not_drive_first(f: ItemFacts, T: dict, now: datetime) -> tuple[str, list[str]]:
+    """Safety lane for any claim that must not be driven, with other open points kept as 'Also open:'."""
+    sig = f.sig
+    also_open = _also_open_while_safety(f, T, now)
+    reasons = ["Broken glass" + (" and water inside" if sig["water_inside"] else "") +
+               ": the car must not be driven; offer Klarsicht (R5). Comes first (do_not_drive_first)."]
+    if sig["intake_conflict"]:
+        reasons.append(sig["intake_conflict"])
+    for line in also_open:
+        reasons.append(f"Also open: {line}")
+    return "safety", reasons
+
+
+def _also_open_while_safety(f: ItemFacts, T: dict, now: datetime) -> list[str]:
+    """Reasons that would put the item elsewhere if the car could be driven; shown under safety."""
+    also_open: list[str] = []
+    sig, cov = f.sig, f.cov
+    if f.orphans:
+        first = min(f.orphans, key=lambda m: m["sent_at"])
+        also_open.append(
+            f"The customer answered on {first['sent_at']:%d.%m.} by replying to the noreply "
+            f"notification. The reply was never linked, so the claim still says "
+            f"'waiting on customer' ({(now - first['sent_at']).days} days).")
+        return also_open
+    if f.is_storm:
+        if not f.has_policy:
+            also_open.append("No policy could be matched.")
+        if cov["covers_event"] is False:
+            also_open.append(f"Only {cov['coverage']}: hail damage to the own car is not covered.")
+        if sig["injury"]:
+            also_open.append(f"A person may be hurt: \"{sig['injury_evidence']}\" (R2).")
+        if sig["vulnerable"]:
+            also_open.append(f"Vulnerable customer: \"{sig['vulnerable']}\"")
+        if sig["callback_requested"]:
+            also_open.append("Asked to be called back.")
+        if f.lena_intents:
+            also_open.append("Questions the handbook doesn't answer: " +
+                             "; ".join(i["label"] for i in f.lena_intents))
+        if sig["glass_partial"] and not sig["must_not_drive"] and T.get("partial_glass_out_of_batch"):
+            also_open.append(
+                f"Mirror or light broken (\"{sig['glass_partial_evidence']}\"). The handbook doesn't "
+                f"say whether that counts as broken glass (R5).")
+        return also_open
+    # Older claim: surface the stall or overdue reply that safety preempted.
+    if f.lawyer:
+        for d in f.lawyer:
+            also_open.append(f"{d['title']}: due {d['due_at'][:10]}. {d['detail']}")
+        return also_open
+    if sig["injury"]:
+        also_open.append(f"A person may be hurt: \"{sig['injury_evidence']}\" (R2).")
+        return also_open
+    if f.sla and f.sla["state"] == "overdue":
+        also_open.append(f"{f.sla['detail']} Reply due {f.sla['due_at'].replace('T', ' ')}.")
+        return also_open
+    if f.payout:
+        for d in f.payout:
+            also_open.append(d["detail"])
+        return also_open
+    if f.invoice_days is not None and f.invoice_days >= T["stale_days_invoice_unpaid"]:
+        also_open.append(
+            f"Invoice received on {sig['docs']['invoice'][:10]} ({f.invoice_days} days ago), but the "
+            f"claim is still {', '.join(sorted(set(f.statuses.values())))}.")
+        return also_open
+    if f.unread_days is not None and f.unread_days >= T["unread_app_message_days"]:
+        also_open.append(
+            f"Lena's app message from {f.last_out['at'][:10]} was never opened "
+            f"({f.unread_days} days). Resend it by e-mail.")
+        return also_open
+    if f.silent_days is not None and f.silent_days >= T["remind_customer_after_days"]:
+        also_open.append(
+            f"The customer hasn't answered Lena's message of {f.last_out['at'][:10]} for "
+            f"{f.silent_days} days.")
+        return also_open
+    if f.stale_days >= T["stale_days_waiting_on_third_party"] and (
+            any(s in ("waiting_on_assessor", "waiting_on_shop") for s in f.statuses.values())
+            or f.dekra_pending):
+        who = ("Dekra" if "waiting_on_assessor" in f.statuses.values() or f.dekra_pending
+               else "the workshop or Klarsicht")
+        also_open.append(f"No news from {who} for {f.stale_days} days.")
+        return also_open
+    return also_open
 
 
 def _storm_lane(f: ItemFacts, T: dict, reasons: list[str]) -> tuple[str, list[str]]:
@@ -69,16 +156,7 @@ def _storm_lane(f: ItemFacts, T: dict, reasons: list[str]) -> tuple[str, list[st
                        f"batch: Lena decides whether to tell the customer not to drive "
                        f"(config.yaml: partial_glass_out_of_batch, mirror_glass_counts_as_broken_glass).")
 
-    if sig["must_not_drive"] and T.get("do_not_drive_first"):
-        # Review point 1 (6 Dec, I13): physical risk first, whatever else is open. The other open points stay
-        # in the reasons as "Also open: ..." and are answered in the same reply.
-        also_open = list(reasons)
-        reasons[:] = ["Broken glass" + (" and water inside" if sig["water_inside"] else "") +
-                      ": the car must not be driven; offer Klarsicht (R5). Comes first (do_not_drive_first)."]
-        if sig["intake_conflict"]:
-            reasons.append(sig["intake_conflict"])
-        reasons += [f"Also open: {r}" for r in also_open]
-        return "safety", reasons
+    # do_not_drive_first is handled in decide_lane before this function. Reached only when the switch is off.
     if reasons:
         return "review", reasons
     if sig["must_not_drive"]:

@@ -1,6 +1,6 @@
 /** Live checks (SPEC 14.4): parity with the pipeline on every text it checked, and the [[LENA]] slots (P4, D6). */
 import { describe, expect, it } from 'vitest';
-import { checkText, contextFor } from '../src/domain/checks';
+import { checkText, contextFor, stripResendR1Flags } from '../src/domain/checks';
 import { applyAnswer, openSlotCount, parseSlots } from '../src/domain/placeholders';
 import { toMin } from '../src/domain/time';
 import { loadData } from './support/data';
@@ -28,8 +28,10 @@ describe('live checks: parity with Python', () => {
     for (const it of items)
       for (const m of it.suggested_messages) {
         if (!m.check || m.to !== 'customer') continue;
-        const ts = checkText(m.text, contextFor(data, it, it.master_claim_id, now), checks, intents)
-          .map((f) => f.id).filter((id) => id !== 'OPEN_SLOT').sort();
+        let live = checkText(m.text, contextFor(data, it, it.master_claim_id, now), checks, intents);
+        // Pipeline strips R1 flags on a resend of Lena's own message; match that here.
+        if (m.origin === 'resend_of_lena_message') live = stripResendR1Flags(live);
+        const ts = live.map((f) => f.id).filter((id) => id !== 'OPEN_SLOT').sort();
         const py = m.check.flags.filter((f) => !f.gate).map((f) => f.id).sort();
         if (JSON.stringify(ts) !== JSON.stringify(py)) mismatches.push(`${it.id}: ts=${ts} py=${py}`);
       }

@@ -16,6 +16,23 @@ from ..util import first_match
 
 SEVERITY_ORDER = {"block": 0, "warn": 1, "info": 2}
 
+# A resend quotes Lena's own earlier message. R1 flags on that wording are not new promises: she already
+# sent them. The app's live checks use the same set (web/src/domain/checks.ts).
+RESEND_R1_FLAG_IDS = frozenset({
+    "COVER_STATEMENT", "COVER_WRONG", "COVER_WITHOUT_POLICY",
+    "DEDUCTIBLE_IGNORED", "NO_COST_WITHOUT_POLICY",
+    "AMOUNT", "NOT_COVERED_STATEMENT",
+})
+
+
+def strip_resend_r1_flags(flags: list[dict]) -> list[dict]:
+    """Drop R1 cover/amount flags when the text is a resend of Lena's own message."""
+    kept: list[dict] = []
+    for flag in flags:
+        if flag["id"] not in RESEND_R1_FLAG_IDS:
+            kept.append(flag)
+    return kept
+
 
 def classify(text: str, rules: dict) -> str:
     """The category of a text; anything about cover or amounts comes first, whatever else it says."""

@@ -223,3 +223,22 @@ export function verdictOf(flags: Flag[]): Verdict {
   if (flags.some((f) => f.severity === 'warn')) return 'review';
   return 'ok';
 }
+
+/**
+ * A resend quotes Lena's own earlier message. R1 flags on that wording are not new promises (same set as
+ * prep/kumulus_prep/checks/verdict.py RESEND_R1_FLAG_IDS).
+ */
+export const RESEND_R1_FLAG_IDS: ReadonlySet<string> = new Set([
+  'COVER_STATEMENT',
+  'COVER_WRONG',
+  'COVER_WITHOUT_POLICY',
+  'DEDUCTIBLE_IGNORED',
+  'NO_COST_WITHOUT_POLICY',
+  'AMOUNT',
+  'NOT_COVERED_STATEMENT',
+]);
+
+/** Drop R1 cover/amount flags when the text is a resend of Lena's own message. */
+export function stripResendR1Flags(flags: Flag[]): Flag[] {
+  return flags.filter((f) => !RESEND_R1_FLAG_IDS.has(f.id));
+}

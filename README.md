@@ -22,7 +22,7 @@ nothing is sent, and Lena's work stays in the browser that made it.
 
 ```
 270 claims -> 249 work items (21 duplicates merged, 69 policies linked, 11 orphan messages linked)
-Lanes: today 3, safety 41, overdue 13, batch 58, review 94, follow_up 22, no_action 18
+Lanes: today 3, safety 46, overdue 12, batch 58, review 94, follow_up 18, no_action 18
 Deadlines today: 12:00 repair approval, 17:12 Personenschaden handover, 23:59 rental extension
 All 213 pending AI drafts break at least one handbook rule; the suggested replies pass every check.
 ```

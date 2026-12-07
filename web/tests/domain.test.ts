@@ -81,13 +81,14 @@ describe('the Overview (SPEC 9)', () => {
     ]).toEqual([46, 41, 1, 1, 38, 26, 45, 4]);
   });
 
-  it('keeps every must-not-drive storm car in step 2 and lists the Haftpflicht cars', () => {
+  it('keeps every must-not-drive car in step 2 (storm and older) and lists the Haftpflicht cars', () => {
     expect([
+      items.filter((it) => it.signals.must_not_drive && it.lane === 'safety').length,
+      items.filter((it) => it.signals.must_not_drive && it.lane !== 'safety' && it.lane !== 'today').length,
       items.filter((it) => it.storm && it.signals.must_not_drive && it.lane === 'safety').length,
-      items.filter((it) => it.storm && it.signals.must_not_drive && it.lane === 'review').length,
       items.filter((it) => it.storm && !it.coverage_check.covers_event).length,
       items.filter((it) => it.storm && it.location.startsWith('P+R Messestadt Ost')).length,
-    ]).toEqual([41, 0, 28, 31]);
+    ]).toEqual([46, 0, 41, 28, 31]);
   });
 
   it('answers the frequent questions once: 101 open questions of 13 types', () => {
@@ -99,7 +100,8 @@ describe('the Overview (SPEC 9)', () => {
     expect(countBy(batch, (it) => it.reply_channel)).toEqual({ app: 31, email: 16, whatsapp: 4, sms: 7 });
     const firstDue = (step: string) =>
       items.filter((it) => stepOf(it) === step && it.next_due).map((it) => it.next_due!.due_at).sort()[0]?.slice(11);
-    expect([firstDue('safety'), firstDue('batch')]).toEqual(['18:34', '18:35']);
+    // Safety includes older overdue glass claims, so its earliest due is before the storm wave.
+    expect([firstDue('safety'), firstDue('batch')]).toEqual(['09:39', '18:35']);
   });
 });
 

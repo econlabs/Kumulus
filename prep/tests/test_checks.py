@@ -23,10 +23,20 @@ def test_checks_agree_with_lena_history():
 def test_suggested_replies_never_carry_blocking_flags():
     for it in data()["work_items"]:
         for m in it["suggested_messages"]:
-            if m["to"] == "customer" and m.get("origin") != "resend_of_lena_message":
+            if m["to"] == "customer":
                 # The link gate (LINK_UNCONFIRMED, D-11) is about the data, not the text; Lena lifts it in the app.
+                # Resends of Lena's own message also strip R1 cover/amount flags (quoted prior wording).
                 assert not [f for f in m["check"]["flags"] if f["severity"] == "block" and not f.get("gate")], \
                     (it["id"], m["check"])
+
+
+def test_resend_of_lena_message_does_not_block_on_quoted_cover():
+    """KS-26-106485 resends Lena's cover wording; that must not leave Send disabled (R1 on a quote)."""
+    it = next(w for w in data()["work_items"] if w["id"] == "KS-26-106485")
+    (m,) = [m for m in it["suggested_messages"] if m["to"] == "customer"]
+    assert m.get("origin") == "resend_of_lena_message"
+    assert m["check"]["verdict"] != "block"
+    assert not any(f["id"] == "COVER_STATEMENT" for f in m["check"]["flags"])
 
 
 def test_batch_replies_are_safe_to_send():
@@ -43,9 +53,9 @@ def test_batch_replies_are_safe_to_send():
 
 def test_glass_items_tell_customer_not_to_drive():
     for it in data()["work_items"]:
-        if it["storm"] and it["signals"]["must_not_drive"]:
-            text = it["suggested_messages"][0]["text"]
-            assert "don't drive the car" in text and "Klarsicht" in text
+        if it["signals"]["must_not_drive"]:
+            text = next(m["text"] for m in it["suggested_messages"] if m["to"] == "customer")
+            assert "don't drive the car" in text and "Klarsicht" in text, it["id"]
 
 
 def test_check_cover_on_liability_only_policy():

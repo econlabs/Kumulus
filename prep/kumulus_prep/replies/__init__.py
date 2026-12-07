@@ -15,11 +15,11 @@ Submodules:
 
 from .compose import greeting, open_questions
 from .deadlines import approval_messages, injury_messages, rental_messages
-from .older import follow_up_reply, resend_reply
+from .older import follow_up_reply, older_safety_reply, resend_reply
 from .policy_request import policy_request_reply
 from .storm import not_covered_reply, storm_reply
 from .texts import INTENT_ANSWERS, SIGN_OFF
 
 __all__ = ["greeting", "open_questions", "approval_messages", "injury_messages", "rental_messages",
-           "follow_up_reply", "resend_reply", "not_covered_reply", "storm_reply", "policy_request_reply",
-           "INTENT_ANSWERS", "SIGN_OFF"]
+           "follow_up_reply", "older_safety_reply", "resend_reply", "not_covered_reply", "storm_reply",
+           "policy_request_reply", "INTENT_ANSWERS", "SIGN_OFF"]

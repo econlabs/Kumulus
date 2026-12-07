@@ -14,7 +14,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from .. import replies
-from ..checks import check_draft, classify, draft_context, verdict
+from ..checks import check_draft, classify, draft_context, strip_resend_r1_flags, verdict
 from ..signals import customer_emails, is_customer_message
 from ..util import parse_ts
 from .facts import ItemFacts
@@ -33,11 +33,24 @@ def suggested_messages(ds, g, matches, item: dict, f: ItemFacts, lane: str, rule
                 msgs += replies.rental_messages(item, d)
     elif lane == "overdue":
         # Reply to everything the customer sent after Lena's last message (or to the orphan replies).
-        emails = customer_emails(ds, g.members, matches)
-        last_at = parse_ts(f.last_out["at"]) if f.last_out else None
-        waiting = f.orphans or [m for cid in g.members for m in ds.msgs_for(cid)
-                                if is_customer_message(m, emails) and (not last_at or m["sent_at"] > last_at)]
-        msgs.append(replies.follow_up_reply(item, waiting, rules))
+        msgs.append(replies.follow_up_reply(item, _waiting_customer_messages(ds, g, matches, f), rules))
+    elif lane == "safety" and not f.is_storm:
+        # Older car that must not be driven (do_not_drive_first): keep the overdue/resend wording when it
+        # applies, otherwise a short R5-only message (workshop/Klarsicht still silent, …).
+        if f.unread_days is not None:
+            resend = replies.resend_reply(item)
+            if resend:
+                msgs.append(resend)
+            else:
+                msgs.append(replies.older_safety_reply(item))
+        elif f.orphans:
+            msgs.append(replies.follow_up_reply(item, f.orphans, rules))
+        else:
+            waiting = _waiting_customer_messages(ds, g, matches, f)
+            if waiting:
+                msgs.append(replies.follow_up_reply(item, waiting, rules))
+            else:
+                msgs.append(replies.older_safety_reply(item))
     elif f.is_storm and lane in ("review", "safety", "batch"):
         msgs.append(replies.not_covered_reply(item, rules) if f.cov["covers_event"] is False
                     else replies.storm_reply(item, rules))
@@ -46,6 +59,23 @@ def suggested_messages(ds, g, matches, item: dict, f: ItemFacts, lane: str, rule
         if m:
             msgs.append(m)
     return msgs
+
+
+def _waiting_customer_messages(ds, g, matches, f: ItemFacts) -> list[dict]:
+    """Customer messages still waiting for a reply: orphan links, or anything after Lena's last outbound."""
+    if f.orphans:
+        return f.orphans
+    emails = customer_emails(ds, g.members, matches)
+    last_at = parse_ts(f.last_out["at"]) if f.last_out else None
+    waiting = []
+    for cid in g.members:
+        for message_row in ds.msgs_for(cid):
+            if not is_customer_message(message_row, emails):
+                continue
+            if last_at and message_row["sent_at"] <= last_at:
+                continue
+            waiting.append(message_row)
+    return waiting
 
 
 def check_messages(ds, g, matches, msgs: list[dict], sig: dict, deadlines: list[dict], lane: str,
@@ -66,6 +96,9 @@ def check_messages(ds, g, matches, msgs: list[dict], sig: dict, deadlines: list[
         # Our own reply goes out once, on the kept claim, so the duplicate rule doesn't apply to it.
         ctx["is_duplicate"] = False
         flags = check_draft(m["text"], ctx, rules)
+        # A resend quotes Lena's earlier message: R1 flags on that wording are not new promises.
+        if m.get("origin") == "resend_of_lena_message":
+            flags = strip_resend_r1_flags(flags)
         if gate:
             flags = [dict(gate)] + flags
         m["check"] = {"flags": flags, **verdict(flags, classify(m["text"], rules), rules, lane)}
