@@ -16,24 +16,40 @@ export function canMeet(rules: WorkspaceRules, kind: string, how: 'handover' | '
   return allowed !== undefined && (allowed === 'any' || allowed === party);
 }
 
-/** A lookup "is this deadline of this item met by Lena's work at the clock's time?". */
-export function deadlinesMet(ws: WorkspaceView, rules: WorkspaceRules, clock: Clock) {
-  const met = new Set<string>();
+/** When Lena's work met a deadline of an item (wall-clock minutes), or null while it is open. */
+export type MetAt = (itemId: string, kind: string) => number | null;
+/** Whether a deadline of an item is met at the clock's time. */
+export type IsMet = (itemId: string, kind: string) => boolean;
+
+/** The time each deadline was met by Lena's work done by the clock's time (the earliest action counts). */
+export function deadlineMetTimes(ws: WorkspaceView, rules: WorkspaceRules, clock: Clock): MetAt {
+  const met = new Map<string, number>();
   const key = (itemId: string, kind: string) => `${itemId}\u0000${kind}`;
+  const record = (itemId: string, kind: string, at: number) => {
+    const k = key(itemId, kind);
+    const prev = met.get(k);
+    if (prev === undefined || at < prev) met.set(k, at);
+  };
   for (const m of ws.messages) {
     if (m.at > clock.now) continue;
-    if (m.toParty === 'customer') met.add(key(m.itemId, 'reply_sla'));
-    if (m.answersDeadline && canMeet(rules, m.answersDeadline, 'message', m.toParty)) met.add(key(m.itemId, m.answersDeadline));
+    if (m.toParty === 'customer') record(m.itemId, 'reply_sla', m.at);
+    if (m.answersDeadline && canMeet(rules, m.answersDeadline, 'message', m.toParty)) record(m.itemId, m.answersDeadline, m.at);
   }
   for (const h of ws.handovers) {
     if (h.at > clock.now) continue;
-    if (h.answersDeadline && canMeet(rules, h.answersDeadline, 'handover', h.toTeam)) met.add(key(h.itemId, h.answersDeadline));
+    if (h.answersDeadline && canMeet(rules, h.answersDeadline, 'handover', h.toTeam)) record(h.itemId, h.answersDeadline, h.at);
   }
-  return (itemId: string, kind: string): boolean => met.has(key(itemId, kind));
+  return (itemId, kind) => met.get(key(itemId, kind)) ?? null;
+}
+
+/** A lookup "is this deadline of this item met by Lena's work at the clock's time?". */
+export function deadlinesMet(ws: WorkspaceView, rules: WorkspaceRules, clock: Clock): IsMet {
+  const metAt = deadlineMetTimes(ws, rules, clock);
+  return (itemId, kind) => metAt(itemId, kind) !== null;
 }
 
 /** The earliest deadline of the item that is still open at the clock's time (I14), or null. */
-export function nextOpenDue(it: WorkItem, isMet: (itemId: string, kind: string) => boolean): number | null {
+export function nextOpenDue(it: WorkItem, isMet: IsMet): number | null {
   let best: number | null = null;
   for (const d of it.deadlines) {
     if (isMet(it.id, d.kind)) continue;
@@ -44,7 +60,7 @@ export function nextOpenDue(it: WorkItem, isMet: (itemId: string, kind: string) 
 }
 
 /** The work status of an item: exactly one of open, handled, handed over, on hold, closed (14.5). */
-export function workStatus(it: WorkItem, ws: WorkspaceView, clock: Clock, isMet: (itemId: string, kind: string) => boolean): ItemStateName {
+export function workStatus(it: WorkItem, ws: WorkspaceView, clock: Clock, isMet: IsMet): ItemStateName {
   const st = ws.states.get(it.id);
   if (st && st.at <= clock.now) {
     if (st.state === 'closed') return 'closed';
@@ -65,7 +81,7 @@ export function isDoneToday(
   step: StepId,
   ws: WorkspaceView,
   clock: Clock,
-  isMet: (itemId: string, kind: string) => boolean,
+  isMet: IsMet,
 ): boolean {
   const status = workStatus(it, ws, clock, isMet);
   if (status === 'closed' || status === 'on_hold') return true;

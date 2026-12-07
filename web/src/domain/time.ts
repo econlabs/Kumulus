@@ -52,6 +52,13 @@ export function formatDue(due: Minutes, now: Minutes): string {
   return dayOf(due) === dayOf(now) ? formatTime(due) : `${formatDay(due)}, ${formatTime(due)}`;
 }
 
+const fmtWeekday = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short' });
+
+/** "18:34" on the same day as `now`, otherwise "Wed 07:36" (for tight places; formatDue names the date). */
+export function formatDueShort(due: Minutes, now: Minutes): string {
+  return dayOf(due) === dayOf(now) ? formatTime(due) : `${fmtWeekday.format(due * 60_000)} ${formatTime(due)}`;
+}
+
 /** A duration in words: "45 min", "4 h 15 min", "3 days". */
 export function formatDuration(minutes: Minutes): string {
   const abs = Math.abs(minutes);

@@ -26,7 +26,8 @@ export type MessageCategory =
   | 'coverage_or_amount' | 'approval' | 'other';
 export type DeadlineKind =
   | 'reply_sla' | 'repair_approval' | 'personenschaden_handover'
-  | 'rental_limit' | 'lawyer_response' | 'payout_promise';
+  | 'rental_limit' | 'lawyer_response' | 'payout_promise'
+  | 'text_deadline';   // I15: a deadline only the AI reading found in a text ("check it")
 export type ActionType =
   | 'replace_draft' | 'link_policy' | 'send' | 'call' | 'merge' | 'discard_draft' | 'reply'
   | 'link_message' | 'fix_plate' | 'before_reply' | 'lawyer' | 'close' | 'check_payout'
@@ -473,6 +474,7 @@ export interface Summary {
   suggested_customer_replies: {
     total: number; auto_send_eligible: number; need_lena: number;
     with_block_flags: number; resends_of_lena_text: number;
+    gated_until_link_confirmed: number;   // P10: replies waiting for Lena to confirm a policy link (D-11)
   };
   question_clusters: QuestionCluster[];
   handbook_checks: Record<RuleId, { title: string; applies: number; violation: number; action: number; ok: number; not_applicable: number }>;
