@@ -1,0 +1,74 @@
+.details {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+}
+
+.summary {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-3) 0;
+  font-size: var(--size-label);
+}
+
+.fields dt {
+  color: var(--ink-3);
+}
+
+.fields dd {
+  margin: 0;
+}
+
+.match {
+  margin-top: var(--space-3);
+}
+
+.sub {
+  font-size: var(--size-label);
+  font-weight: 700;
+}
+
+.points {
+  width: 100%;
+  margin-top: var(--space-1);
+  border-collapse: collapse;
+  font-size: var(--size-label);
+}
+
+.points th,
+.points td {
+  padding: 3px var(--space-2);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.points th {
+  background: var(--surface-muted);
+  font-weight: 600;
+}
+
+.note {
+  font-size: var(--size-small);
+  color: var(--ink-2);
+}
+
+.none {
+  margin: var(--space-3) 0;
+  color: var(--ink-2);
+}
+
+.docs {
+  margin-top: var(--space-3);
+}
+
+.files {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+  font-size: var(--size-small);
+}

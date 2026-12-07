@@ -1,0 +1,46 @@
+.bar {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.title {
+  font-size: 18px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pair {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.sent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 6px 10px;
+  background: var(--good-bg);
+  border: 1px solid var(--good-border);
+  color: var(--good-text);
+  font-size: var(--size-label);
+  font-weight: 600;
+}
+
+.warning {
+  padding: var(--space-3);
+  background: var(--attention-bg);
+  border: 1px solid var(--attention-border);
+  color: var(--attention-text);
+  font-size: var(--size-label);
+}
+
+.warning ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-5);
+}

@@ -1,0 +1,171 @@
+/**
+ * The reply (11.1, 3): prefilled with the pipeline's checked suggestion (or Lena's saved text), its provenance, the
+ * channel and recipient from the data, the [[LENA]] parts as fields, and the live check. "Send (simulated)" is
+ * enabled only without block flags and open slots; when disabled, the reason stands next to it (E3).
+ */
+import { useRef, useState } from 'react';
+import type { WorkItem } from '../../../domain/types';
+import type { WorkspaceView } from '../../../domain/workspace';
+import { customerMessage, rejectedLink } from '../../../domain/caseState';
+import { fillSlot, parseSlots } from '../../../domain/placeholders';
+import { Button } from '../../../components/Button';
+import { useData } from '../../../data/context';
+import { provenanceOf, type Actions } from '../useActions';
+import { useLiveCheck } from './useLiveCheck';
+import { CheckBar } from './CheckBar';
+import { AiDraftPanel } from './AiDraftPanel';
+import styles from './ReplyBox.module.css';
+
+const CHANNEL_NAMES: Record<string, string> = { app: 'Kumulus app', email: 'Email', whatsapp: 'WhatsApp', sms: 'SMS' };
+const PROVENANCE: Record<string, string> = { template: 'Template', claude: 'Claude suggestion', lena: 'Edited by Lena', ai_draft_edited: 'From the AI draft' };
+
+interface ReplyBoxProps {
+  it: WorkItem;
+  ws: WorkspaceView;
+  now: number;
+  readOnly: boolean;
+  actions: Actions;
+  onSent(): void;
+}
+
+export function ReplyBox({ it, ws, now, readOnly, actions, onSent }: ReplyBoxProps) {
+  const { data } = useData();
+  const rejected = rejectedLink(it, ws);
+  const msg = rejected ? it.link_rejected_reply : customerMessage(it);
+  const base = msg?.text ?? '';
+  const [text, setText] = useState(() => ws.texts.get(it.id) ?? base);
+  const [writing, setWriting] = useState(Boolean(msg) || ws.texts.has(it.id));
+  const [showDraft, setShowDraft] = useState(false);
+  const [sending, setSending] = useState(false);
+  const check = useLiveCheck(it, rejected ? null : msg, text, ws, now);
+  const slots = parseSlots(text);
+  const labels = Object.fromEntries(data.summary.question_clusters.map((c) => [c.intent, c.label]));
+  const saveTimer = useRef<number | undefined>(undefined);
+
+  // When the case's prepared reply changes (a link rejected), start from it unless Lena has her own text
+  // (adjusting state while rendering, as React recommends instead of an effect).
+  const [seenBase, setSeenBase] = useState(base);
+  if (seenBase !== base) {
+    setSeenBase(base);
+    if (!ws.texts.has(it.id)) setText(base);
+  }
+
+  /** Edit the text and keep it (autosave, 14.1); the unchanged suggestion is not stored. */
+  const edit = (value: string) => {
+    setText(value);
+    window.clearTimeout(saveTimer.current);
+    if (readOnly) return;
+    saveTimer.current = window.setTimeout(() => void actions.saveText(it.id, value === base ? null : value), 600);
+  };
+
+  const provenance = provenanceOf(msg, text);
+  const empty = !text.trim();
+  const reason = readOnly
+    ? 'Open in another tab: nothing can be sent from here.'
+    : empty
+      ? 'Write the reply first.'
+      : check.blocking.length
+        ? `Blocked: ${check.blocking[0]!.message}`
+        : null;
+
+  const send = async () => {
+    setSending(true);
+    try {
+      await actions.sendReplies([{ it, text, flags: check.flags, provenance, subject: msg?.subject ?? null }]);
+      window.clearTimeout(saveTimer.current);
+      await actions.saveText(it.id, null);
+      onSent();
+    } finally {
+      setSending(false);
+    }
+  };
+
+  if (!writing)
+    return (
+      <section className={styles.reply} aria-labelledby="reply-title">
+        <h3 id="reply-title" className={styles.title}>
+          Reply to the customer
+        </h3>
+        <p className={styles.none}>Nothing needs to go to the customer from this case today.</p>
+        <Button variant="quiet" onClick={() => setWriting(true)}>
+          Write a reply anyway
+        </Button>
+      </section>
+    );
+
+  return (
+    <section className={styles.reply} aria-labelledby="reply-title">
+      <div className={styles.head}>
+        <h3 id="reply-title" className={styles.title}>
+          {rejected ? 'Policy not found: ask the customer' : 'Reply to the customer'}
+        </h3>
+        <span className={styles.badge}>{msg && text === base ? PROVENANCE[provenance] : PROVENANCE.lena}</span>
+      </div>
+      <p className={styles.route}>
+        {CHANNEL_NAMES[it.reply_channel] ?? it.reply_channel} to <strong>{(rejected ? msg?.recipient : it.customer.contact) || '–'}</strong>
+        {msg?.basis.length ? <span className={styles.basis}> · Based on {msg.basis.join(', ')}</span> : null}
+      </p>
+      <textarea
+        className={styles.text}
+        value={text}
+        onChange={(e) => edit(e.target.value)}
+        readOnly={readOnly}
+        aria-label="Reply text"
+        spellCheck
+        rows={Math.min(18, Math.max(8, text.split('\n').length + 2))}
+      />
+      {slots.length > 0 && (
+        <div className={styles.slots}>
+          <p className={styles.sub}>To fill in ({slots.length})</p>
+          {slots.map((s, i) => (
+            <SlotField key={`${s.key ?? 'slot'}-${i}`} label={s.key ? (labels[s.key] ?? s.key) : 'Your decision'} prompt={s.prompt} onFill={(v) => edit(fillSlot(text, s, v))} />
+          ))}
+        </div>
+      )}
+      {msg?.before_sending.length ? (
+        <ul className={styles.before}>
+          {msg.before_sending.map((b) => (
+            <li key={b}>{b}</li>
+          ))}
+        </ul>
+      ) : null}
+      <CheckBar check={check} />
+      <div className={styles.actions}>
+        <Button variant="primary" disabled={Boolean(reason) || sending} onClick={() => void send()}>
+          Send (simulated)
+        </Button>
+        {reason && <span className={styles.reason}>{reason}</span>}
+        <span className={styles.spacer} />
+        {text !== base && msg && (
+          <Button variant="quiet" onClick={() => edit(base)}>
+            Back to the suggestion
+          </Button>
+        )}
+        {it.ai_drafts.length > 0 && (
+          <Button variant="quiet" onClick={() => setShowDraft(!showDraft)} aria-expanded={showDraft}>
+            {showDraft ? 'Hide the AI draft' : 'Show the AI draft'}
+          </Button>
+        )}
+      </div>
+      {showDraft && <AiDraftPanel it={it} ws={ws} actions={actions} readOnly={readOnly} />}
+    </section>
+  );
+}
+
+/** One [[LENA]] part: what the customer asked or what to decide, and a field for Lena's words. */
+function SlotField({ label, prompt, onFill }: { label: string; prompt: string; onFill(value: string): void }) {
+  const [value, setValue] = useState('');
+  return (
+    <div className={styles.slot}>
+      <p>
+        <strong>{label}</strong> <span className={styles.prompt}>{prompt}</span>
+      </p>
+      <div className={styles.slotRow}>
+        <input value={value} onChange={(e) => setValue(e.target.value)} aria-label={`Your words for: ${label}`} placeholder="Your words, as the customer will read them" />
+        <Button variant="secondary" disabled={!value.trim()} onClick={() => onFill(value.trim())}>
+          Fill in
+        </Button>
+      </div>
+    </div>
+  );
+}

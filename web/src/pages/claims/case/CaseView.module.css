@@ -1,0 +1,21 @@
+.case {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 880px;
+  padding: var(--space-5) var(--space-5) var(--space-6);
+}
+
+.case > section,
+.case > header {
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.notice {
+  padding: var(--space-2) var(--space-3);
+  background: var(--attention-bg);
+  border: 1px solid var(--attention-border);
+  color: var(--attention-text);
+  font-size: var(--size-label);
+  font-weight: 600;
+}

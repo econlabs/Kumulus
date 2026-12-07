@@ -1,0 +1,115 @@
+/**
+ * Lena's actions on cases (SPEC 11.2, 14.1): each one becomes a NewAction for workspace.db, written by the worker in
+ * one transaction. After writing, the workspace is re-read, a toast repeats the verb with "Undo" for 10 seconds, and
+ * the caller may open the next case (I8).
+ *
+ * The texts and checks come from the pipeline or from Lena; this module only records what she did, when (the
+ * simulated clock) and on which claims (I18).
+ */
+import { useCallback } from 'react';
+import { useData } from '../../data/context';
+import { useDb } from '../../db/context';
+import { useClock } from '../../state/useClock';
+import { useToast } from '../../components/Toast';
+import { fromMin } from '../../domain/time';
+import type { Flag, SuggestedMessage, WorkItem } from '../../domain/types';
+import type { HandoverPayload, MessagePayload, NewAction, StoredCheck } from '../../db/actions';
+import { openSlotCount } from '../../domain/placeholders';
+
+/** The live check as stored with a sent message. */
+export function storedCheck(flags: Flag[], text: string): StoredCheck {
+  const verdict = flags.some((f) => f.severity === 'block') ? 'block' : flags.some((f) => f.severity === 'warn') ? 'review' : 'ok';
+  return { verdict, flags: flags.map((f) => ({ id: f.id, severity: f.severity })), open_slots: openSlotCount(text) };
+}
+
+/** Where a sent text comes from: unchanged template or Claude text, or Lena's (edited or her own). */
+export function provenanceOf(msg: SuggestedMessage | null, text: string, fromAiDraft = false): MessagePayload['provenance'] {
+  if (fromAiDraft) return 'ai_draft_edited';
+  if (!msg || msg.text !== text) return 'lena';
+  return msg.origin === 'claude' ? 'claude' : msg.origin === 'resend_of_lena_message' ? 'lena' : 'template';
+}
+
+/** Distributes the NewAction fields every action has. */
+type Specific = DistributiveOmit<NewAction, 'itemId' | 'claimIds' | 'atSim' | 'dataVersion'>;
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+export function useActions() {
+  const { data } = useData();
+  const { client, refresh } = useDb();
+  const clock = useClock();
+  const toast = useToast((s) => s.show);
+  const dataVersion = data.meta.data_version ?? 'unknown';
+
+  /** A complete action for an item at the clock's time. */
+  const make = useCallback(
+    (it: WorkItem, specific: Specific): NewAction =>
+      ({ itemId: it.id, claimIds: it.claim_ids, atSim: fromMin(clock.now), dataVersion, claimId: it.master_claim_id, ...specific }) as NewAction,
+    [clock.now, dataVersion],
+  );
+
+  /** Undo one action (from a toast or the case view). */
+  const undo = useCallback(
+    async (actionId: number) => {
+      await client.undo(actionId, fromMin(clock.now), dataVersion);
+      await refresh();
+      toast('Undone');
+    },
+    [client, clock.now, dataVersion, refresh, toast],
+  );
+
+  /** Record actions, re-read the workspace, confirm with the verb and an Undo. */
+  const record = useCallback(
+    async (actions: NewAction[], verb: string) => {
+      const rows = await client.act(actions);
+      await refresh();
+      if (rows.length === 1) toast(verb, { label: 'Undo', run: () => void undo(rows[0]!.id) });
+      else toast(verb, { label: 'Undo all', run: () => void Promise.all([...rows].reverse().map((r) => client.undo(r.id, fromMin(clock.now), dataVersion))).then(refresh) });
+      return rows;
+    },
+    [client, refresh, toast, undo, clock.now, dataVersion],
+  );
+
+  return {
+    undo,
+    /** Send a reply to the customer (or log that it was sent in a batch: several at once). */
+    sendReplies: (items: { it: WorkItem; text: string; flags: Flag[]; provenance: MessagePayload['provenance']; subject: string | null }[], batchId: string | null = null) =>
+      record(
+        items.map(({ it, text, flags, provenance, subject }) =>
+          make(it, {
+            type: 'send_reply',
+            batchId,
+            message: { channel: it.reply_channel, toParty: 'customer', recipient: it.customer.contact, subject, body: text, provenance, check: storedCheck(flags, text) },
+          }),
+        ),
+        items.length === 1 ? 'Sent (simulated)' : `Sent ${items.length} replies (simulated)`,
+      ),
+    /** A call counts as the first reply (D-9); the note is what Lena agreed with the customer. */
+    logCall: (it: WorkItem, note: string) =>
+      record(
+        [make(it, { type: 'log_call', message: { channel: 'call', toParty: 'customer', recipient: it.customer.phone, subject: null, body: note, provenance: 'lena', check: { verdict: 'ok', flags: [], open_slots: 0 } } })],
+        'Call logged',
+      ),
+    /** A handover to a team, workshop or Dekra, naming the deadline it meets. */
+    handover: (it: WorkItem, h: HandoverPayload) => record([make(it, { type: 'send_internal', handover: h })], 'Handover sent'),
+    /** A message to the lawyer (I10); Lena writes it, it meets the lawyer's deadline. */
+    answerLawyer: (it: WorkItem, body: string, recipient: string | null) =>
+      record(
+        [make(it, { type: 'send_reply', message: { channel: 'email', toParty: 'lawyer', recipient, subject: `Your letter about claim ${it.id}`, body, provenance: 'lena', check: { verdict: 'ok', flags: [], open_slots: 0 }, answersDeadline: 'lawyer_response' } })],
+        'Sent to the lawyer (simulated)',
+      ),
+    confirmLink: (it: WorkItem, claimId: string) =>
+      record([make(it, { type: 'confirm_link', claimId, policyId: it.policy_matches[claimId]?.policy_id ?? null })], 'Link confirmed'),
+    rejectLink: (it: WorkItem, claimId: string) =>
+      record([make(it, { type: 'reject_link', claimId, policyId: it.policy_matches[claimId]?.policy_id ?? null })], 'Link rejected'),
+    split: (it: WorkItem, claimId: string, reason: string) => record([make(it, { type: 'split', claimId, reason })], 'Recorded: not the same damage'),
+    hold: (it: WorkItem, until: string, reason: string) => record([make(it, { type: 'hold', until, reason })], 'Put on hold'),
+    close: (it: WorkItem, reason: string | null) => record([make(it, { type: 'close', reason })], 'Closed'),
+    reopen: (it: WorkItem) => record([make(it, { type: 'reopen' })], 'Reopened'),
+    checked: (items: WorkItem[]) => record(items.map((it) => make(it, { type: 'checked' })), items.length === 1 ? 'Checked, nothing to do' : `Checked ${items.length} items, nothing to do`),
+    discardDraft: (it: WorkItem, draftId: string) => record([make(it, { type: 'discard_ai_draft', draftId })], 'AI draft discarded'),
+    /** Keep Lena's text while she edits (null forgets it). */
+    saveText: (itemId: string, text: string | null) => client.saveText(itemId, text).then(refresh),
+  };
+}
+
+export type Actions = ReturnType<typeof useActions>;
