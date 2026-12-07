@@ -10,6 +10,7 @@ import json
 import sqlite3
 from pathlib import Path
 
+from ..facts.export import SECTIONS
 from .tool_schema import TOOL_SCHEMA
 
 
@@ -82,8 +83,8 @@ def _write_joins(con: sqlite3.Connection, joins: dict) -> None:
 
 
 def _write_work_item(con: sqlite3.Connection, it: dict) -> None:
-    """One work item: its row, its claims (kept and merged), deadlines, draft checks, plausibility findings
-    and handbook ledger."""
+    """One work item: its row, its claims (kept and merged), case facts, deadlines, draft checks, plausibility
+    findings and handbook ledger."""
     nd = it["next_due"] or {}
     con.execute("INSERT INTO tool_work_items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (it["id"], (it.get("policy") or {}).get("policy_id"), int(it["storm"]), it["event_type"],
@@ -93,6 +94,9 @@ def _write_work_item(con: sqlite3.Connection, it: dict) -> None:
         role = "kept" if cid == it["master_claim_id"] else "merged"
         con.execute("INSERT INTO tool_work_item_claims VALUES (?,?,?,?)",
                     (cid, it["id"], role, it["duplicate_reason"] if role == "merged" else None))
+    # The case facts, one row per section (the schema and as_of are the same for every section of a run).
+    for section in SECTIONS:
+        con.execute("INSERT INTO tool_case_facts VALUES (?,?,?)", (it["id"], section, _j(it["facts"][section])))
     for d in it["deadlines"]:
         con.execute("INSERT INTO tool_deadlines (work_item_id, claim_id, kind, rule, due_at, hard, "
                     "state_at_snapshot, title, detail, message_id, source_type, source_from, quote, why) "

@@ -31,6 +31,7 @@ CREATE VIEW v_unread_texts AS SELECT * FROM tool_text_units WHERE status <> 'rea
 RESULTS_SCHEMA = """
 DROP VIEW IF EXISTS v_claim_overview; DROP VIEW IF EXISTS v_open_links; DROP VIEW IF EXISTS v_unlinked_messages;
 DROP VIEW IF EXISTS v_policies_with_several_events;
+DROP TABLE IF EXISTS tool_case_facts;
 DROP TABLE IF EXISTS tool_rule_checks; DROP TABLE IF EXISTS tool_deadlines; DROP TABLE IF EXISTS tool_draft_checks;
 DROP TABLE IF EXISTS tool_work_item_claims; DROP TABLE IF EXISTS tool_work_items; DROP TABLE IF EXISTS tool_message_links;
 DROP TABLE IF EXISTS tool_policy_links; DROP TABLE IF EXISTS tool_run; DROP TABLE IF EXISTS tool_joins;
@@ -103,6 +104,14 @@ CREATE TABLE tool_rule_checks (
     status TEXT NOT NULL CHECK (status IN ('violation', 'action', 'ok', 'not_applicable')),
     why TEXT NOT NULL, evidence TEXT, source TEXT, drafts_breaking_json TEXT,
     PRIMARY KEY (work_item_id, rule));
+
+-- The case facts (SPEC I29, Stage A): what the data states about each damage event, structured, one row per
+-- section (case, policy, lena, workshop, lawyer, rental, amounts, reading, mentions). Every decision of the run
+-- reads these facts; the customer section is in kumulus_data.json as the work item's signals.
+CREATE TABLE tool_case_facts (
+    work_item_id TEXT NOT NULL REFERENCES tool_work_items(work_item_id),
+    section TEXT NOT NULL, facts_json TEXT,
+    PRIMARY KEY (work_item_id, section));
 
 -- One row per claim: its policy link, its work item, lane and next deadline.
 CREATE VIEW v_claim_overview AS
