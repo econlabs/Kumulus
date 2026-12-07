@@ -244,7 +244,15 @@
     "asks_game_certificate": ["Wildunfallbescheinigung", "game accident certificate"],
     "asks_sketch": ["sketch"],
     "defers_action": ["get back to you shortly", "We will review it"],
-    "third_party_greeting": ["^Dear .* team", "^Dear Sir or Madam"]
+    "third_party_greeting": ["^Dear .* team", "^Dear Sir or Madam"],
+    "categories_note": "The category of a text (first that fits, after coverage_or_amount): the autonomy policy lists the categories the AI may send alone. Matched case-insensitively.",
+    "categories": [
+      {"category": "closure", "pattern": "closed your claim"},
+      {"category": "approval", "pattern": "\\bapprov"},
+      {"category": "document_request", "pattern": "please (send|upload|report|tell)|send me|send it to me|upload"},
+      {"category": "status_update", "pattern": "Dekra will|I have asked Dekra|assessor will|will contact you"},
+      {"category": "acknowledgement", "pattern": "thank you"}
+    ]
   },
 
   "deadline_patterns": {

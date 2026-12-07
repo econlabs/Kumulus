@@ -1,7 +1,8 @@
 """The category of a text and its verdict.
 
-Category (first that fits): coverage_or_amount, closure, approval, document_request, status_update,
-acknowledgement, other. The autonomy policy in rules.json lists the categories the AI may send alone.
+Category (first that fits): coverage_or_amount, then the categories in rules.json ``checks.categories``
+(closure, approval, document_request, status_update, acknowledgement), else other. The autonomy policy in
+rules.json lists the categories the AI may send alone. The app classifies with the same list (P6).
 
 Verdict: ``block`` if any flag blocks, ``review`` if any warns, else ``ok``. ``auto_send_eligible`` is true
 only for an ``ok`` text of an allowed category in an allowed lane.
@@ -15,23 +16,15 @@ from ..util import first_match
 
 SEVERITY_ORDER = {"block": 0, "warn": 1, "info": 2}
 
-CATEGORY_RULES = [
-    ("closure", r"closed your claim"),
-    ("approval", r"\bapprov"),
-    ("document_request", r"please (send|upload|report|tell)|send me|send it to me|upload"),
-    ("status_update", r"Dekra will|I have asked Dekra|assessor will|will contact you"),
-    ("acknowledgement", r"thank you"),
-]
-
 
 def classify(text: str, rules: dict) -> str:
     """The category of a text; anything about cover or amounts comes first, whatever else it says."""
     C = rules["checks"]
     if first_match(C["cover_statement"] + C["no_cost_promise"] + C["amount"] + C["negative_cover"], text):
         return "coverage_or_amount"
-    for name, pattern in CATEGORY_RULES:
-        if re.search(pattern, text or "", re.IGNORECASE):
-            return name
+    for c in C["categories"]:
+        if re.search(c["pattern"], text or "", re.IGNORECASE):
+            return c["category"]
     return "other"
 
 
