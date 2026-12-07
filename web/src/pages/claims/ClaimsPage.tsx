@@ -6,7 +6,7 @@
  * Keyboard (10.2): j / k next and previous case, x select the open case, / search, Esc close the case.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useData } from '../../data/context';
 import { useDb } from '../../db/context';
 import { useClock } from '../../state/useClock';
@@ -18,6 +18,7 @@ import { FilterChips } from './list/FilterChips';
 import { ClaimTable } from './list/ClaimTable';
 import { SelectionBar } from './list/SelectionBar';
 import { CaseView } from './case/CaseView';
+import { AnswerPanel } from './answers/AnswerPanel';
 import { Planned } from '../../components/Planned';
 import styles from './ClaimsPage.module.css';
 
@@ -26,10 +27,9 @@ export function ClaimsPage() {
   const { search } = useLocation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { itemById } = useData();
-  const { info } = useDb();
+  const { data, itemById } = useData();
+  const { info, workspace } = useDb();
   const clock = useClock();
-  const list = useClaimsList();
   const actions = useActions();
   const searchRef = useRef<HTMLInputElement>(null);
   const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
@@ -37,6 +37,10 @@ export function ClaimsPage() {
   const mode = rest === 'batch' || rest === 'answers' ? rest : null;
   const openId = !mode && rest ? rest : null;
   const openItem = openId ? itemById.get(openId) ?? null : null;
+  const list = useClaimsList(mode ?? 'cases');
+  // Answer once: the question type in the URL, else the most frequent one.
+  const clusters = data.summary.question_clusters;
+  const cluster = mode === 'answers' ? (clusters.find((c) => c.intent === params.get('intent')) ?? clusters[0] ?? null) : null;
 
   /** Open a case, keeping the list's filters. */
   const open = useCallback((id: string | null) => navigate({ pathname: id ? `/claims/${id}` : '/claims', search }), [navigate, search]);
@@ -75,14 +79,35 @@ export function ClaimsPage() {
     [actions, itemById],
   );
 
-  /** The action in a group's header (10.1). */
+  /** The action in a group's header (10.1): approve the batch, answer a question type once, check off step 7. */
   const groupAction = useCallback(
     (g: Group) => {
+      const intents = new Set(clusters.map((c) => c.intent));
+      if (mode === 'answers' && intents.has(g.id))
+        return g.id === cluster?.intent ? (
+          <span className={styles.groupNote}>Answering{workspace.answers.has(g.id) ? ', approved' : ''}</span>
+        ) : (
+          <Link className={styles.groupLink} to={`/claims/answers?intent=${g.id}`}>
+            {workspace.answers.has(g.id) ? 'Approved: change' : 'Answer'}
+          </Link>
+        );
+      if (mode === null && intents.has(g.id))
+        return (
+          <Link className={styles.groupLink} to={`/claims/answers?intent=${g.id}`}>
+            Answer once
+          </Link>
+        );
+      if (g.id === 'batch' && mode !== 'batch')
+        return (
+          <Link className={styles.groupLink} to="/claims/batch">
+            Approve the batch
+          </Link>
+        );
       if (g.id === 'questions')
         return (
-          <a className={styles.groupLink} href="#/claims/answers">
+          <Link className={styles.groupLink} to="/claims/answers">
             Answer once
-          </a>
+          </Link>
         );
       if (g.id === 'no_action') {
         const open = g.items.filter((it) => !list.rows.get(it.id)?.done).map((it) => it.id);
@@ -94,7 +119,7 @@ export function ClaimsPage() {
       }
       return null;
     },
-    [list.rows, checkSelected, info.readOnly],
+    [list.rows, checkSelected, info.readOnly, clusters, mode, cluster, workspace.answers],
   );
 
   // Keyboard shortcuts, except while typing.
@@ -126,6 +151,14 @@ export function ClaimsPage() {
     setParams(next, { replace: true });
   };
 
+  // In the two modes the list is grouped for the task; its title replaces the grouping tabs (12).
+  const modeTitle =
+    mode === 'answers'
+      ? { title: 'Answer once.', detail: 'Cases with an open question, by question type.' }
+      : mode === 'batch'
+        ? { title: 'Batch approval.', detail: 'The standard replies; untick one to read it on its own.' }
+        : null;
+
   const right = useMemo(() => {
     if (mode === 'batch')
       return (
@@ -134,21 +167,21 @@ export function ClaimsPage() {
         </Planned>
       );
     if (mode === 'answers')
-      return (
-        <Planned title="Answer once" milestone="M5">
-          One approved answer per question type, filled into every reply that asks it.
-        </Planned>
+      return cluster ? (
+        <AnswerPanel key={cluster.intent} cluster={cluster} list={list} actions={actions} />
+      ) : (
+        <p className={styles.placeholder}>No customer asked a question the handbook leaves to you.</p>
       );
     if (openItem) return <CaseView key={openItem.id} it={openItem} row={list.rows.get(openItem.id)!} actions={actions} onDone={() => openNext(openItem.id)} />;
     if (openId) return <p className={styles.placeholder}>There is no work item {openId} in this data. Choose one on the left.</p>;
     return null;
-  }, [mode, openItem, openId, list.rows, actions, openNext]);
+  }, [mode, openItem, openId, list, actions, openNext, cluster]);
 
   return (
     <div className={`${styles.page} ${right ? styles.split : ''}`}>
       <h1 className="visually-hidden">Claims</h1>
       <section className={styles.list} aria-label="Work items">
-        <ListToolbar ref={searchRef} search={list.filters.search} onSearch={setSearch} />
+        <ListToolbar ref={searchRef} search={list.filters.search} onSearch={setSearch} mode={modeTitle} />
         <FilterChips filters={list.filters} shown={list.shown} total={list.total} now={clock.now} />
         <div className={styles.scroll}>
           <ClaimTable
@@ -159,6 +192,7 @@ export function ClaimsPage() {
             selection={selection}
             onSelect={select}
             groupAction={groupAction}
+            focusGroup={cluster?.intent ?? null}
           />
         </div>
         {selection.size > 0 && (

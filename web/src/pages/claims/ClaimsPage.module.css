@@ -56,3 +56,9 @@
 .groupButton:hover {
   border-color: var(--ink-3);
 }
+
+.groupNote {
+  color: var(--ink-2);
+  font-size: var(--size-small);
+  font-weight: 600;
+}
