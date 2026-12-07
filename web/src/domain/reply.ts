@@ -1,0 +1,111 @@
+/**
+ * The reply of a case as it stands now (SPEC 11.1, 12.2, 14.4). Three things can change the pipeline's prepared
+ * text before it goes out:
+ *
+ *   answers   an answer Lena approved once for a question type fills every open slot with that key (D6, P4)
+ *   Lena      her own text, autosaved while she edits (app_texts); approved answers never overwrite it, the case
+ *             says "An approved answer is available" instead
+ *   link      a rejected policy link replaces the reply with the request for the policy number (I18)
+ *
+ * The flags of the reply are the pipeline's while its text is the one the pipeline checked, and a live check of
+ * the text otherwise (checks.ts, the same rules). Its status is what the list shows (10.2).
+ */
+import type { Flag, KumulusData, SuggestedMessage, WorkItem } from './types';
+import type { WorkspaceView } from './workspace';
+import { applyAnswer, openSlotCount, parseSlots } from './placeholders';
+import { applyingFlags, customerMessage, rejectedLink, type RowStatus } from './caseState';
+import { checkText, contextFor } from './checks';
+import type { Minutes } from './time';
+
+export type ReplySource = 'prepared' | 'answers' | 'lena';
+
+export interface CurrentReply {
+  /** The prepared message the reply starts from (the policy-number request after a rejected link), or null. */
+  msg: SuggestedMessage | null;
+  /** The prepared text with every approved answer filled in ('' without a prepared message). */
+  base: string;
+  /** What would go out now: Lena's text if she has one, else `base`. */
+  text: string;
+  source: ReplySource;
+  /** The claim whose policy link Lena rejected, or null. */
+  rejected: string | null;
+  /** Question types with an approved answer whose slot is still open in Lena's own text. */
+  answersAvailable: string[];
+}
+
+/** The prepared text with the approved answers filled into their slots. */
+export function withAnswers(text: string, answers: WorkspaceView['answers']): string {
+  let out = text;
+  for (const a of answers.values()) out = applyAnswer(out, a.intent, a.text);
+  return out;
+}
+
+/** The reply of the case now. */
+export function currentReply(it: WorkItem, ws: WorkspaceView): CurrentReply {
+  const rejected = rejectedLink(it, ws);
+  const msg = rejected ? it.link_rejected_reply : customerMessage(it);
+  const base = msg ? withAnswers(msg.text, ws.answers) : '';
+  const own = ws.texts.get(it.id);
+  const text = own ?? base;
+  const source: ReplySource = own !== undefined ? 'lena' : msg && base !== msg.text ? 'answers' : 'prepared';
+  const answersAvailable =
+    source === 'lena' ? [...new Set(parseSlots(text).flatMap((s) => (s.key && ws.answers.has(s.key) ? [s.key] : [])))] : [];
+  return { msg, base, text, source, rejected, answersAvailable };
+}
+
+/** A live check of a text for a case (checks.ts with the case's context at the clock). */
+export type LiveCheck = (it: WorkItem, text: string) => Flag[];
+
+/**
+ * The live check at the clock's time, remembering results: the list asks for the same texts again whenever it
+ * recomputes, and only the day of the clock matters to the check (hard deadlines today, weekday).
+ */
+export function makeLiveCheck(data: KumulusData, now: Minutes): LiveCheck {
+  const cache = new Map<string, Flag[]>();
+  return (it, text) => {
+    const key = `${it.id}\u0000${text}`;
+    let flags = cache.get(key);
+    if (!flags) {
+      flags = checkText(text, contextFor(data, it, it.master_claim_id, now), data.rules.checks, data.rules.intents);
+      cache.set(key, flags);
+    }
+    return flags;
+  };
+}
+
+/**
+ * The flags that apply to the reply now: the pipeline's while the text is the one it checked, a live check of any
+ * other text. A data gate (LINK_UNCONFIRMED) stays on any text until Lena lifts it (D-11).
+ */
+export function replyFlags(reply: CurrentReply, it: WorkItem, ws: WorkspaceView, live: LiveCheck): Flag[] {
+  const checked = reply.msg?.check?.flags ?? [];
+  if (reply.msg && reply.text === reply.msg.text) return applyingFlags(checked, it, ws);
+  const gates = applyingFlags(checked.filter((f) => f.gate), it, ws);
+  return reply.text.trim() ? [...gates, ...live(it, reply.text)] : gates;
+}
+
+/**
+ * The status of a case that isn't done (10.2): blocked by a flag, needing Lena (open parts, a warning, a step
+ * before sending, a rejected link), or ready to approve as it is. Open [[LENA]] parts mean "Needs you": they are
+ * Lena's to fill in, not a fault of the text, so the live check's OPEN_SLOT doesn't count here.
+ */
+export function replyStatus(it: WorkItem, reply: CurrentReply, flags: Flag[]): Exclude<RowStatus, 'done'> {
+  if (reply.rejected) return 'needs_you';
+  if (!reply.msg?.check && reply.source !== 'lena')
+    return it.lane === 'no_action' || it.lane === 'follow_up' ? 'ready' : 'needs_you';
+  const relevant = flags.filter((f) => f.id !== 'OPEN_SLOT');
+  if (relevant.some((f) => f.severity === 'block')) return 'blocked';
+  const steps = reply.msg?.before_sending.length ?? 0;
+  if (openSlotCount(reply.text) > 0 || steps > 0 || relevant.some((f) => f.severity === 'warn')) return 'needs_you';
+  return 'ready';
+}
+
+/**
+ * The row status of an item (10.2). Done comes from Lena's work; otherwise the reply as it stands now decides:
+ * the prepared text, with approved answers filled in, or Lena's own, each with the flags that apply.
+ */
+export function rowStatus(it: WorkItem, ws: WorkspaceView, done: boolean, live: LiveCheck): RowStatus {
+  if (done) return 'done';
+  const reply = currentReply(it, ws);
+  return replyStatus(it, reply, replyFlags(reply, it, ws, live));
+}

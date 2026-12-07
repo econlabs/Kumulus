@@ -1,6 +1,7 @@
 /** The Claims pane's rules on the real data: row status, filters, the buttons a case shows, holds (SPEC 10, 11). */
 import { describe, expect, it } from 'vitest';
-import { rowStatus, customerMessage, applyingFlags } from '../src/domain/caseState';
+import { customerMessage, applyingFlags } from '../src/domain/caseState';
+import { makeLiveCheck, rowStatus as statusWith } from '../src/domain/reply';
 import { NO_FILTERS, parseFilters, passes } from '../src/domain/filters';
 import { caseButtons } from '../src/domain/caseButtons';
 import { deadlinesBefore, holdProblem } from '../src/domain/hold';
@@ -16,6 +17,8 @@ const byId = new Map(items.map((it) => [it.id, it]));
 const at0745 = clockAt('2026-07-14T07:45');
 const countBy = <T,>(xs: T[], f: (x: T) => string) =>
   xs.reduce<Record<string, number>>((acc, x) => ((acc[f(x)] = (acc[f(x)] ?? 0) + 1), acc), {});
+const live = makeLiveCheck(data, at0745.now);
+const rowStatus = (it: (typeof items)[number], ws: WorkspaceView, done: boolean) => statusWith(it, ws, done, live);
 const withLinks = (links: [string, 'confirmed' | 'rejected'][]): WorkspaceView => ({ ...EMPTY_WORKSPACE, links: new Map(links) });
 
 describe('row status (10.2)', () => {

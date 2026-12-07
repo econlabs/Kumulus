@@ -1,13 +1,13 @@
 /**
  * The state of one case for the Claims pane (SPEC 10.2, 11): its prepared customer reply, the flags that still
- * apply to it, and the row status (needs you, ready, blocked, done).
+ * apply to it, and the names of the row statuses (needs you, ready, blocked, done). The status itself depends on
+ * the reply as it stands now and is decided in reply.ts.
  *
  * The pipeline checked every prepared reply. Two things can change it in the app: Lena confirms the policy links
  * the pipeline gated (D-11 lifts LINK_UNCONFIRMED), or she edits the text (the live check runs on her text).
  */
 import type { Flag, SuggestedMessage, WorkItem } from './types';
 import type { WorkspaceView } from './workspace';
-import { openSlotCount } from './placeholders';
 
 /** The customer reply the pipeline prepared for the item, or null when there is nothing to send to the customer. */
 export function customerMessage(it: WorkItem): SuggestedMessage | null {
@@ -45,19 +45,3 @@ export const ROW_STATUS_LABELS: Record<RowStatus, string> = {
   blocked: 'Blocked',
   done: 'Done',
 };
-
-/**
- * The row status of an item (10.2). Done comes from Lena's work; otherwise the prepared reply decides: blocked by
- * a flag, open slots or warnings that need her, or ready to approve as it is. An item with nothing to send is ready
- * to be checked off; one where Lena must act without a prepared reply needs her.
- */
-export function rowStatus(it: WorkItem, ws: WorkspaceView, done: boolean): RowStatus {
-  if (done) return 'done';
-  if (rejectedLink(it, ws)) return 'needs_you';
-  const msg = customerMessage(it);
-  if (!msg || !msg.check) return it.lane === 'no_action' || it.lane === 'follow_up' ? 'ready' : 'needs_you';
-  const flags = applyingFlags(msg.check.flags, it, ws);
-  if (blocking(flags).length) return 'blocked';
-  if (openSlotCount(msg.text) > 0 || flags.some((f) => f.severity === 'warn') || msg.needs_lena) return 'needs_you';
-  return 'ready';
-}
