@@ -1,6 +1,10 @@
-// Live checks (decision E3): a TypeScript port of prep/kumulus_prep/checks.py::check_draft.
-// The patterns are NOT copied: they come from rules.json via the JSON (P6), so Python and the app
-// read the same phrase lists. Parity tests run this port on every text the pipeline checked.
+/**
+ * Live checks (SPEC 14.4, decision E3): a TypeScript port of the pipeline's text checks
+ * (prep/kumulus_prep/checks/rules.py, `check_draft`), run while Lena edits a reply.
+ *
+ * The patterns are not copied: they come from rules.json via the JSON (P6), so Python and the app read the same
+ * phrase lists. The parity test (tests/domain.test.ts) runs this port on every text the pipeline checked.
+ */
 import type { CheckPatterns, Cover, Flag, IntentSpec, KumulusData, MessageCategory, Severity, Signals, Verdict, WorkItem } from './types';
 import { toMin, type Minutes } from './time';
 
@@ -55,7 +59,7 @@ export interface CheckContext {
   weekday: number;  // 0 = Monday … 6 = Sunday (Python's weekday())
 }
 
-/** Same as checks.py::draft_context + coverage_context, for a claim of this work item. */
+/** Same as checks/context.py (draft_context + coverage_context), for a claim of this work item. */
 export function contextFor(data: KumulusData, it: WorkItem, claimId: string, now: Minutes): CheckContext {
   const cov = data.rules.coverage as {
     event_requires: Record<string, Cover>; levels: Record<Cover, number>; deductible_field: Record<Cover, string | null>;
@@ -201,17 +205,16 @@ export function checkText(text: string, ctx: CheckContext, C: CheckPatterns, int
   return flags.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
 }
 
-const CATEGORY_RULES: [MessageCategory, RegExp][] = [
-  ['closure', /closed your claim/i],
-  ['approval', /\bapprov/i],
-  ['document_request', /please (send|upload|report|tell)|send me|send it to me|upload/i],
-  ['status_update', /Dekra will|I have asked Dekra|assessor will|will contact you/i],
-  ['acknowledgement', /thank you/i],
-];
+const categoryCache = new Map<string, RegExp>();
 
+/** The category of a text: cover or amounts first, then rules.json checks.categories in order (as checks/verdict.py). */
 export function classify(text: string, C: CheckPatterns): MessageCategory {
   if (firstMatch([...C.cover_statement, ...C.no_cost_promise, ...C.amount, ...C.negative_cover], text)) return 'coverage_or_amount';
-  for (const [name, re] of CATEGORY_RULES) if (re.test(text ?? '')) return name;
+  for (const { category, pattern } of C.categories) {
+    let re = categoryCache.get(pattern);
+    if (!re) categoryCache.set(pattern, (re = new RegExp(pattern, 'i')));
+    if (re.test(text ?? '')) return category;
+  }
   return 'other';
 }
 

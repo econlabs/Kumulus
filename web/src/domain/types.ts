@@ -1,5 +1,9 @@
-// Data contract for kumulus_data.json, written by prep/kumulus_prep (schema_version 1).
-// The app never changes this data; Lena's actions live in a separate log (see store.ts).
+/**
+ * Data contract for kumulus_data.json, written by prep/kumulus_prep (schema_version 1).
+ *
+ * The app never changes this data. Lena's work lives in workspace.db (SPEC I3, 14.2; tables in
+ * prep/kumulus_prep/workspace/schema.sql); the domain modules combine both for the simulated clock.
+ */
 
 /** Europe/Berlin wall-clock time without offset, e.g. "2026-07-14T08:00". */
 export type LocalDateTime = string;
@@ -541,11 +545,36 @@ export interface WorkspaceRules {
   parties: Record<string, string>;   // app_messages.to_party -> label
 }
 
+/**
+ * Numbers and switches from config.yaml (I12), merged into the rules by the pipeline. The app reads every
+ * threshold from here and never writes one into its code.
+ */
+export interface Thresholds {
+  reply_sla_working_days: number;
+  personenschaden_handover_hours: number;
+  approval_tolerance_pct: number;
+  assessor_threshold_eur: number;
+  rental_max_days: number;
+  rental_day_one_is_start_date: boolean;
+  lawyer_deadline_days_default: number;
+  payout_promise_working_days_default: number;
+  due_now_window_minutes: number;          // D-14: a deadline closer than this pulls its item into step 1
+  stale_days_waiting_on_third_party: number;
+  unread_app_message_days: number;
+  remind_customer_after_days: number;
+  stale_days_invoice_unpaid: number;
+  do_not_drive_first: boolean;
+  partial_glass_out_of_batch: boolean;
+  mirror_glass_counts_as_broken_glass: boolean;
+  photos_complete_min: number;
+  batch_min_link_confidence: string;
+}
+
 export interface KumulusData {
   meta: Meta;
   rules: {
     handbook: { source: string; covers: Record<string, string>; rules: Record<string, string> };
-    thresholds: Record<string, number | boolean>;
+    thresholds: Thresholds;
     autonomy: { note: string; auto_send_lanes: Lane[]; allowed_categories: MessageCategory[]; never_auto: string[] };
     lanes: {
       order: Lane[]; labels: Record<Lane, string>;
@@ -602,6 +631,9 @@ export interface CheckPatterns {
   asks_sketch: string[];
   defers_action: string[];
   third_party_greeting: string[];
+  /** The category of a text, first that fits after coverage_or_amount (matched case-insensitively). */
+  categories: { category: MessageCategory; pattern: string }[];
+  categories_note: string;
 }
 
 export interface IntentSpec {

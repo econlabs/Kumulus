@@ -1,5 +1,7 @@
-// [[LENA: …]] slots in suggested replies. P4 adds the question type as a key: [[LENA#flat_amount: …]].
-// Answer once (decision D6): one approved answer fills every open slot with that key.
+/**
+ * [[LENA: …]] slots in suggested replies (P4 adds the question type as a key: [[LENA#flat_amount: …]]).
+ * Answer once (decision D6): one approved answer fills every open slot with that key.
+ */
 
 const SLOT = /\[\[LENA(?:#([a-z_]+))?:\s*([\s\S]*?)\]\]/g;
 

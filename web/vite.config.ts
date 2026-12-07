@@ -24,7 +24,7 @@ export default defineConfig({
   server: { fs: { allow: [repoRoot] } },
   build: { target: 'es2022', sourcemap: true },
   test: {
-    environment: 'jsdom',
+    environment: 'node', // component tests opt in with // @vitest-environment jsdom
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
   },
 });
