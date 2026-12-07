@@ -658,6 +658,8 @@ export interface CheckPatterns {
   asks_police_ref: string[];
   asks_game_certificate: string[];
   asks_sketch: string[];
+  /** Sentences that thank for or confirm something received; a document named there isn't asked for again. */
+  acknowledges_receipt: string[];
   defers_action: string[];
   third_party_greeting: string[];
   /** The category of a text, first that fits after coverage_or_amount (matched case-insensitively). */

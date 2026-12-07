@@ -167,8 +167,11 @@ export function checkText(text: string, ctx: CheckContext, C: CheckPatterns, int
     ['asks_game_certificate', 'ASKS_CERTIFICATE_AGAIN', Boolean(docs.game_certificate), 'the customer already sent the game certificate'],
     ['asks_sketch', 'ASKS_SKETCH_AGAIN', Boolean(docs.sketch), 'the customer already sent the sketch'],
   ];
+  // A clause that thanks for or confirms what arrived ("Thank you for the sketch") asks for nothing (7 Dec); only the
+  // clause goes, up to the next comma or end of sentence, so "Thank you for reporting it, please send photos" asks.
+  const asking = C.acknowledges_receipt.reduce((t, p) => t.replace(new RegExp(`(?:${p})[^,;.!?\\n]*`, 'gi'), ' '), text);
   for (const [key, id, provided, why] of asks) {
-    if (!firstMatch(C[key] as string[], text)) continue;
+    if (!firstMatch(C[key] as string[], asking)) continue;
     if (provided) add(id, 'warn', 'Quality', `Asks again although ${why}.`);
     else if (sig.open_asks.includes(key))
       add(id, 'warn', 'Quality', `Repeats the question Lena already sent on ${(sig.last_outbound?.at ?? '').replace('T', ' ')}; the customer hasn't answered yet.`);

@@ -122,8 +122,22 @@ def _injury(flags: list, text: str, sig: dict, C: dict) -> None:
             _flag(flags, "FAULT_TALK", "block", "R2", "Discusses fault although a person may be hurt.")
 
 
+def _asking_text(text: str, C: dict) -> str:
+    """The text without the clauses that acknowledge what the customer sent ("Thank you for the sketch").
+
+    A document named in such a clause is thanked for, not asked for (7 Dec: "Thank you for sending the description
+    and sketch" was flagged as asking again for the sketch). Only the clause goes, from the phrase to the next comma
+    or end of sentence, so "Thank you for reporting it, please send photos" still asks. Phrases: rules.json
+    checks.acknowledges_receipt.
+    """
+    for p in C["acknowledges_receipt"]:
+        text = re.sub(rf"(?:{p})[^,;.!?\n]*", " ", text, flags=re.IGNORECASE)
+    return text
+
+
 def _asks_again(flags: list, text: str, sig: dict, C: dict) -> None:
     """Asking for something the customer already sent, or repeating Lena's unanswered question."""
+    text = _asking_text(text, C)
     docs = sig.get("docs", {})
     asks = {
         "asks_photos": ("ASKS_FOR_PHOTOS_AGAIN", docs.get("photos", 0) >= 1,
