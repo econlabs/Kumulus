@@ -1,8 +1,8 @@
 /**
  * The history of the case: messages, calls and AI drafts from the export, and what Lena sent from this
  * app, in time order. Inbound on the left, outbound on the right. Under every inbound text, one line says what the
- * AI read in it, or that it wasn't read and Lena should read it herself. Evidence, so it folds under the work
- * ; folded it counts the messages and calls and names the last one's time.
+ * AI read in it, or that it wasn't read and Lena should read it herself. Evidence, so it folds under the work;
+ * folded it counts the messages and calls and names the last one's time.
  */
 import { useState } from 'react';
 import type { CallEvent, MessageEvent, Reading, WorkItem } from '../../../domain/types';

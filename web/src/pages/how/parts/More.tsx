@@ -1,5 +1,5 @@
 /**
- * Part 13, the details (–16.5): how every record is joined, the plausibility checks, the handbook check per
+ * Part 13, the details: how every record is joined, the plausibility checks, the handbook check per
  * claim and the raw data, each on a page of its own.
  */
 import { Link } from 'react-router';

@@ -1,4 +1,4 @@
-"""The Markdown report (``output/report.md``): the run's numbers for humans, the memo and the CI summary.
+"""The Markdown report (``output/report.md``): the run's numbers for people and for the CI summary.
 
 Sections in order: imports into the database (with a warning about data later than the snapshot), Lena's
 work read back from the app (only with --workspace), the queue clean-up and joins, lanes, the AI reading, the plausibility checks, the handbook check per work item, deadlines, the pending AI

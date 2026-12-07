@@ -1,4 +1,4 @@
-/** Part 11, what we left out and why: memo question 2. */
+/** Part 11, what we left out and why. */
 import styles from './parts.module.css';
 
 const LEFT_OUT: [string, string][] = [

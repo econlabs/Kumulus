@@ -1,6 +1,6 @@
 """Claude-written texts (section 15): better wording where a template can only leave slots.
 
-Claude wrote, in the development session (no API call), the texts where a template is weakest:
+Claude wrote in advance (no API call) the texts where a template is weakest:
 
     question:<type>        one answer per question type for "answer once" (13); a handbook gap is marked
     item:<id>:<recipient>  the messages of step 1 (customer and internal, 6), the replies to customers who

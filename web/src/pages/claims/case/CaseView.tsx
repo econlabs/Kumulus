@@ -1,6 +1,6 @@
 /**
- * The open case, sticky on the right with its own scroll. It is ordered like the work, not like a report
- * : the head with the status, then what goes out, numbered in the order to do it (the required actions, then
+ * The open case, sticky on the right with its own scroll. It is ordered like the work, not like a report:
+ * the head with the status, then what goes out, numbered in the order to do it (the required actions, then
  * the reply to the customer), then "If needed"; and the evidence: why the case is here, the handbook rules, the history
  * and the policy. Each part is a card of its own.
  *

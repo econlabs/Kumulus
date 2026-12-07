@@ -39,7 +39,7 @@ def _parser() -> argparse.ArgumentParser:
     mode.add_argument("--generate", action="store_true",
                       help="optional: let a model write the texts through the API (needs .env)")
     ap.add_argument("--out", default=str(ANSWERS_FILE), help="answers file (default: the committed one)")
-    ap.add_argument("--written-with", default="Claude Opus 5.5 (claude.ai development session)")
+    ap.add_argument("--written-with", default="Claude Opus 5.5 (claude.ai)")
     return ap
 
 

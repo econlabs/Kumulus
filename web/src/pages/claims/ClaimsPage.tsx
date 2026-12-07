@@ -1,5 +1,5 @@
 /**
- * The Claims pane (-12): the list on the left (40 % next to an open case to start with, all of the width without
+ * The Claims pane: the list on the left (40 % next to an open case to start with, all of the width without
  * one) and the case on the right, each with its own scroll. Lena drags the line between them to give the list more or
  * less room (SplitHandle); the width is kept as a preference. The URL carries the open case and the filters, so every case
  * and every filtered list can be linked.

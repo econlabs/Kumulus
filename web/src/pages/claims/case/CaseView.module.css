@@ -1,7 +1,6 @@
 /*
- * The case uses the width of its pane and reads top to bottom, one card under the other
- * : the head, the work (required actions, reply, "If needed"), then the
- * evidence (why, handbook rules, history, policy).
+ * The case uses the width of its pane and reads top to bottom, one card under the other: the head, the work
+ * (required actions, reply, "If needed"), then the evidence (why, handbook rules, history, policy).
  */
 .case {
   display: grid;

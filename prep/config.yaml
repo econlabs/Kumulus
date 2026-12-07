@@ -54,7 +54,7 @@ decisions:
                                            # only) needs Lena's confirmation before any reply; never in the batch
 
   # --- measuring the tool -----------------------------------------------------------------------------
-  one_number_target_pct: 95                # the target for the one number in production, named in the memo
+  one_number_target_pct: 95                # the target for the one number in production
 
   # --- the storm's places ----------------------------------------------------------------------------
   on_site_assessment_min_cars: 10          # this many storm cars at one address: the Overview proposes one Dekra

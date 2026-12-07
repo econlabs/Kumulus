@@ -133,8 +133,8 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
     Args:
         input_path: the export (.xlsx or a folder of CSVs) or an existing kumulus.db.
         rules_path: another rules.json; config: another config.yaml (or a loaded dict).
-        snapshot: "now" as 'YYYY-MM-DD HH:MM'; defaults to the latest time in the appended files' names
-            , else config.yaml's case.snapshot.
+        snapshot: "now" as 'YYYY-MM-DD HH:MM'; defaults to the latest time in the appended files' names,
+            else config.yaml's case.snapshot.
         out_dir: where kumulus.db, kumulus_data.json and report.md go; None keeps the database temporary.
         append: extra export files to add to the database, in order.
         readings: extra readings files, loaded after the committed one.

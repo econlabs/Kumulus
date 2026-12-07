@@ -1,5 +1,5 @@
 /**
- * Part 7, what the AI may send alone (memo question 3): the autonomy policy from rules.json, and the rules
+ * Part 7, what the AI may send alone: the autonomy policy from rules.json, and the rules
  * the tool adds where the handbook is silent, each with its switch in config.yaml and its value in this run.
  */
 import { Link } from 'react-router';
