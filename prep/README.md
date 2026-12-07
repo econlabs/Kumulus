@@ -10,7 +10,7 @@ checked on every run; see "AI reading" below.
 
 ```
 270 claims -> 249 work items (21 duplicates merged, 69 policies linked, 11 orphan messages linked)
-Lanes: today 3, safety 46, overdue 12, batch 58, review 94, follow_up 18, no_action 18
+Lanes: today 3, safety 46, overdue 15, batch 58, review 94, follow_up 15, no_action 18
 Deadlines today: 12:00 KS-26-104234 repair approval; 17:12 KS-26-104111 Personenschaden handover;
                  23:59 KS-26-104413 rental extension
 ```
@@ -279,7 +279,7 @@ kumulus_prep/          the pipeline; every module starts with a docstring that s
   build/               the run: steps in order, JSON assembly, summary counts, Markdown report
 rules.json             rules and phrase lists
 config.yaml            numbers, switches and the case setting, commented with their source
-tests/                 77 tests by topic (store, reading, queue and links, deadlines and lanes, checks, handbook,
+tests/                 80 tests by topic (store, reading, queue and links, deadlines and lanes, checks, handbook,
                        work plan, joins, consistency, Claude texts, workspace read-back, case facts)
 ../data/           the claims export and handbook (synthetic data from the case), at the repository root
 output/            kumulus_data.json (for the prototype), report.md (numbers for the memo)
