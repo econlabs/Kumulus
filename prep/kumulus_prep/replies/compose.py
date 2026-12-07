@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from .texts import CHANNEL_WORDS, FOUR_SIDES, INTENT_ANSWERS, SIGN_OFF
+from .texts import CHANNEL_WORDS, FOUR_SIDES, INTENT_ANSWERS, MOBILITY_HINTS, SIGN_OFF
 
 # A slot: [[LENA: prompt]] or, for a customer question, [[LENA#<question type>: prompt]] (SPEC P4).
 SLOT_RX = re.compile(r"\[\[LENA(?:#([a-z_]+))?:\s*(.*?)\]\]", re.S)
@@ -44,11 +44,20 @@ def open_questions(sig: dict, pol: dict | None, cov: dict, rules: dict) -> list[
     return out
 
 
-def placeholder(intent: dict, not_covered: bool = False) -> str:
-    """The text of Lena's slot for one question: the customer's words plus a hint how to answer."""
+def placeholder(intent: dict, not_covered: bool = False, pol: dict | None = None) -> str:
+    """The text of Lena's slot for one question: the customer's words plus a hint how to answer.
+
+    The mobility hint follows the case: the damage isn't covered, the policy has no mobility cover, or it has one
+    that doesn't pay while the car can still be driven (texts.py MOBILITY_HINTS). Without a policy it stays generic.
+    """
     hint = INTENT_ANSWERS.get(intent["id"], ("lena", "Answer this question."))[1]
-    if not_covered and intent["id"] == "mobility":
-        hint = "The own damage isn't covered, so there is no rental car either; say so kindly."
+    if intent["id"] == "mobility":
+        if not_covered:
+            hint = MOBILITY_HINTS["not_covered"]
+        elif pol and pol.get("mobility_cover") != "yes":
+            hint = MOBILITY_HINTS["no_cover"]
+        elif pol:
+            hint = MOBILITY_HINTS["drivable"]
     return f"Customer asked: \"{intent['evidence']}\" {hint}"
 
 

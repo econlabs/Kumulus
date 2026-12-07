@@ -60,7 +60,7 @@ def storm_reply(item: dict, rules: dict) -> dict:
             paragraphs.append(text)
     keys = [None] * len(placeholders)
     for i in open_questions(sig, pol, cov, rules):
-        placeholders.append(placeholder(i))
+        placeholders.append(placeholder(i, pol=pol))
         keys.append(i["id"])
     for ph, key in zip(placeholders, keys):
         paragraphs.append(slot(ph, key))

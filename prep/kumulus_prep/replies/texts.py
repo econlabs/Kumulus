@@ -42,3 +42,15 @@ INTENT_ANSWERS = {
     "holiday": ("lena", "The customer leaves on holiday with this car; decide whether to prioritise the assessment."),
     "callback": ("lena", "The customer asked for a call. Call, or say when you will."),
 }
+
+# The mobility question depends on the policy, so its hint does too (7 Dec: one generic hint for every case, even
+# where the policy has no mobility cover). The handbook settles each case; Lena still words the "no" herself (R1).
+MOBILITY_HINTS = {
+    # Unchanged wording: the Claude texts written for these replies were made from it and stay valid (stale guard).
+    "not_covered": "The own damage isn't covered, so there is no rental car either; say so kindly.",
+    "no_cover": "This policy has no mobility cover, so Kumulus doesn't pay for a rental car. Suggested: 'Your policy "
+                "doesn't include mobility cover, so unfortunately we can't pay for a rental car.'",
+    "drivable": "Mobility cover only pays while the car can't be driven, for up to 14 days. Suggested: 'Your policy "
+                "includes a rental car for up to 14 days while your car can't be driven. As long as it can still be "
+                "driven safely, that doesn't apply yet; if that changes, please let me know.'",
+}
