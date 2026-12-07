@@ -15,7 +15,7 @@ import { stepOf, type StepId } from '../../domain/steps';
 import { deadlinesMet, isDoneToday, nextOpenDue } from '../../domain/progress';
 import type { RowStatus } from '../../domain/caseState';
 import { currentReply, makeLiveCheck, replyFlags, replyStatus, type CurrentReply } from '../../domain/reply';
-import { groupItems, type Group, type GroupBy } from '../../domain/grouping';
+import { groupItems, inTab, type Group, type GroupBy } from '../../domain/grouping';
 import { parseFilters, passes, type ClaimFilters } from '../../domain/filters';
 import type { Flag, WorkItem } from '../../domain/types';
 import type { ItemState } from '../../domain/workspace';
@@ -79,12 +79,13 @@ export function useClaimsList(mode: ListMode = 'cases'): ClaimsList {
       const status = done ? 'done' : statusOutOfBatch(replyStatus(it, reply, flags), out);
       rows.set(it.id, { it, step, done, status, nextDue: nextOpenDue(it, isMet), hold, excluded: out, reply, flags });
     }
-    const keep = mode === 'cases' ? () => true : MODES[mode].keep;
+    // The cases mode lists what Lena's tab holds (Questions: only items with an open question); the modes their own set.
+    const group = mode === 'cases' ? tab : MODES[mode].group;
+    const keep = mode === 'cases' ? (it: WorkItem) => inTab(it, tab) : MODES[mode].keep;
     const visible = data.work_items.filter((it) => {
       const r = rows.get(it.id)!;
       return keep(it) && (showDone || !r.done) && passes(it, r, filters);
     });
-    const group = mode === 'cases' ? tab : MODES[mode].group;
     const labels = Object.fromEntries(data.summary.question_clusters.map((c) => [c.intent, c.label]));
     const groups = groupItems(visible, group, sort, clock, plan, {
       questionLabels: labels,

@@ -5,7 +5,7 @@
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { GroupBy } from '../domain/grouping';
+import { isGroupBy, type GroupBy } from '../domain/grouping';
 import type { SortBy } from '../domain/sorting';
 import { clampShare, LIST_SHARE } from './listSplit';
 
@@ -39,6 +39,14 @@ export const useClaimsPrefs = create<ClaimsPrefs>()(
         set((s) => ({ collapsed: s.collapsed.includes(key) ? s.collapsed.filter((k) => k !== key) : [...s.collapsed, key] })),
       setListShare: (share) => set({ listShare: clampShare(share) }),
     }),
-    { name: 'kumulus.claims.prefs', version: 1 },
+    {
+      name: 'kumulus.claims.prefs',
+      // Version 2 (I26): the tabs Channel, Coverage and Location are gone; a stored one falls back to the work plan.
+      version: 2,
+      migrate: (stored) => {
+        const prefs = (stored ?? {}) as Partial<ClaimsPrefs>;
+        return { ...prefs, group: isGroupBy(prefs.group) ? prefs.group : 'plan' } as ClaimsPrefs;
+      },
+    },
   ),
 );
