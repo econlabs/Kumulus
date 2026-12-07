@@ -1053,7 +1053,7 @@ One element is allowed to stand out: the **day timeline** in the hero row, Lena'
 | `--surface-muted` | `#F2F3F5` | table header, neutral chips (midnight 100) | |
 | `--ink` | `#051132` | primary text, headings, primary buttons (midnight 600) | 17.3 : 1 on page |
 | `--ink-2` | `#37415B` | secondary text, nav links, button hover (midnight 500) | 10.2 : 1 |
-| `--ink-3` | `#697084` | tertiary text, placeholders, strong borders (midnight 400) | 4.9 : 1 on white, 4.6 : 1 on page |
+| `--ink-3` | `#666D81` (M7: a shade darker than the reference's `#697084`) | tertiary text, placeholders, strong borders (midnight 400) | 5.2 : 1 on white, at least 4.56 : 1 on every tinted surface (axe found 4.36 : 1 on the copper-tinted open row) |
 | `--line` | `#CDCFD6` | dividers, borders, disabled (midnight 200) | |
 | `--pressed` | `#040E28` | primary button pressed (midnight 700) | |
 | `--bar` | `#030A1E` | deadline bar background, text `#F2F3F5` (midnight 800) | |
@@ -1068,7 +1068,7 @@ Buttons: **primary** filled `#051132` with text `#F7F7F8`, hover `#37415B`, pres
 |---|---|---|---|---|---|
 | critical | overdue, hard deadline under 2 h, blocked text | Cherry `#A31104` | `#A31104` (8.0 : 1) | `#FAF3F2` / `#EDCFCD` | circle-alert |
 | attention | needs Lena: a decision, a fill-in, a warn flag | Warning `#CB6E17` | `#B44D12` (5.2 : 1) | `#FFFBEA` / `#FFF3C4` | triangle-alert |
-| good | ready, done, replied in time | Pine Tree `#2D8756` | `#246C45` (6.0 : 1) | `#F4F9F7` / `#D5E7DD` | circle-check |
+| good | ready, done, replied in time | Pine Tree `#2C8454` (M7: a shade darker than `#2D8756`, so white text inside a bar reaches 4.6 : 1) | `#246C45` (6.0 : 1) | `#F4F9F7` / `#D5E7DD` | circle-check |
 | neutral | nothing to do today | `#697084` | `#37415B` | `#F2F3F5` / `#CDCFD6` | circle-minus |
 
 The reference's own text colours for warning (`#CB6E17`, 3.6 : 1) and success (`#2D8756`, 4.5 : 1) are too light for small text, so text uses the darker steps of the same ramps; the marks keep the reference colours. Status colour always comes with an icon and a label. Copper (accent) and warning orange are related hues, so copper never fills a status chip: it marks interaction (links, focus, "now"), not state.

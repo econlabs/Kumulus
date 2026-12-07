@@ -47,15 +47,24 @@ export function SegmentedBar({ segments, label, variant = 'tall', legend = varia
   return (
     <div className={styles.wrap}>
       {caption && <p className={styles.caption}>{caption}</p>}
-      <div className={`${styles.bar} ${styles[variant]}`} role="img" aria-label={`${label}: ${summary}`}>
+      {/* With links inside, the bar is a group of links (a picture may not hold controls); otherwise one picture. */}
+      <div
+        className={`${styles.bar} ${styles[variant]}`}
+        role={segments.some((s) => s.to) ? 'group' : 'img'}
+        aria-label={`${label}: ${summary}`}
+      >
         {visible.map((s) => {
           const share = pct(s.value, total);
           const body = variant === 'tall' && share >= 8 ? <span className={styles.inside}>{share}%</span> : null;
           const style = { flexGrow: s.value, background: s.color, color: s.textOnFill === 'dark' ? 'var(--ink)' : '#ffffff' };
           const title = `${s.label}: ${s.value} (${share}%)`;
+          // The link's name is the part's label and count, then the share it shows (so the visible text is in it).
           return s.to ? (
-            <Link key={s.id} to={s.to} className={styles.part} style={style} title={title} aria-label={title}>
-              {body}
+            <Link key={s.id} to={s.to} className={styles.part} style={style} title={title}>
+              <span className="visually-hidden">
+                {s.label}: {s.value},{' '}
+              </span>
+              {body ?? <span className="visually-hidden">{share}%</span>}
             </Link>
           ) : (
             <span key={s.id} className={styles.part} style={style} title={title}>

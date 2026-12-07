@@ -12,7 +12,7 @@
   --surface-muted: #f2f3f5;
   --ink: #051132;
   --ink-2: #37415b;
-  --ink-3: #697084;
+  --ink-3: #666d81; /* a shade darker than the reference's #697084: 4.5 : 1 on every tinted surface (17.8) */
   --line: #cdcfd6;
   --pressed: #040e28;
   --bar: #030a1e;
@@ -31,7 +31,7 @@
   --attention-text: #b44d12;
   --attention-bg: #fffbea;
   --attention-border: #fff3c4;
-  --good: #2d8756;
+  --good: #2c8454; /* a shade darker than #2d8756: white text inside a bar reaches 4.5 : 1 (17.8) */
   --good-text: #246c45;
   --good-bg: #f4f9f7;
   --good-border: #d5e7dd;

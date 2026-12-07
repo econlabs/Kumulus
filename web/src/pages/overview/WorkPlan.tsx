@@ -13,7 +13,7 @@ const STATUS = [
   { id: 'open', label: 'Open', color: 'var(--line)', textOnFill: 'dark' as const },
   { id: 'handled', label: 'Handled', color: 'var(--good)' },
   { id: 'handed_over', label: 'Handed over', color: 'var(--ink-2)' },
-  { id: 'on_hold', label: 'On hold', color: 'var(--attention)' },
+  { id: 'on_hold', label: 'On hold', color: 'var(--attention)', textOnFill: 'dark' as const },
   { id: 'closed', label: 'Closed', color: 'var(--ink)' },
 ] as const;
 

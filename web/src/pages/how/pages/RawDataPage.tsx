@@ -168,15 +168,16 @@ function RawTable({ tab: current }: { tab: (typeof TABS)[number] }) {
               </div>
             ))}
           </div>
-          <div className={raw.filters} style={{ gridTemplateColumns: template }}>
+          <div className={raw.filters} style={{ gridTemplateColumns: template }} role="row">
             {columns.map((c) => (
-              <input
-                key={c}
-                value={filters[c] ?? ''}
-                onChange={(e) => setFilters({ ...filters, [c]: e.target.value })}
-                aria-label={`Filter ${c}`}
-                placeholder="Filter"
-              />
+              <div key={c} role="cell" className={raw.filterCell}>
+                <input
+                  value={filters[c] ?? ''}
+                  onChange={(e) => setFilters({ ...filters, [c]: e.target.value })}
+                  aria-label={`Filter ${c}`}
+                  placeholder="Filter"
+                />
+              </div>
             ))}
           </div>
           <div style={{ position: 'relative', height: shown.length * ROW_H }}>

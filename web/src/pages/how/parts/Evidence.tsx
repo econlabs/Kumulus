@@ -38,7 +38,9 @@ export function Evidence() {
       <table className={styles.table} style={{ maxWidth: 620 }}>
         <thead>
           <tr>
-            <th />
+            <th>
+              <span className="visually-hidden">The checks</span>
+            </th>
             <th className={styles.num}>Lena edited or discarded</th>
             <th className={styles.num}>Lena sent unchanged</th>
           </tr>

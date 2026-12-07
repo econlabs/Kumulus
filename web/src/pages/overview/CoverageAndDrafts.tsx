@@ -11,10 +11,10 @@ import type { KumulusData } from '../../domain/types';
 import { flagName } from '../../copy/flags';
 import styles from './CoverageAndDrafts.module.css';
 
-const COVER_COLORS: Record<string, { color: string; to?: string }> = {
+const COVER_COLORS: Record<string, { color: string; textOnFill?: 'light' | 'dark'; to?: string }> = {
   Teilkasko: { color: 'var(--ink-2)' },
   Vollkasko: { color: 'var(--ink-3)' },
-  Haftpflicht: { color: 'var(--attention)', to: '/claims?step=not_covered' },
+  Haftpflicht: { color: 'var(--attention)', textOnFill: 'dark', to: '/claims?step=not_covered' },
 };
 
 export function Coverage({ o }: { o: Overview }) {
