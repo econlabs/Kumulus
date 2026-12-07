@@ -1,4 +1,4 @@
-openpyxl>=3.1
-pyyaml>=6     # config.yaml   # only needed for .xlsx input; CSV input uses the standard library
-pytest>=7       # optional, for the tests (they also run with plain python)
-pytest-xdist>=3.5  # optional, runs the tests on every core: python -m pytest -n auto
+openpyxl>=3.1        # .xlsx input; CSV input uses the standard library
+pyyaml>=6            # config.yaml
+pytest>=7            # optional, for the tests (they also run with plain python)
+pytest-xdist>=3.5    # optional, runs the tests on every core: python -m pytest -n auto
