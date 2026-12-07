@@ -1,0 +1,40 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--ink-3);
+  background: var(--surface);
+  font-size: var(--size-label);
+}
+
+.clear {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.send {
+  margin-left: auto;
+  padding: 10px 20px;
+  background: var(--ink);
+  border: 0;
+  color: var(--page);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.send:hover {
+  background: var(--ink-2);
+}
+
+.send:disabled {
+  background: var(--line);
+  color: var(--ink-3);
+  cursor: not-allowed;
+}

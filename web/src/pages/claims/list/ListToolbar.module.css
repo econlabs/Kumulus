@@ -1,0 +1,96 @@
+.toolbar {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.tab {
+  padding: 4px var(--space-3);
+  background: none;
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-2);
+  font-size: var(--size-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab[aria-selected='true'] {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.search {
+  display: flex;
+  flex: 1 1 240px;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-3);
+}
+
+.search:focus-within {
+  outline: var(--focus);
+  outline-offset: -1px;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-size: var(--size-label);
+  color: var(--ink);
+  background: none;
+}
+
+.search kbd {
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.sort,
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--size-label);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.sort select {
+  height: 32px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font: inherit;
+  color: var(--ink);
+  border-radius: 0;
+}

@@ -1,0 +1,40 @@
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--size-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.needs_you {
+  color: var(--attention-text);
+}
+
+.ready {
+  color: var(--good-text);
+}
+
+.blocked {
+  color: var(--critical-text);
+}
+
+.done {
+  color: var(--ink-3);
+}
+
+.channel {
+  display: inline-flex;
+  color: var(--ink-2);
+}
+
+.rule {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}

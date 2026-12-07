@@ -1,0 +1,184 @@
+/*
+ * The grouped list (10.2). Rows are CSS grid rows with ARIA table roles, so columns can be dropped when the list sits
+ * next to an open case (container query on the list): status, due, customer and channel always stay.
+ */
+.table {
+  font-size: var(--size-label);
+  --cols: 34px 98px 150px minmax(150px, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr) 112px 120px 32px;
+}
+
+.empty {
+  padding: var(--space-6) var(--space-4);
+  color: var(--ink-2);
+}
+
+.groupHeader {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-muted);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.groupBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 34px;
+  padding: 0 var(--space-4) 0 var(--space-3);
+  font-weight: 500;
+}
+
+.groupToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.groupTitle {
+  font-weight: 700;
+}
+
+.groupCount {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.groupDone {
+  color: var(--good-text);
+  font-size: var(--size-small);
+}
+
+.groupAction {
+  margin-left: auto;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--cols);
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--page);
+}
+
+.row > * {
+  min-width: 0;
+  padding: 4px var(--space-2);
+}
+
+.open,
+.open:hover {
+  background: var(--accent-weak);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* Done rows fade (17.6) and sink to the end of their group (sorting). */
+.done > * {
+  opacity: 0.55;
+  transition: opacity var(--motion);
+}
+
+.row .select {
+  padding-left: var(--space-3);
+}
+
+.due {
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+
+.overdue {
+  color: var(--critical-text);
+  font-weight: 600;
+}
+
+.soon {
+  color: var(--attention-text);
+  font-weight: 600;
+}
+
+.name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.name:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.ids {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--size-small);
+  white-space: nowrap;
+}
+
+.chip {
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.damage,
+.reason {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink-2);
+}
+
+.reason {
+  display: block;
+}
+
+.badges {
+  display: flex;
+  gap: 4px;
+}
+
+.link,
+.reply {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-2);
+}
+
+.attention {
+  color: var(--attention-text);
+  font-weight: 600;
+}
+
+/* Next to an open case the list is narrow: keep status, due, customer and channel. */
+@container claimlist (max-width: 900px) {
+  .table {
+    --cols: 34px 98px 150px minmax(0, 1fr) 32px;
+  }
+
+  .damage,
+  .why,
+  .link,
+  .reply {
+    display: none;
+  }
+}
