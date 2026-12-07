@@ -135,7 +135,7 @@ export function overviewModel(data: KumulusData, plan: Step[], ws: WorkspaceView
   let overdue = 0;
   let dueWithin24h = 0;
   for (const it of items) {
-    const step = stepOf(it, clock);
+    const step = stepOf(it, clock, isMet);
     const done = isDoneToday(it, step, ws, clock, isMet);
     const s = steps.get(step)!;
     s.total++;

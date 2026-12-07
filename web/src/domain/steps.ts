@@ -123,15 +123,20 @@ export function stepById(plan: Step[], id: StepId): Step {
   return s;
 }
 
-/** D-12: a hard deadline that falls due on the (simulated) day pulls its item into step 1, whatever its lane. */
-export function hasHardDeadlineToday(it: WorkItem, clock: Clock): boolean {
-  return it.deadlines.some((d) => d.hard && toMin(d.due_at) < endOfDay(clock.now));
+/** Whether a deadline of an item is met by Lena's work (progress.ts); by default nothing is. */
+export type MetCheck = (itemId: string, kind: string) => boolean;
+const NOTHING_MET: MetCheck = () => false;
+
+/** D-12: an open hard deadline that falls due on the (simulated) day pulls its item into step 1, whatever its lane. */
+export function hasHardDeadlineToday(it: WorkItem, clock: Clock, isMet: MetCheck = NOTHING_MET): boolean {
+  return it.deadlines.some((d) => d.hard && !isMet(it.id, d.kind) && toMin(d.due_at) < endOfDay(clock.now));
 }
 
-/** D-14: any deadline that falls due within the due-now window, or passed earlier today, pulls its item into step 1. */
-export function isDueNow(it: WorkItem, clock: Clock): boolean {
+/** D-14: an open deadline that falls due within the due-now window, or passed earlier today, pulls its item into step 1. */
+export function isDueNow(it: WorkItem, clock: Clock, isMet: MetCheck = NOTHING_MET): boolean {
   const dayStart = startOfDay(clock.now);
   return it.deadlines.some((d) => {
+    if (isMet(it.id, d.kind)) return false;
     const due = toMin(d.due_at);
     return due >= dayStart && due <= clock.now + clock.dueNowWindow;
   });
@@ -146,9 +151,12 @@ export function plannedStep(it: WorkItem): StepId {
   return it.lane;
 }
 
-/** The step an item is in at the clock's time: the pipeline's step, unless a deadline pulls it into step 1. */
-export function stepOf(it: WorkItem, clock?: Clock): StepId {
-  if (clock && (hasHardDeadlineToday(it, clock) || isDueNow(it, clock))) return 'today';
+/**
+ * The step an item is in at the clock's time: the pipeline's step, unless an open deadline pulls it into step 1.
+ * A deadline Lena already met pulls nothing.
+ */
+export function stepOf(it: WorkItem, clock?: Clock, isMet: MetCheck = NOTHING_MET): StepId {
+  if (clock && (hasHardDeadlineToday(it, clock, isMet) || isDueNow(it, clock, isMet))) return 'today';
   return plannedStep(it);
 }
 
