@@ -10,6 +10,7 @@ import { useDb } from '../../db/context';
 import { useClock } from '../../state/useClock';
 import { useClaimsPrefs } from '../../state/claimsPrefs';
 import { useBatchExclusions } from '../../state/batchExclusions';
+import { statusOutOfBatch } from '../../domain/batch';
 import { stepOf, type StepId } from '../../domain/steps';
 import { deadlinesMet, isDoneToday, nextOpenDue } from '../../domain/progress';
 import type { RowStatus } from '../../domain/caseState';
@@ -75,9 +76,7 @@ export function useClaimsList(mode: ListMode = 'cases'): ClaimsList {
       const reply = currentReply(it, workspace);
       const flags = replyFlags(reply, it, workspace, live);
       const out = excluded.has(it.id);
-      // A reply taken out of the batch waits in its step for Lena to read it (12.1).
-      const ofReply = replyStatus(it, reply, flags);
-      const status = done ? 'done' : out && ofReply === 'ready' ? 'needs_you' : ofReply;
+      const status = done ? 'done' : statusOutOfBatch(replyStatus(it, reply, flags), out);
       rows.set(it.id, { it, step, done, status, nextDue: nextOpenDue(it, isMet), hold, excluded: out, reply, flags });
     }
     const keep = mode === 'cases' ? () => true : MODES[mode].keep;
