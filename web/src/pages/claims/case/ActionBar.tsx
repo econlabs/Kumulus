@@ -16,6 +16,7 @@ import { endOfDay, formatDueShort, fromMin, toMin, type Clock } from '../../../d
 import type { MetCheck } from '../../../domain/steps';
 import { Button } from '../../../components/Button';
 import { Dialog } from '../../../components/Dialog';
+import { GrowingTextarea } from '../../../components/GrowingTextarea';
 import { Term } from '../../../components/Term';
 import { useData } from '../../../data/context';
 import { workdayStart } from '../../../state/clock';
@@ -274,7 +275,7 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
         >
           <label>
             Text
-            <textarea value={text} onChange={(e) => setText(e.target.value)} />
+            <GrowingTextarea value={text} onChange={(e) => setText(e.target.value)} />
           </label>
         </Dialog>
       )}
@@ -311,7 +312,7 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
         >
           <label>
             Your answer
-            <textarea value={text} onChange={(e) => setText(e.target.value)} />
+            <GrowingTextarea value={text} onChange={(e) => setText(e.target.value)} />
           </label>
         </Dialog>
       )}

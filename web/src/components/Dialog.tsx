@@ -17,6 +17,7 @@ interface DialogProps {
   /** Why the action can't be confirmed yet (shown next to the disabled button), or null. */
   blocked?: string | null;
   onConfirm(): void;
+  /** For a text that goes out (handover, lawyer): a wide dialog; its field is a GrowingTextarea. */
   wide?: boolean;
 }
 

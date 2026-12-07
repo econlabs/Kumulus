@@ -21,8 +21,18 @@
   z-index: 51;
 }
 
+/* A text that goes out (handover, lawyer): wide enough for whole lines, with a field that grows with the text
+   (GrowingTextarea), so Lena reads it without scrolling (Max, 7 Dec: "there is room"). */
 .wide {
-  width: min(760px, calc(100vw - 2 * var(--margin)));
+  top: 6vh;
+  width: min(1100px, calc(100vw - 2 * var(--margin)));
+  max-height: 88vh;
+}
+
+.wide .body textarea {
+  min-height: 280px;
+  max-height: 62vh;
+  font-size: 15px;
 }
 
 .title {
