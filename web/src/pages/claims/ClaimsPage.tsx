@@ -10,7 +10,8 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { useData } from '../../data/context';
 import { useDb } from '../../db/context';
 import { useClock } from '../../state/useClock';
-import type { Group } from '../../domain/grouping';
+import { GROUP_TABS, type Group, type GroupBy } from '../../domain/grouping';
+import { useClaimsPrefs } from '../../state/claimsPrefs';
 import { useClaimsList, type RowInfo } from './useClaimsList';
 import { batchId, replyToSend, useActions } from './useActions';
 import { ListToolbar } from './list/ListToolbar';
@@ -121,6 +122,18 @@ export function ClaimsPage() {
     },
     [list.rows, checkSelected, info.readOnly, clusters, mode, cluster, workspace.answers],
   );
+
+  // A link may ask for a grouping (`?group=due` from the deadline bar and the Overview's tiles): switch the tab to
+  // it and drop it from the URL, so the tab stays Lena's to change.
+  const setGroup = useClaimsPrefs((st) => st.setGroup);
+  useEffect(() => {
+    const asked = params.get('group');
+    if (!asked) return;
+    if (GROUP_TABS.some((t) => t.id === asked)) setGroup(asked as GroupBy);
+    const next = new URLSearchParams(params);
+    next.delete('group');
+    setParams(next, { replace: true });
+  }, [params, setParams, setGroup]);
 
   // Keyboard shortcuts, except while typing.
   useEffect(() => {
