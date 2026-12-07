@@ -2,7 +2,8 @@
 
     question     one per question type that customers asked (the clusters of "answer once")
     today        every message of a step-1 item (customer and internal: workshop, Personenschaden team, team lead)
-    overdue      the reply to a customer who has waited too long (R7)
+    overdue      the reply to a customer who has waited too long (R7); a late payout's reply (I32) stays the template,
+                 because its one open point, what happened to the transfer, is Lena's to say
     not_covered  the reply to a storm customer whose policy doesn't cover the damage (Haftpflicht only)
 """
 
@@ -33,11 +34,17 @@ def find_targets(items: list[dict]) -> list[Target]:
             # Older glass cases in safety (do_not_drive_first) still need the overdue-style reply when the
             # customer was waiting on a noreply link; keep the same Claude target key as before.
             out += [Target(f"item:{it['id']}:customer", "overdue", it["id"], "customer")
-                    for m in it["suggested_messages"] if m["to"] == "customer"]
+                    for m in it["suggested_messages"] if m["to"] == "customer" and _owed_reply(m)]
         elif it["storm"] and it["coverage_check"]["covers_event"] is False:
             out += [Target(f"item:{it['id']}:customer", "not_covered", it["id"], "customer")
                     for m in it["suggested_messages"] if m["to"] == "customer"]
     return out
+
+
+def _owed_reply(m: dict) -> bool:
+    """True for the R7 reply (its basis names R7 first, replies.follow_up_reply); false for a late payout's reply,
+    which rests on Lena's promise instead (replies.late_payout_reply, I32)."""
+    return bool(m["basis"]) and m["basis"][0].startswith("R7")
 
 
 def _older_safety_waiting(it: dict) -> bool:
