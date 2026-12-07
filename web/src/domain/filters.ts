@@ -8,6 +8,7 @@ import type { WorkItem } from './types';
 import type { RowStatus } from './caseState';
 import type { StepId } from './steps';
 import { toMin, type Minutes } from './time';
+import { districtOf } from './grouping';
 
 /** Tags the Overview links to (9.4 "Don't miss"), tested on the pipeline's signals. */
 export const TAG_FILTERS: Record<string, { label: string; test: (it: WorkItem) => boolean }> = {
@@ -28,6 +29,10 @@ export interface ClaimFilters {
   status: RowStatus[];
   channel: string[];
   coverage: string[];
+  /** Districts of the claim location (aliases merged by the pipeline, P13): a filter since I26, no longer a tab. */
+  district: string[];
+  /** One address exactly ("P+R Messestadt Ost, Riem"), from the Overview's on-site proposal (F11). */
+  place: string | null;
   /** Items whose earliest open deadline falls in [from, to) (a column of the day timeline). */
   due: { from: Minutes; to: Minutes } | null;
   /** Items with a pending AI draft that raises this flag (chart d on How it works). */
@@ -35,7 +40,7 @@ export interface ClaimFilters {
   search: string;
 }
 
-export const NO_FILTERS: ClaimFilters = { step: null, tags: [], status: [], channel: [], coverage: [], due: null, flag: null, search: '' };
+export const NO_FILTERS: ClaimFilters = { step: null, tags: [], status: [], channel: [], coverage: [], district: [], place: null, due: null, flag: null, search: '' };
 
 /** The filters a URL carries. */
 export function parseFilters(params: URLSearchParams): ClaimFilters {
@@ -47,6 +52,8 @@ export function parseFilters(params: URLSearchParams): ClaimFilters {
     status: list('status') as RowStatus[],
     channel: list('channel'),
     coverage: list('coverage'),
+    district: list('district'),
+    place: params.get('place'),
     due: due?.length === 2 && due[0] && due[1] ? { from: toMin(due[0]), to: toMin(due[1]) } : null,
     flag: params.get('flag'),
     search: params.get('q') ?? '',
@@ -55,7 +62,7 @@ export function parseFilters(params: URLSearchParams): ClaimFilters {
 
 /** True if any filter or search is set. */
 export const hasFilters = (f: ClaimFilters): boolean =>
-  Boolean(f.step || f.tags.length || f.status.length || f.channel.length || f.coverage.length || f.due || f.flag || f.search.trim());
+  Boolean(f.step || f.tags.length || f.status.length || f.channel.length || f.coverage.length || f.district.length || f.place || f.due || f.flag || f.search.trim());
 
 /** The words a search looks in: name, plate, claim ids, policy id, e-mail and phone (10.4). */
 function searchable(it: WorkItem): string {
@@ -84,6 +91,8 @@ export function passes(it: WorkItem, facts: FilterFacts, f: ClaimFilters): boole
   if (f.status.length && !f.status.includes(facts.status)) return false;
   if (f.channel.length && !f.channel.includes(it.reply_channel)) return false;
   if (f.coverage.length && !f.coverage.includes(it.coverage_check.coverage)) return false;
+  if (f.district.length && !f.district.includes(districtOf(it))) return false;
+  if (f.place && it.location !== f.place) return false;
   for (const tag of f.tags) {
     const known = TAG_FILTERS[tag];
     if (known ? !known.test(it) : !it.tags.includes(tag)) return false;

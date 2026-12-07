@@ -58,6 +58,12 @@ describe('filters (10.4)', () => {
     expect(count(`q=${encodeURIComponent(plate.replace(/[\s-]/g, ''))}`)).toBeGreaterThanOrEqual(1);
     expect(items.every((it) => passes(it, facts(it.id), NO_FILTERS))).toBe(true);
   });
+
+  it('filters by reply channel, cover and district, the former grouping tabs (I26)', () => {
+    expect([count('channel=app'), count('channel=email'), count('channel=whatsapp'), count('channel=sms')]).toEqual([157, 53, 26, 13]);
+    expect([count('coverage=Teilkasko'), count('coverage=Vollkasko'), count('coverage=Haftpflicht')]).toEqual([108, 112, 29]);
+    expect([count('district=Riem'), count('district=Isarvorstadt'), count('district=Riem,Laim')]).toEqual([41, 27, 58]);
+  });
 });
 
 describe('the buttons of a case (11.2)', () => {
