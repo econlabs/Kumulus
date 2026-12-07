@@ -232,6 +232,8 @@
       {"id": "RENTAL_UNLIMITED", "pattern": "keep the rental car until|for as long as your car is being repaired|rental car is covered for as long", "label": "Promises a rental car beyond the 14-day mobility limit"}
     ],
     "mobility_statement": ["rent a car", "rental car", "mobility cover"],
+    "rental_refused": ["no rental car", "(can't|cannot|can not) (pay for|cover|offer) a rental", "(doesn't|does not) include (a rental car|mobility cover)", "no mobility cover"],
+    "rental_condition": ["while (the|your) car (can't|cannot|can not) be driven"],
     "tone": ["Don't worry", "every step of the way", "sorry to hear about your accident!"],
     "weekend_words": ["weekend"],
     "drive_warning": ["don't drive", "do not drive", "must not be driven", "not drive the car", "shouldn't drive"],

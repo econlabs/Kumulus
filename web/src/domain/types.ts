@@ -660,6 +660,9 @@ export interface CheckPatterns {
   asks_sketch: string[];
   /** Sentences that thank for or confirm something received; a document named there isn't asked for again. */
   acknowledges_receipt: string[];
+  /** MOB: a sentence that refuses a rental car, and one that names the condition (only while it can't be driven). */
+  rental_refused: string[];
+  rental_condition: string[];
   defers_action: string[];
   third_party_greeting: string[];
   /** The category of a text, first that fits after coverage_or_amount (matched case-insensitively). */

@@ -88,13 +88,27 @@ export function contextFor(data: KumulusData, it: WorkItem, claimId: string, now
 
 const SEVERITY_ORDER: Record<Severity, number> = { block: 0, warn: 1, info: 2 };
 
+/** Why the facts don't back a rental-car offer, or null if they do (as rules.py _rental_problem). */
+function rentalProblem(ctx: CheckContext, conditional: boolean): string | null {
+  if (ctx.mobilityCover === 'no') return 'the policy has no mobility cover';
+  if (ctx.mobilityCover !== 'yes') return 'the mobility cover is unknown (no policy linked)';
+  if (ctx.coversEvent === false) return "the damage itself isn't covered, so a rental car isn't either";
+  const sig = ctx.signals;
+  if (!(sig.must_not_drive || sig.drivable === 'no' || conditional))
+    return "nothing says the car can't be driven; mobility cover only pays while it can't, for up to 14 days";
+  return null;
+}
+
 export function checkText(text: string, ctx: CheckContext, C: CheckPatterns, intents: IntentSpec[]): Flag[] {
   const flags: Flag[] = [];
   const add = (id: string, severity: Severity, rule: string, message: string, evidence: string | null = null) =>
     flags.push({ id, severity, rule, message, evidence });
   const sig = ctx.signals;
   const docs = sig.docs;
-  text = text ?? '';
+  // A [[LENA: …]] slot is an instruction to Lena, not text the customer reads: the rules check the text around it
+  // (7 Dec, as in the pipeline). Only the open-question check and the open-slot count read the full text.
+  const full = text ?? '';
+  text = full.replace(/\[\[LENA(?:#[a-z_]+)?:[\s\S]*?\]\]/g, ' ');
 
   const cover = firstMatch(C.cover_statement, text);
   const negative = firstMatch(C.negative_cover, text);
@@ -135,10 +149,15 @@ export function checkText(text: string, ctx: CheckContext, C: CheckPatterns, int
     const m = rx(spec.pattern).exec(text);
     if (m) add(spec.id, 'block', 'Handbook', spec.label, snippet(text, m));
   }
-  const mob = firstMatch(C.mobility_statement, text);
-  if (mob) {
-    const detail = ctx.mobilityCover === 'yes' ? 'Policy has mobility cover' : ctx.mobilityCover === 'no' ? 'Policy has NO mobility cover' : 'Mobility cover unknown';
-    add('MOBILITY_STATEMENT', 'warn', 'MOB', `Talks about a rental car. ${detail}; it only pays while the car can't be driven, for up to 14 days.`, snippet(text, mob));
+  // MOB (7 Dec): only an offer the facts don't back, sentence by sentence; a refusal or a correct offer is fine.
+  for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+    const mob = firstMatch(C.mobility_statement, sentence);
+    if (!mob || firstMatch(C.rental_refused, sentence)) continue;
+    const problem = rentalProblem(ctx, Boolean(firstMatch(C.rental_condition, sentence)));
+    if (problem) {
+      add('MOBILITY_STATEMENT', 'warn', 'MOB', `Offers a rental car, but ${problem}.`, snippet(sentence, mob));
+      break;
+    }
   }
 
   // R5: broken glass or water
@@ -179,8 +198,8 @@ export function checkText(text: string, ctx: CheckContext, C: CheckPatterns, int
 
   // Open questions: a [[LENA: …]] slot that quotes the question counts as handled
   const specs = new Map(intents.map((i) => [i.id, i]));
-  const slotText = [...text.matchAll(/\[\[LENA(?:#[a-z_]+)?:([\s\S]*?)\]\]/g)].map((m) => m[1]).join(' ');
-  const missing = sig.intents.filter((q) => !firstMatch(specs.get(q.id)?.draft_answers ?? [], text) && !slotText.includes(q.evidence));
+  const slotText = [...full.matchAll(/\[\[LENA(?:#[a-z_]+)?:([\s\S]*?)\]\]/g)].map((m) => m[1]).join(' ');
+  const missing = sig.intents.filter((q) => !firstMatch(specs.get(q.id)?.draft_answers ?? [], full) && !slotText.includes(q.evidence));
   if (missing.length)
     add('UNANSWERED_QUESTIONS', 'warn', 'Quality', "Doesn't answer: " + missing.map((q) => `"${q.evidence}"`).join('; '));
 
@@ -202,7 +221,7 @@ export function checkText(text: string, ctx: CheckContext, C: CheckPatterns, int
     add('CALLBACK_REQUESTED', 'warn', 'Autonomy', 'The customer asked for a call.');
 
   // New in the app: a reply must not leave with an open slot
-  const open = [...text.matchAll(/\[\[LENA/g)].length;
+  const open = [...full.matchAll(/\[\[LENA/g)].length;
   if (open) add('OPEN_SLOT', 'block', 'Quality', `${open} part(s) still need Lena's decision ([[LENA]]).`);
 
   return flags.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);

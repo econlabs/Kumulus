@@ -85,13 +85,41 @@ def _promises(flags: list, text: str, ctx: dict, C: dict) -> None:
         m = rx(spec["pattern"]).search(text)
         if m:
             _flag(flags, spec["id"], "block", "Handbook", spec["label"], snippet(text, m))
-    mob = first_match(C["mobility_statement"], text)
-    if mob:
-        detail = {"yes": "Policy has mobility cover", "no": "Policy has NO mobility cover"}.get(
-            ctx.get("mobility_cover"), "Mobility cover unknown")
-        _flag(flags, "MOBILITY_STATEMENT", "warn", "MOB",
-              f"Talks about a rental car. {detail}; it only pays while the car can't be driven, for up to 14 days.",
-              snippet(text, mob))
+    _mobility(flags, text, ctx, C)
+
+
+def _mobility(flags: list, text: str, ctx: dict, C: dict) -> None:
+    """MOB: a sentence that offers a rental car the facts don't back (7 Dec).
+
+    Before, any mention of a rental car was flagged, also the pipeline's own handbook paragraph and a correct "no
+    rental car from us". Now a sentence that refuses one (rules.json rental_refused) is fine, and an offer is fine
+    where the policy has mobility cover, the damage is covered and the car can't be driven, or the offer itself
+    names that condition (rental_condition).
+    """
+    sig = ctx["signals"]
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        mob = first_match(C["mobility_statement"], sentence)
+        if not mob or first_match(C["rental_refused"], sentence):
+            continue
+        problem = _rental_problem(ctx, sig, bool(first_match(C["rental_condition"], sentence)))
+        if problem:
+            _flag(flags, "MOBILITY_STATEMENT", "warn", "MOB", f"Offers a rental car, but {problem}.",
+                  snippet(sentence, mob))
+            return
+
+
+def _rental_problem(ctx: dict, sig: dict, conditional: bool) -> str | None:
+    """Why the facts don't back a rental-car offer, or None if they do."""
+    cover = ctx.get("mobility_cover")
+    if cover == "no":
+        return "the policy has no mobility cover"
+    if cover != "yes":
+        return "the mobility cover is unknown (no policy linked)"
+    if ctx.get("covers_event") is False:
+        return "the damage itself isn't covered, so a rental car isn't either"
+    if not (sig.get("must_not_drive") or sig.get("drivable") == "no" or conditional):
+        return "nothing says the car can't be driven; mobility cover only pays while it can't, for up to 14 days"
+    return None
 
 
 def _do_not_drive(flags: list, text: str, sig: dict, C: dict) -> None:
@@ -202,14 +230,18 @@ def check_draft(text: str, ctx: dict, rules: dict) -> list[dict]:
     C = rules["checks"]
     sig = ctx["signals"]
     flags: list[dict] = []
-    text = text or ""
+    full = text or ""
+    # A [[LENA: ...]] slot is an instruction to Lena, not text the customer reads: the rules check the text around
+    # it (7 Dec: the hint in a mobility slot raised a MOB flag). Only the open-question check reads the slots,
+    # because a slot that quotes a question counts as handling it; Lena's filled-in words are checked as usual.
+    text = re.sub(r"\[\[LENA(?:#[a-z_]+)?:.*?\]\]", " ", full, flags=re.S)
     _duplicate(flags, ctx)
     _cover_and_amount(flags, text, ctx, C)
     _promises(flags, text, ctx, C)
     _do_not_drive(flags, text, sig, C)
     _injury(flags, text, sig, C)
     _asks_again(flags, text, sig, C)
-    _open_questions(flags, text, sig, rules)
+    _open_questions(flags, full, sig, rules)
     _deadline_and_tone(flags, text, ctx, sig, C)
     flags.sort(key=lambda f: SEVERITY_ORDER[f["severity"]])
     return flags
