@@ -4,7 +4,7 @@
  */
 import { useDeferredValue, useMemo } from 'react';
 import { useData } from '../../../data/context';
-import { checkText, contextFor } from '../../../domain/checks';
+import { checkText, contextFor, stripResendR1Flags } from '../../../domain/checks';
 import type { Flag, SuggestedMessage, WorkItem } from '../../../domain/types';
 import type { WorkspaceView } from '../../../domain/workspace';
 import { applyingFlags } from '../../../domain/caseState';
@@ -20,7 +20,11 @@ export function useLiveCheck(it: WorkItem, msg: SuggestedMessage | null, text: s
   const { data } = useData();
   const deferred = useDeferredValue(text);
   return useMemo(() => {
-    const live = deferred.trim() ? checkText(deferred, contextFor(data, it, it.master_claim_id, now), data.rules.checks, data.rules.intents) : [];
+    let live = deferred.trim()
+      ? checkText(deferred, contextFor(data, it, it.master_claim_id, now), data.rules.checks, data.rules.intents)
+      : [];
+    // Same exemption as the pipeline: a resend quotes Lena's earlier wording, not a new cover promise.
+    if (msg?.origin === 'resend_of_lena_message') live = stripResendR1Flags(live);
     const gates = applyingFlags((msg?.check?.flags ?? []).filter((f) => f.gate), it, ws);
     const flags = [...gates, ...live];
     const blocking = flags.filter((f) => f.severity === 'block');

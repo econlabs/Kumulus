@@ -46,13 +46,14 @@ def test_not_covered_storm_cars_go_to_review():
 
 
 def test_do_not_drive_comes_first():
-    """Every storm car that must not be driven is in step 2 (safety), the simple ones first."""
+    """Every car that must not be driven is in step 2 (safety), storm and older; the simple ones first."""
     items = data()["work_items"]
     safety = [w for w in items if w["lane"] == "safety"]
-    assert all(w["lane"] in ("safety", "today") for w in items if w["storm"] and w["signals"]["must_not_drive"])
+    assert all(w["lane"] in ("safety", "today") for w in items if w["signals"]["must_not_drive"])
     more = [any(r.startswith("Also open:") for r in w["reasons"]) for w in sorted(safety, key=lambda w: w["rank"])]
-    assert (len(safety), sum(more)) == (41, 20)
-    assert more == sorted(more)                       # the 21 with nothing else open come first
+    # 46 = 41 storm + 5 older; 25 of them carry another open point under "Also open:".
+    assert (len(safety), sum(more)) == (46, 25)
+    assert more == sorted(more)                       # the ones with nothing else open come first
     for w in safety:
         text = next(m["text"] for m in w["suggested_messages"] if m["to"] == "customer")
         assert "don't drive" in text or "not drive" in text, w["id"]

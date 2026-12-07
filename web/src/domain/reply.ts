@@ -14,7 +14,7 @@ import type { Flag, KumulusData, SuggestedMessage, WorkItem } from './types';
 import type { WorkspaceView } from './workspace';
 import { applyAnswer, openSlotCount, parseSlots } from './placeholders';
 import { applyingFlags, customerMessage, rejectedLink, type RowStatus } from './caseState';
-import { checkText, contextFor } from './checks';
+import { checkText, contextFor, stripResendR1Flags } from './checks';
 import type { Minutes } from './time';
 
 export type ReplySource = 'prepared' | 'answers' | 'lena';
@@ -85,7 +85,11 @@ export function replyFlags(reply: CurrentReply, it: WorkItem, ws: WorkspaceView,
 /** A live check of a text for the case, with the data gates of its prepared message that still apply (D-11). */
 export function liveFlags(it: WorkItem, msg: SuggestedMessage | null, text: string, ws: WorkspaceView, live: TextCheck): Flag[] {
   const gates = applyingFlags((msg?.check?.flags ?? []).filter((f) => f.gate), it, ws);
-  return text.trim() ? [...gates, ...live(it, text)] : gates;
+  if (!text.trim()) return gates;
+  let checked = live(it, text);
+  // Same exemption as the pipeline: a resend quotes Lena's earlier wording, not a new cover promise.
+  if (msg?.origin === 'resend_of_lena_message') checked = stripResendR1Flags(checked);
+  return [...gates, ...checked];
 }
 
 /**

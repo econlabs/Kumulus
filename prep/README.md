@@ -10,7 +10,7 @@ checked on every run; see "AI reading" below.
 
 ```
 270 claims -> 249 work items (21 duplicates merged, 69 policies linked, 11 orphan messages linked)
-Lanes: today 3, overdue 13, review 91, safety 41, batch 61, follow_up 22, no_action 18
+Lanes: today 3, safety 46, overdue 12, batch 58, review 94, follow_up 18, no_action 18
 Deadlines today: 12:00 KS-26-104234 repair approval; 17:12 KS-26-104111 Personenschaden handover;
                  23:59 KS-26-104413 rental extension
 ```
@@ -156,7 +156,7 @@ python -m kumulus_prep.answers --generate                        # optional: thr
 | `today` | Hard deadline today (approval slot, injury handover, rental day 14, or a deadline only the AI reading found) | `check_and_send`, plus internal notes for the team lead and the Personenschaden team |
 | `overdue` | The customer sent what we asked for and is still waiting | `fill_in` (next step, e.g. commission Dekra) |
 | `review` | Needs judgement: not covered, call requested, vulnerable customer, questions the handbook doesn't answer, lawyer letters, a broken mirror or light (does R5 apply?), an unread text | `fill_in` the `[[LENA]]` parts |
-| `safety` | Broken glass or water inside: do-not-drive message and Klarsicht (R5), **whatever else is open** (`do_not_drive_first`); the simple ones sort first, the others list "Also open: …" | `check_and_send` |
+| `safety` | Broken glass or water inside: do-not-drive message and Klarsicht (R5), **whatever else is open**, storm and older (`do_not_drive_first`); the simple ones sort first, the others list "Also open: …" | `check_and_send` |
 | `batch` | Standard hail claim: policy checked, no glass, no broken mirror or light, no open questions, every text read | `batch`: every check passes, approve all at once |
 | `follow_up` | Not urgent: payouts promised but pending, app messages never opened, no news from Dekra or a workshop for 14+ days (also `in_review` when Lena's last message says Dekra will get in touch), an invoice received but not paid for 7+ days, a customer silent for 7+ days after Lena's question | |
 | `no_action` | Waiting on third parties, or "reopened" only because the customer said thank you | |

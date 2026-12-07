@@ -1,8 +1,9 @@
 """Replies on claims from before the storm.
 
-    follow_up_reply  the customer sent what we asked for (sketch, certificate, police report ...) and has
-                     been waiting since; thank them, apologise, and name the next step from rules.json
-    resend_reply     Lena's app message was never opened; resend her own text by e-mail
+    follow_up_reply     the customer sent what we asked for (sketch, certificate, police report ...) and has
+                        been waiting since; thank them, apologise, and name the next step from rules.json
+    resend_reply        Lena's app message was never opened; resend her own text by e-mail
+    older_safety_reply  do-not-drive + Klarsicht for an older claim pulled into safety (do_not_drive_first)
 """
 
 from __future__ import annotations
@@ -65,3 +66,11 @@ def resend_reply(item: dict) -> dict | None:
                   before_sending=["Re-read: this resends your own message from " + when])
     msg["origin"] = "resend_of_lena_message"
     return msg
+
+
+def older_safety_reply(item: dict) -> dict:
+    """Short R5 message for an older claim in safety when there is nothing else to resend or answer."""
+    pol, claim = item["policy_row"], item["master_claim"]
+    return message("customer", item["reply_channel"], item["customer"]["contact"],
+                   compose(greeting(pol, claim), [R5_COVERED]), [],
+                   ["R5 (broken glass: do not drive, offer Klarsicht)"])

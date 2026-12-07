@@ -36,10 +36,10 @@ describe('Overview at 07:45', () => {
 
   it('counts the work plan by step and splits the day', () => {
     expect(Object.fromEntries(at0745.steps.map((s) => [s.step.id, s.total]))).toEqual({
-      today: 3, safety: 41, overdue: 13, batch: 58, confirm_link: 3, questions: 49, not_covered: 20, call: 18, lawyer: 4,
-      follow_up: 22, no_action: 18,
+      today: 3, safety: 46, overdue: 12, batch: 58, confirm_link: 3, questions: 49, not_covered: 20, call: 18, lawyer: 4,
+      follow_up: 18, no_action: 18,
     });
-    expect(at0745.split).toEqual({ needYou: 151, needYouOpen: 151, oneApproval: 58, nothingToday: 40 });
+    expect(at0745.split).toEqual({ needYou: 155, needYouOpen: 155, oneApproval: 58, nothingToday: 36 });
     expect(at0745.status).toEqual({ open: 249, handled: 0, handed_over: 0, on_hold: 0, closed: 0 });
   });
 

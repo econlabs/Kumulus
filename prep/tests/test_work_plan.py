@@ -35,13 +35,13 @@ def test_data_version_changes_with_config_and_readings():
 
 
 def test_lanes_follow_the_work_plan_order():
-    """P2: today first (ranks 1-3), then the 41 do-not-drive items (ranks 4-44), then overdue, batch, review ..."""
+    """P2: today first (ranks 1-3), then the 46 do-not-drive items (ranks 4-49), then overdue, batch, review ..."""
     items = data()["work_items"]
     lanes = list(dict.fromkeys(it["lane"] for it in items))
     assert lanes == ["today", "safety", "overdue", "batch", "review", "follow_up", "no_action"]
     assert [it["rank"] for it in items if it["lane"] == "today"] == [1, 2, 3]
     safety = [it["rank"] for it in items if it["lane"] == "safety"]
-    assert (min(safety), max(safety), len(safety)) == (4, 44, 41)
+    assert (min(safety), max(safety), len(safety)) == (4, 49, 46)
     assert [it["rank"] for it in items] == list(range(1, len(items) + 1))
 
 

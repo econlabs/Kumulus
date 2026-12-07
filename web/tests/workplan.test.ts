@@ -23,8 +23,8 @@ describe('work plan', () => {
 
   it('puts every item in the step the pipeline chose', () => {
     expect(countBy(items, (it) => stepOf(it))).toEqual({
-      today: 3, safety: 41, overdue: 13, batch: 58, confirm_link: 3, questions: 49, not_covered: 20, call: 18, lawyer: 4,
-      follow_up: 22, no_action: 18,
+      today: 3, safety: 46, overdue: 12, batch: 58, confirm_link: 3, questions: 49, not_covered: 20, call: 18, lawyer: 4,
+      follow_up: 18, no_action: 18,
     });
   });
 
@@ -34,7 +34,7 @@ describe('work plan', () => {
       items.filter((it) => needYou.includes(stepOf(it))).length,
       items.filter((it) => stepOf(it) === 'batch').length,
       items.filter((it) => ['follow_up', 'no_action'].includes(stepOf(it))).length,
-    ]).toEqual([151, 58, 40]);
+    ]).toEqual([155, 58, 36]);
   });
 
   it('pulls items into step 1 as the clock moves (D-12, D-14)', () => {

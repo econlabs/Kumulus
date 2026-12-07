@@ -19,7 +19,7 @@ Submodules:
 
 from .context import coverage_context, draft_context
 from .rules import check_draft
-from .verdict import SEVERITY_ORDER, classify, verdict
+from .verdict import RESEND_R1_FLAG_IDS, SEVERITY_ORDER, classify, strip_resend_r1_flags, verdict
 
-__all__ = ["coverage_context", "draft_context", "check_draft", "SEVERITY_ORDER", "classify",
-           "verdict"]
+__all__ = ["coverage_context", "draft_context", "check_draft", "RESEND_R1_FLAG_IDS", "SEVERITY_ORDER",
+           "classify", "strip_resend_r1_flags", "verdict"]
