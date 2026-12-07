@@ -1,0 +1,119 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trigger:hover {
+  border-color: var(--ink-3);
+}
+
+.panel {
+  width: 380px;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--ink-3);
+  z-index: 40;
+}
+
+.heading {
+  font-size: var(--size-label);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.now {
+  margin: var(--space-1) 0 var(--space-4);
+  font-family: var(--font-serif);
+  font-size: 32px;
+  line-height: 1.1;
+}
+
+.day {
+  font-size: 18px;
+  color: var(--ink-2);
+}
+
+.slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 24px;
+  touch-action: none;
+  user-select: none;
+}
+
+.track {
+  position: relative;
+  flex-grow: 1;
+  height: 4px;
+  background: var(--line);
+}
+
+.range {
+  position: absolute;
+  height: 100%;
+  background: var(--accent);
+}
+
+.thumb {
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  cursor: grab;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+  font-size: var(--size-small);
+  color: var(--ink-3);
+}
+
+.jumps {
+  display: grid;
+  gap: 2px;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jumps button {
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  background: none;
+  border: 0;
+  border-left: 2px solid transparent;
+  text-align: left;
+  font-size: var(--size-label);
+  color: var(--ink);
+  cursor: pointer;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.jumps button:hover {
+  background: var(--surface-muted);
+}
+
+.jumps button[aria-pressed='true'] {
+  border-left-color: var(--accent);
+  background: var(--accent-weak);
+}
+
+.note {
+  margin-top: var(--space-4);
+  font-size: var(--size-small);
+  color: var(--ink-3);
+  line-height: 1.5;
+}

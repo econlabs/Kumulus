@@ -1,0 +1,25 @@
+.mark {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.mark:hover {
+  color: var(--ink);
+}
+
+.name {
+  font-family: var(--font-serif);
+  font-size: 21px;
+  letter-spacing: -0.01em;
+}
+
+.product {
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--line);
+  font-size: var(--size-label);
+  font-weight: 500;
+  color: var(--ink-2);
+}

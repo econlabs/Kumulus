@@ -1,0 +1,67 @@
+/**
+ * The frame of every pane (SPEC 8): top bar (wordmark, the four tabs, the clock, "My work"), the deadline bar, any
+ * notice about storage or data, the pane itself, and the footer.
+ */
+import { Outlet } from 'react-router';
+import { Tooltip } from 'radix-ui';
+import { useData } from '../data/context';
+import { useDb } from '../db/context';
+import { useOverview } from '../state/useOverview';
+import { useClock } from '../state/useClock';
+import { ClockSync } from '../state/ClockSync';
+import { Banner } from '../components/Banner';
+import { Toaster } from '../components/Toast';
+import { Wordmark } from './Wordmark';
+import { NavTabs } from './NavTabs';
+import { ClockControl } from './ClockControl';
+import { MyWorkMenu } from './MyWorkMenu';
+import { DeadlineBar } from './DeadlineBar';
+import { Footer } from './Footer';
+import styles from './Shell.module.css';
+
+/** Notices about where Lena's work is kept and which data it was made on (14.2). */
+function Notices() {
+  const { data } = useData();
+  const { info } = useDb();
+  return (
+    <>
+      {info.readOnly && <Banner>Open in another tab. Close it to work here; this window shows the data but records nothing.</Banner>}
+      {!info.readOnly && info.storage === 'memory' && (
+        <Banner>Your work isn&apos;t saved in this window. Use Download my work before closing it.</Banner>
+      )}
+      {info.workspaceDataVersion && info.workspaceDataVersion !== data.meta.data_version && (
+        <Banner tone="neutral">
+          Your work was started on other data (version {info.workspaceDataVersion}). It stays attached to its claims; anything
+          whose claims are not in this data is listed in Activity.
+        </Banner>
+      )}
+    </>
+  );
+}
+
+export function Shell() {
+  const overview = useOverview();
+  const clock = useClock();
+  return (
+    <Tooltip.Provider delayDuration={300}>
+      <ClockSync />
+      <div className={styles.shell}>
+        <header className={styles.topbar}>
+          <Wordmark />
+          <NavTabs needYou={overview.split.needYouOpen} />
+          <div className={styles.tools}>
+            <ClockControl />
+            <MyWorkMenu />
+          </div>
+        </header>
+        <DeadlineBar overdue={overview.overdue} next={overview.nextHard} now={clock.now} />
+        <Notices />
+        <main className={styles.main}>
+          <Outlet />
+        </main>
+        <Footer />
+      </div>
+      <Toaster />
+    </Tooltip.Provider>
+  );
+}
