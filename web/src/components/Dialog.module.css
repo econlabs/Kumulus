@@ -1,0 +1,79 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(5 17 50 / 0.35);
+  z-index: 50;
+}
+
+.dialog {
+  position: fixed;
+  top: 12vh;
+  left: 50%;
+  display: grid;
+  gap: var(--space-3);
+  width: min(560px, calc(100vw - 2 * var(--margin)));
+  max-height: 76vh;
+  overflow: auto;
+  transform: translateX(-50%);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--ink-3);
+  z-index: 51;
+}
+
+.wide {
+  width: min(760px, calc(100vw - 2 * var(--margin)));
+}
+
+.title {
+  font-size: var(--size-h3);
+}
+
+.description {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.body label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--size-label);
+  font-weight: 600;
+}
+
+.body input,
+.body textarea,
+.body select {
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.body textarea {
+  min-height: 160px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.blocked {
+  margin-right: auto;
+  font-size: var(--size-label);
+  color: var(--attention-text);
+}
