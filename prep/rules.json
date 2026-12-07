@@ -130,6 +130,14 @@
     "business_use": ["self-employed", "the car is my workshop"],
     "items_inside": ["laptop", "sunglasses", "handbag", "my tools"],
     "dekra_pending": ["Dekra will contact you", "I have asked Dekra", "asked Dekra to assess"],
+    "paid_and_closed": ["Everything has been paid", "has been paid and I have closed", "closed your claim"],
+    "photos_said_attached": ["\\b(photos?|pictures?|pics?)\\b[^.?!]*\\b(attached|enclosed|here)\\b|\\battached\\b[^.?!]*\\b(photos?|pictures?)\\b"],
+    "sent_items": [
+      {"id": "sketch", "patterns": ["sketch"]},
+      {"id": "game_certificate", "patterns": ["certificate"]},
+      {"id": "police_report", "patterns": ["police report"]},
+      {"id": "police_ref", "patterns": ["reference"]}
+    ],
     "thanks_only": ["^\\s*(thanks|thank you)[^?]*$"],
     "no_reply_needed": ["^\\s*(thanks|thank you)[^?]*$", "^\\s*(booked|done)\\b[^?]*$", "picked up the rental car[^?]*$"]
   },
