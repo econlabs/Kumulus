@@ -131,6 +131,7 @@ export function ClaimsPage() {
   // A link may ask for a grouping (`?group=due` from the deadline bar and the Overview's tiles): switch the tab to
   // it and drop it from the URL, so the tab stays Lena's to change.
   const setGroup = useClaimsPrefs((st) => st.setGroup);
+  const tab = useClaimsPrefs((st) => st.group);
   // How wide the list is next to an open case; clamped again here, in case an old preference is out of bounds.
   const listShare = clampShare(useClaimsPrefs((st) => st.listShare));
   const setListShare = useClaimsPrefs((st) => st.setListShare);
@@ -214,6 +215,7 @@ export function ClaimsPage() {
             dueNowWindow={clock.dueNowWindow}
             groupAction={groupAction}
             focusGroup={cluster?.intent ?? null}
+            showStep={mode === 'answers' || (mode === null && tab !== 'plan')}
             {...(mode === 'batch'
               ? // In batch approval a ticked box means "in the batch"; unticking takes the reply out (12.1).
                 { selection: inBatch, onSelect: (ids: string[], on: boolean) => exclude(ids, !on), canSelect: batchSelectable, selectNoun: 'in the batch' }
