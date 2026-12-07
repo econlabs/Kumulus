@@ -13,6 +13,7 @@ import { currentReply, withAnswers } from '../../../domain/reply';
 import { Button } from '../../../components/Button';
 import { useData } from '../../../data/context';
 import { provenanceOf, type Actions } from '../useActions';
+import { promiseKept } from '../../../domain/caseButtons';
 import { useLiveCheck } from './useLiveCheck';
 import { CheckBar } from './CheckBar';
 import { InputRequired } from './InputRequired';
@@ -31,6 +32,8 @@ const PROVENANCE: Record<string, string> = {
 interface ReplyBoxProps {
   /** The reply's number after the required actions (1..n), or null when nothing comes before it. */
   step?: number | null;
+  /** The first required step still open ("1", "Send to Dekra"): the reply goes out only after it, or null. */
+  waitFor?: { n: number; label: string } | null;
   it: WorkItem;
   ws: WorkspaceView;
   now: number;
@@ -46,7 +49,7 @@ function draftNotes(it: WorkItem): string[] {
   return [...rules].map(([d, rs]) => `AI draft ${d} isn't used: it breaks ${rs.length > 1 ? `${rs.slice(0, -1).join(', ')} and ${rs.at(-1)}` : rs[0]}.`);
 }
 
-export function ReplyBox({ step = null, it, ws, now, readOnly, actions, onSent }: ReplyBoxProps) {
+export function ReplyBox({ step = null, waitFor = null, it, ws, now, readOnly, actions, onSent }: ReplyBoxProps) {
   const { data } = useData();
   // The prepared reply with the answers Lena approved once (D6), or the policy-number request after a rejected link.
   const reply = currentReply(it, ws);
@@ -79,14 +82,17 @@ export function ReplyBox({ step = null, it, ws, now, readOnly, actions, onSent }
   };
 
   const provenance = provenanceOf(msg, text);
+  const promises = (msg?.before_sending ?? []).filter((b) => !promiseKept(b, it, ws));
   const empty = !text.trim();
   const reason = readOnly
     ? 'Open in another tab: nothing can be sent from here.'
-    : empty
-      ? 'Write the reply first.'
-      : check.blocking.length
-        ? `Can't be sent yet: see the ${check.blocking.length === 1 ? 'point' : `${check.blocking.length} points`} in red above.`
-        : null;
+    : waitFor
+      ? `First step ${waitFor.n}: ${waitFor.label}.`
+      : empty
+        ? 'Write the reply first.'
+        : check.blocking.length
+          ? `Can't be sent yet: see the ${check.blocking.length === 1 ? 'point' : `${check.blocking.length} points`} in red above.`
+          : null;
 
   const send = async () => {
     setSending(true);
@@ -151,12 +157,12 @@ export function ReplyBox({ step = null, it, ws, now, readOnly, actions, onSent }
         </div>
       )}
       <InputRequired slots={slots} labels={labels} onFill={(s, v) => edit(fillSlot(text, s, v))} />
-      {msg?.before_sending.length ? (
-        // Things the reply promises, so Lena does them too (Max, 7 Dec: a bare orange line was unclear).
+      {promises.length ? (
+        // Things the reply promises, so Lena does them too; one a handover already kept is gone.
         <div className={styles.beforeBox}>
           <p className={styles.sub}>Before you send: the reply promises this, so do it as well</p>
           <ul className={styles.before}>
-            {msg.before_sending.map((b) => (
+            {promises.map((b) => (
               <li key={b}>{b}</li>
             ))}
           </ul>

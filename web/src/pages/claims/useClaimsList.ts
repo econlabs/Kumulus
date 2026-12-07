@@ -19,6 +19,7 @@ import { groupItems, type Group, type GroupBy } from '../../domain/grouping';
 import { parseFilters, passes, type ClaimFilters } from '../../domain/filters';
 import type { Flag, WorkItem } from '../../domain/types';
 import type { ItemState } from '../../domain/workspace';
+import { openRequiredActions, promiseKept, type RequiredAction } from '../../domain/caseButtons';
 
 export interface RowInfo {
   it: WorkItem;
@@ -33,6 +34,8 @@ export interface RowInfo {
   /** The reply as it stands now (prepared, with approved answers, or Lena's) and the flags that apply to it. */
   reply: CurrentReply;
   flags: Flag[];
+  /** The required steps still open, in their order; the reply waits for them. */
+  openRequired: RequiredAction[];
 }
 
 /** What the list shows (12): every case, the replies of the batch approval, or the cases with an open question. */
@@ -70,14 +73,18 @@ export function useClaimsList(mode: ListMode = 'cases'): ClaimsList {
     const rows = new Map<string, RowInfo>();
     for (const it of data.work_items) {
       const step = stepOf(it, clock, isMet);
-      const done = isDoneToday(it, step, workspace, clock, isMet);
+      const open = openRequiredActions(it, workspace, step, data.rules.workspace, data.rules.thresholds);
+      const done = isDoneToday(it, step, workspace, clock, isMet, open.length);
       const st = workspace.states.get(it.id);
       const hold = st && st.state === 'on_hold' && st.at <= clock.now && st.holdUntil !== null && st.holdUntil > clock.now ? st : null;
       const reply = currentReply(it, workspace);
       const flags = replyFlags(reply, it, workspace, live);
       const out = excluded.has(it.id);
-      const status = done ? 'done' : statusOutOfBatch(replyStatus(it, reply, flags), out);
-      rows.set(it.id, { it, step, done, status, nextDue: nextOpenDue(it, isMet), hold, excluded: out, reply, flags });
+      // A step Lena has to take herself comes before the reply, so the case isn't ready; a standard Dekra request
+      // isn't such a step: a batch or a selection sends it first, then the reply.
+      const replyState = statusOutOfBatch(replyStatus(it, reply, flags, (p) => promiseKept(p, it, workspace)), out);
+      const status: RowStatus = done ? 'done' : replyState === 'ready' && open.some((a) => !a.bulk) ? 'needs_you' : replyState;
+      rows.set(it.id, { it, step, done, status, nextDue: nextOpenDue(it, isMet), hold, excluded: out, reply, flags, openRequired: open });
     }
     // The cases mode lists every case by the work plan; the two modes their own set and grouping.
     const group: GroupBy = mode === 'cases' ? 'plan' : MODES[mode].group;

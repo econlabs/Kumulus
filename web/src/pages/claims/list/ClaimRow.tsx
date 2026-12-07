@@ -56,7 +56,7 @@ export function ClaimRow({ row, now, dueNowWindow, selected, open, onSelect, sel
           disabled={!selectable}
           onChange={(e) => onSelect(e.target.checked)}
           aria-label={`Select ${it.customer.name}`}
-          title={selectable ? undefined : 'Only rows that are ready (no block flag, nothing to fill in) can be selected'}
+          title={selectable ? undefined : 'Only rows that are ready can be selected: no block flag, nothing to fill in, no step of yours open first'}
         />
       </div>
       <div role="cell" className={styles.status}>

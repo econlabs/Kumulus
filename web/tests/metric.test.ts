@@ -5,12 +5,18 @@ import { deadlinesMet, isDoneToday, workStatus } from '../src/domain/progress';
 import { stepOf } from '../src/domain/steps';
 import { EMPTY_WORKSPACE } from '../src/domain/workspace';
 import { formatTime, toMin } from '../src/domain/time';
+import { openRequiredActions } from '../src/domain/caseButtons';
+import type { WorkspaceView } from '../src/domain/workspace';
+import type { WorkItem } from '../src/domain/types';
 import { clockAt, loadData } from './support/data';
-import { repliesAt } from './support/workspace';
+import { batchApprovedAt, repliesAt } from './support/workspace';
 
 const data = loadData();
 const items = data.work_items;
 const batchIds = items.filter((it) => stepOf(it) === 'batch').map((it) => it.id);
+/** The required steps still open on an item, as the list counts them. */
+const openSteps = (it: WorkItem, ws: WorkspaceView, step = stepOf(it)) =>
+  openRequiredActions(it, ws, step, data.rules.workspace, data.rules.thresholds).length;
 
 describe('the one number', () => {
   it('is 0 of 189 at 07:45, with the first R7 deadline at 18:34', () => {
@@ -60,15 +66,24 @@ describe('progress', () => {
     const clock = clockAt('2026-07-14T07:45');
     const met = deadlinesMet(EMPTY_WORKSPACE, rules, clock);
     expect(items.every((it) => workStatus(it, EMPTY_WORKSPACE, clock, met) === 'open')).toBe(true);
-    expect(items.filter((it) => isDoneToday(it, stepOf(it, clock), EMPTY_WORKSPACE, clock, met)).length).toBe(0);
+    expect(items.filter((it) => isDoneToday(it, stepOf(it, clock), EMPTY_WORKSPACE, clock, met, openSteps(it, EMPTY_WORKSPACE, stepOf(it, clock)))).length).toBe(0);
   });
 
-  it('counts a sent batch reply as handled and done today', () => {
+  it('counts a batch approval (each Dekra request, then the reply) as handled and done today', () => {
+    const clock = clockAt('2026-07-14T10:00');
+    const ws = batchApprovedAt(batchIds, '2026-07-14T09:30');
+    const met = deadlinesMet(ws, rules, clock);
+    const batch = items.filter((it) => batchIds.includes(it.id));
+    expect(batch.every((it) => workStatus(it, ws, clock, met) === 'handled')).toBe(true);
+    expect(batch.filter((it) => isDoneToday(it, 'batch', ws, clock, met, openSteps(it, ws, 'batch'))).length).toBe(58);
+  });
+
+  it('never finishes a case on one step while another is open: a reply alone leaves the Dekra request open', () => {
     const clock = clockAt('2026-07-14T10:00');
     const ws = repliesAt(batchIds, '2026-07-14T09:30');
     const met = deadlinesMet(ws, rules, clock);
     const batch = items.filter((it) => batchIds.includes(it.id));
-    expect(batch.every((it) => workStatus(it, ws, clock, met) === 'handled')).toBe(true);
-    expect(batch.filter((it) => isDoneToday(it, 'batch', ws, clock, met)).length).toBe(58);
+    expect(batch.every((it) => openSteps(it, ws, 'batch') === 1)).toBe(true);
+    expect(batch.filter((it) => isDoneToday(it, 'batch', ws, clock, met, openSteps(it, ws, 'batch'))).length).toBe(0);
   });
 });

@@ -81,27 +81,84 @@ export interface ButtonContext {
 
 /** A required action of a case and whether Lena has done it (Max, 7 Dec: "are these optional?"). */
 export interface RequiredAction {
+  /** Stable per case: the key of its row in the case view. */
+  key: string;
   label: string;
   done: boolean;
+  /** Why it can't be done (a handover the handbook doesn't allow), or null. Such a step holds nothing back. */
+  blocked: string | null;
+  /** A standard Dekra request (R6): prepared and without a decision, so it goes out with the reply in a batch. */
+  bulk: boolean;
 }
 
 /**
  * The actions the handbook or the pipeline requires on a case, as opposed to hold, close, split and reopen, which
- * are Lena's choice: the prepared handovers and Dekra (R6), a policy link to decide (D-11), the lawyer's letter
- * (I10), a call the customer asked for (D-9), and "checked" in step 7. Done is read from her work (workspace.db).
+ * are Lena's choice, in the order she does them: first the policy link to decide (the rest names car and plate),
+ * then the handovers with a deadline (Personenschaden team, workshop, team lead), the lawyer's letter, the Dekra
+ * request (R6), a call the customer asked for, and "checked" in step 7. The reply to the customer comes last. Done
+ * is read from her work (workspace.db).
  */
 export function requiredActions(it: WorkItem, ws: WorkspaceView, buttons: CaseButton[]): RequiredAction[] {
-  const out: RequiredAction[] = [];
   const sent = (party: 'lawyer' | 'customer', channel?: string) =>
     ws.messages.some((m) => m.itemId === it.id && m.toParty === party && (!channel || m.channel === channel));
-  for (const b of buttons) {
-    if (b.id === 'handover') out.push({ label: b.label, done: b.sentAt !== null });
-    else if (b.id === 'link') out.push({ label: `Confirm or reject the policy link of ${b.claimId}`, done: b.decision !== null });
-    else if (b.id === 'lawyer') out.push({ label: 'Send to the lawyer', done: sent('lawyer') });
-    else if (b.id === 'log_call' && b.suggested) out.push({ label: 'Call the customer and log it', done: sent('customer', 'call') });
-    else if (b.id === 'checked') out.push({ label: 'Mark it checked, nothing to do', done: false });
-  }
+  const step = (key: string, label: string, done: boolean, blocked: string | null = null, bulk = false): RequiredAction =>
+    ({ key, label, done, blocked, bulk });
+  const handovers = buttons.filter((b): b is HandoverButton => b.id === 'handover');
+  const out: RequiredAction[] = [];
+  for (const b of buttons)
+    if (b.id === 'link') out.push(step(`link-${b.claimId}`, `Confirm or reject the policy link of ${b.claimId}`, b.decision !== null));
+  for (const b of handovers)
+    if (b.team !== 'dekra') out.push(step(`handover-${b.team}`, b.label, b.sentAt !== null, b.disabled));
+  for (const b of buttons) if (b.id === 'lawyer') out.push(step('lawyer', 'Send to the lawyer', sent('lawyer')));
+  for (const b of handovers) if (b.team === 'dekra') out.push(step('handover-dekra', b.label, b.sentAt !== null, null, true));
+  for (const b of buttons)
+    if (b.id === 'log_call' && b.suggested) out.push(step('call', 'Call the customer and log it', sent('customer', 'call')));
+  for (const b of buttons) if (b.id === 'checked') out.push(step('checked', 'Mark it checked, nothing to do', false));
   return out;
+}
+
+/** The required steps still open, in their order: what stands between a case and Done. A blocked one doesn't count. */
+export function openRequired(required: RequiredAction[]): RequiredAction[] {
+  return required.filter((a) => !a.done && !a.blocked);
+}
+
+/** The word a promise of the reply names a team by ("Commission the Dekra assessment"). */
+const TEAM_WORD: Record<Team, string> = { personenschaden: 'Personenschaden', workshop: 'workshop', team_lead: 'team lead', dekra: 'Dekra' };
+
+/**
+ * True when a promise the reply makes (its "before sending" note) is already kept: it names a team the case was
+ * handed to. The Dekra request comes before the reply, so "Commission the Dekra assessment" is kept once it is sent.
+ */
+export function promiseKept(promise: string, it: WorkItem, ws: WorkspaceView): boolean {
+  return (Object.keys(TEAM_WORD) as Team[]).some(
+    (team) => promise.includes(TEAM_WORD[team]) && ws.handovers.some((h) => h.itemId === it.id && h.toTeam === team),
+  );
+}
+
+/** The open required steps of a case, outside the case view (list, Overview, Activity). */
+export function openRequiredActions(
+  it: WorkItem,
+  ws: WorkspaceView,
+  step: StepId,
+  rules: WorkspaceRules,
+  thresholds: Thresholds,
+): RequiredAction[] {
+  return openRequired(requiredActions(it, ws, caseButtons({ it, ws, step, hasOpenDeadline: true, rules, thresholds })));
+}
+
+/** The prepared Dekra request (R6): claim, car, place, damage and how to reach the customer. */
+export function dekraRequest(it: WorkItem): string {
+  return [
+    `Assessment request for claim ${it.id}`,
+    `Vehicle: ${it.policy ? `${it.policy.vehicle}, ${it.policy.plate}` : 'see claim'}`,
+    `Location: ${it.location}`,
+    `Damage: ${it.headline}`,
+    `Customer: ${it.customer.name}, ${it.customer.phone || it.customer.email || it.customer.contact}`,
+    '',
+    'Please contact the customer to arrange the assessment.',
+    '',
+    'Lena Huber, Motor Claims, Kumulus Versicherung',
+  ].join('\n');
 }
 
 export function caseButtons({ it, ws, step, hasOpenDeadline, rules, thresholds }: ButtonContext): CaseButton[] {

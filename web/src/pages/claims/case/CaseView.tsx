@@ -15,7 +15,7 @@ import { useClock } from '../../../state/useClock';
 import type { WorkItem } from '../../../domain/types';
 import { deadlinesMet, nextOpenDue, workStatus } from '../../../domain/progress';
 import { stepById } from '../../../domain/steps';
-import { caseButtons, requiredActions } from '../../../domain/caseButtons';
+import { caseButtons, openRequired as stillOpen, promiseKept, requiredActions } from '../../../domain/caseButtons';
 import { replyNeeds } from '../../../domain/reply';
 import { formatDueShort, toMin } from '../../../domain/time';
 import type { RowInfo } from '../useClaimsList';
@@ -68,11 +68,21 @@ export function CaseView({ it, row, actions, onDone }: CaseViewProps) {
   });
 
   // What the status rests on (the same function as the list's status) and the required actions still open.
-  const needs = replyNeeds(it, row.reply, row.flags);
+  const needs = replyNeeds(it, row.reply, row.flags, (p) => promiseKept(p, it, workspace));
   const reasons = row.excluded && !row.done ? ['You took this reply out of the batch: read it on its own.', ...needs.reasons] : needs.reasons;
-  // The required actions are numbered 1..n; the reply to the customer follows as n + 1.
+  // The required actions are numbered 1..n and done in that order; the reply to the customer follows as n + 1.
   const required = requiredActions(it, workspace, buttons);
-  const openRequired = required.filter((a) => !a.done).length;
+  const open = stillOpen(required);
+  const openRequired = open.length;
+  const first = open[0];
+  const waitFor = first ? { n: required.indexOf(first) + 1, label: first.label } : null;
+  // How far the case is: the required steps (a blocked one doesn't count) and the reply, where the case has one.
+  const counted = required.filter((a) => !a.blocked);
+  const hasReply = it.suggested_messages.some((m) => m.to === 'customer');
+  const progress = {
+    done: counted.filter((a) => a.done).length + (hasReply && status === 'handled' ? 1 : 0),
+    total: counted.length + (hasReply ? 1 : 0),
+  };
 
   // I18: a message that came in after Lena's last action on the case opens it again.
   const lastAction = Math.max(-Infinity, ...workspace.log.filter((a) => a.itemId === it.id).map((a) => a.at));
@@ -81,13 +91,13 @@ export function CaseView({ it, row, actions, onDone }: CaseViewProps) {
 
   return (
     <article ref={ref} className={styles.case} aria-labelledby="case-title">
-      <CaseHeader it={it} row={row} workStatus={status} now={clock.now} nextKind={nextKind} reasons={reasons} openRequired={openRequired} />
+      <CaseHeader it={it} row={row} workStatus={status} now={clock.now} nextKind={nextKind} reasons={reasons} openRequired={openRequired} progress={progress} />
       {newMessage && <p className={styles.notice}>New message after your last action ({formatDueShort(lastInbound, clock.now)}): the case is open again.</p>}
       <div className={styles.column}>
         {required.length > 0 && (
           <ActionBar part="required" it={it} ws={workspace} buttons={buttons} clock={clock} isMet={isMet} readOnly={info.readOnly} actions={actions} onDone={onDone} />
         )}
-        <ReplyBox it={it} ws={workspace} now={clock.now} readOnly={info.readOnly} actions={actions} onSent={onDone} step={required.length ? required.length + 1 : null} />
+        <ReplyBox it={it} ws={workspace} now={clock.now} readOnly={info.readOnly} actions={actions} onSent={onDone} step={required.length ? required.length + 1 : null} waitFor={waitFor} />
         <ActionBar part="optional" it={it} ws={workspace} buttons={buttons} clock={clock} isMet={isMet} readOnly={info.readOnly} actions={actions} onDone={onDone} />
       </div>
       <div className={styles.column} aria-label="Evidence">

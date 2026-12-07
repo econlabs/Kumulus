@@ -5,7 +5,7 @@ import { workPlan } from '../src/domain/steps';
 import { EMPTY_WORKSPACE } from '../src/domain/workspace';
 import { formatTime, toMin } from '../src/domain/time';
 import { clockAt, loadData } from './support/data';
-import { repliesAt } from './support/workspace';
+import { batchApprovedAt } from './support/workspace';
 
 const data = loadData();
 const plan = workPlan(data.rules.thresholds);
@@ -53,7 +53,7 @@ describe('Overview at 07:45', () => {
 
 describe('Overview after the batch approval at 09:30', () => {
   const batchIds = data.work_items.filter((it) => it.lane === 'batch').map((it) => it.id);
-  const m = overviewModel(data, plan, repliesAt(batchIds, '2026-07-14T09:30'), clockAt('2026-07-14T10:00'), from, to);
+  const m = overviewModel(data, plan, batchApprovedAt(batchIds, '2026-07-14T09:30'), clockAt('2026-07-14T10:00'), from, to);
 
   it('counts the 58 replies as done today and in time', () => {
     expect([m.doneToday, m.status.handled, m.hero.inTime]).toEqual([58, 58, 58]);

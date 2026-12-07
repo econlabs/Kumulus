@@ -16,6 +16,7 @@ import type { CurrentReply } from '../../domain/reply';
 import type { Flag, SuggestedMessage, WorkItem } from '../../domain/types';
 import type { CaseAction, HandoverPayload, MessagePayload, NewAction, StoredCheck } from '../../db/actions';
 import { openSlotCount } from '../../domain/placeholders';
+import { dekraRequest, type RequiredAction } from '../../domain/caseButtons';
 
 /** The live check as stored with a sent message. */
 export function storedCheck(flags: Flag[], text: string): StoredCheck {
@@ -37,12 +38,17 @@ export interface ReplyToSend {
   flags: Flag[];
   provenance: MessagePayload['provenance'];
   subject: string | null;
+  /** The Dekra request (R6) is still open: it goes out first, with its prepared text, then the reply. */
+  dekraFirst?: boolean;
 }
 
-/** The reply of a list row as it stands now, ready for the send action. */
-export function replyToSend(row: { it: WorkItem; reply: CurrentReply; flags: Flag[] }): ReplyToSend {
+/** The reply of a list row as it stands now, ready for the send action, with the Dekra request it waits for. */
+export function replyToSend(row: { it: WorkItem; reply: CurrentReply; flags: Flag[]; openRequired: RequiredAction[] }): ReplyToSend {
   const { msg, text } = row.reply;
-  return { it: row.it, text, flags: row.flags, provenance: provenanceOf(msg, text), subject: msg?.subject ?? null };
+  return {
+    it: row.it, text, flags: row.flags, provenance: provenanceOf(msg, text), subject: msg?.subject ?? null,
+    dekraFirst: row.openRequired.some((a) => a.key === 'handover-dekra'),
+  };
 }
 
 /** The id that ties the replies of one batch approval together ("B-2026-07-14T08:05-58"). */
@@ -102,17 +108,25 @@ export function useActions() {
     undo,
     undoMany,
     /** Send a reply to the customer (or log that it was sent in a batch: several at once). */
-    sendReplies: (items: ReplyToSend[], batch: string | null = null) =>
-      record(
-        items.map(({ it, text, flags, provenance, subject }) =>
+    sendReplies: (items: ReplyToSend[], batch: string | null = null) => {
+      // In the order of the case: the open Dekra request first, then the reply (one record, undone together).
+      const dekra = items.filter((r) => r.dekraFirst).length;
+      return record(
+        items.flatMap(({ it, text, flags, provenance, subject, dekraFirst }) => [
+          ...(dekraFirst
+            ? [make(it, { type: 'send_internal', batchId: batch, handover: { toTeam: 'dekra', subject: `Claim ${it.id}`, body: dekraRequest(it), answersDeadline: null } })]
+            : []),
           make(it, {
             type: 'send_reply',
             batchId: batch,
             message: { channel: it.reply_channel, toParty: 'customer', recipient: it.customer.contact, subject, body: text, provenance, check: storedCheck(flags, text) },
           }),
-        ),
-        items.length === 1 ? 'Sent (simulated)' : `Sent ${items.length} replies (simulated)`,
-      ),
+        ]),
+        (items.length === 1 ? 'Sent' : `Sent ${items.length} replies`) +
+          (dekra ? `${items.length === 1 ? ' with' : ', with'} ${dekra === 1 ? 'the Dekra request' : `${dekra} Dekra requests`} first` : '') +
+          ' (simulated)',
+      );
+    },
     /** A call counts as the first reply (D-9); the note is what Lena agreed with the customer. */
     logCall: (it: WorkItem, note: string) =>
       record(

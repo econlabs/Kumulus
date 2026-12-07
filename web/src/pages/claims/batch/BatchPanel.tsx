@@ -58,6 +58,8 @@ export function BatchPanel({ list, actions }: { list: ClaimsList; actions: Actio
   };
 
   const n = included.length;
+  // The Dekra requests still open on the replies in the batch; the approval sends them first (useActions sendReplies).
+  const dekra = included.filter((r) => r.openRequired.some((a) => a.key === 'handover-dekra')).length;
   const reason = info.readOnly ? 'Open in another tab: nothing can be sent from here.' : n === 0 ? 'No reply is in the batch now.' : null;
   return (
     <article className={styles.panel} aria-labelledby="batch-title">
@@ -67,7 +69,8 @@ export function BatchPanel({ list, actions }: { list: ClaimsList; actions: Actio
         </h2>
         <p className={styles.lead}>
           {n > 0
-            ? `${n} standard hail ${n === 1 ? 'reply' : 'replies'}. Every check passes, and none needs a decision.`
+            ? `${n} standard hail ${n === 1 ? 'reply' : 'replies'}. Every check passes, and none needs a decision.` +
+              (dekra > 0 ? ` Each reply says Dekra will be in touch, so its Dekra request (R6) goes out first: ${dekra === n ? 'all' : dekra} with the batch.` : '')
             : 'Nothing left to approve in the batch.'}
           {split.excluded.length > 0 &&
             ` ${split.excluded.length} taken out: ${split.excluded.length === 1 ? 'it waits' : 'they wait'} in ${split.excluded.length === 1 ? 'its' : 'their'} step as Needs you; tick ${split.excluded.length === 1 ? 'it' : 'them'} in the list to put ${split.excluded.length === 1 ? 'it' : 'them'} back.`}

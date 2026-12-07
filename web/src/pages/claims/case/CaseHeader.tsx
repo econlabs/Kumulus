@@ -74,9 +74,13 @@ interface CaseHeaderProps {
   reasons: string[];
   /** How many required actions are not done yet (caseButtons.ts requiredActions). */
   openRequired: number;
+  /** The case's steps (required actions and the reply) done so far, of all of them. */
+  progress: { done: number; total: number };
 }
 
-export function CaseHeader({ it, row, workStatus, now, nextKind, reasons, openRequired }: CaseHeaderProps) {
+export function CaseHeader({ it, row, workStatus, now, nextKind, reasons, openRequired, progress }: CaseHeaderProps) {
+  // While the case is under way, how many of its steps are done; then what the work came to.
+  const underWay = workStatus !== 'closed' && workStatus !== 'on_hold' && progress.done > 0 && progress.done < progress.total;
   const match = it.policy_matches[it.master_claim_id];
   const link = linkLabel(it);
   const pol = it.policy;
@@ -159,7 +163,7 @@ export function CaseHeader({ it, row, workStatus, now, nextKind, reasons, openRe
         <div>
           <dt>What has been done</dt>
           <dd>
-            {WORK_STATUS[workStatus]}
+            {underWay ? `${progress.done} of ${progress.total} steps done` : WORK_STATUS[workStatus]}
             {row.hold && row.hold.holdUntil !== null && ` until ${formatDueShort(row.hold.holdUntil, now)}: ${row.hold.reason ?? ''}`}
           </dd>
         </div>

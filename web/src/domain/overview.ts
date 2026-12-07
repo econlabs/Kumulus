@@ -10,6 +10,7 @@ import { STEP_ORDER, stepOf, type Step, type StepId } from './steps';
 import { heroMetric, type HeroMetric } from './metric';
 import { deadlineMetTimes, isDoneToday, nextOpenDue, workStatus, type IsMet, type MetAt } from './progress';
 import type { ItemStateName, WorkspaceView } from './workspace';
+import { openRequiredActions } from './caseButtons';
 
 /** One hour of the deadline timeline (chart a): each item counted once, at its earliest deadline. */
 export interface HourBucket {
@@ -136,7 +137,8 @@ export function overviewModel(data: KumulusData, plan: Step[], ws: WorkspaceView
   let dueWithin24h = 0;
   for (const it of items) {
     const step = stepOf(it, clock, isMet);
-    const done = isDoneToday(it, step, ws, clock, isMet);
+    const open = openRequiredActions(it, ws, step, data.rules.workspace, data.rules.thresholds).length;
+    const done = isDoneToday(it, step, ws, clock, isMet, open);
     const s = steps.get(step)!;
     s.total++;
     if (done) {

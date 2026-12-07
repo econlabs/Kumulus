@@ -1,16 +1,16 @@
 /**
  * The action buttons of a case (11.2): the steps the handbook fixes, so Lena clicks instead of writing. Only the
  * buttons that apply are shown (caseButtons.ts); each writes one action into workspace.db. Actions that need words
- * or a date open a dialog first. Two cards (I31): "Required actions" right under the head, numbered in the order to do
- * them (internal messages before the customer's reply, which follows as the next number), each with who it goes to,
- * why and a dark button; "If needed" after the reply, light: hold, close, split, reopen, a call nobody asked for.
- * A prepared message to another party always reads "Send to …" (Max, 7 Dec).
+ * or a date open a dialog first. Two cards: "Required actions" right under the head, numbered in the order to do
+ * them, each with who it goes to, why and a dark button that opens only once the steps before it are done (the reply
+ * to the customer follows as the next number and waits for all of them); "If needed" after the reply, light: hold,
+ * close, split, reopen, a call nobody asked for. A prepared message to another party always reads "Send to …".
  */
 import { useState, type ReactNode } from 'react';
 import { Link2, Phone, Send, Scissors, CirclePause, Archive, Check, RotateCcw, Undo2, Scale } from 'lucide-react';
 import type { WorkItem } from '../../../domain/types';
 import type { WorkspaceView } from '../../../domain/workspace';
-import { TEAM_NAME, type CaseButton, type HandoverButton } from '../../../domain/caseButtons';
+import { TEAM_NAME, dekraRequest, requiredActions, type CaseButton, type HandoverButton } from '../../../domain/caseButtons';
 import { deadlinesBefore, holdProblem } from '../../../domain/hold';
 import { endOfDay, formatDueShort, fromMin, toMin, type Clock } from '../../../domain/time';
 import type { MetCheck } from '../../../domain/steps';
@@ -42,27 +42,12 @@ interface ActionBarProps {
   onDone(): void;
 }
 
-/** The text of a Dekra assessment request, from the case's own data. */
-function dekraRequest(it: WorkItem): string {
-  return [
-    `Assessment request for claim ${it.id}`,
-    `Vehicle: ${it.policy ? `${it.policy.vehicle}, ${it.policy.plate}` : 'see claim'}`,
-    `Location: ${it.location}`,
-    `Damage: ${it.headline}`,
-    `Customer: ${it.customer.name}, ${it.customer.phone || it.customer.email || it.customer.contact}`,
-    '',
-    'Please contact the customer to arrange the assessment.',
-    '',
-    'Lena Huber, Motor Claims, Kumulus Versicherung',
-  ].join('\n');
-}
-
-/** One required action: who it goes to (or what it is), why, and its button or what was done. */
+/** One required action: who it goes to (or what it is), why, and its button (locked until the steps before it are done) or what was done. */
 interface RequiredRow {
   key: string;
   who: ReactNode;
   why: ReactNode;
-  control: ReactNode;
+  control(locked: boolean): ReactNode;
 }
 
 /** "the Personenschaden team" -> "Personenschaden team", as a row's heading. */
@@ -115,11 +100,11 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
       key: `handover-${b.team}`,
       who: heading(TEAM_NAME[b.team]),
       why: b.disabled ?? (b.team === 'dekra' ? `R6: ${r6?.case_why ?? 'the cost may exceed the threshold or is unclear.'}` : dueText(b.deadlineKind)),
-      control:
+      control: (locked) =>
         b.sentAt !== null ? (
           done(b.label.replace(/^Send/, 'Sent'), b.sentAt)
         ) : (
-          <Button variant="primary" icon={<Send size={16} aria-hidden="true" />} disabled={readOnly || Boolean(b.disabled)} title={b.disabled ?? undefined} onClick={() => start({ kind: 'handover', button: b }, b.message?.text ?? dekraRequest(it))}>
+          <Button variant="primary" icon={<Send size={16} aria-hidden="true" />} disabled={readOnly || locked || Boolean(b.disabled)} title={b.disabled ?? undefined} onClick={() => start({ kind: 'handover', button: b }, b.message?.text ?? dekraRequest(it))}>
             {b.label}
           </Button>
         ),
@@ -131,16 +116,16 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
       key: `link-${b.claimId}`,
       who: `Policy link of ${b.claimId}`,
       why: m ? `${m.policy_id ?? 'No policy'}, found by ${[...new Set(m.evidence)].join(', ')} (${m.confidence} confidence, D-11). The reply names car and plate.` : null,
-      control: b.decision ? (
+      control: (locked) => b.decision ? (
         <span className={styles.sent}>
           <Link2 size={14} aria-hidden="true" /> Link {b.decision}
         </span>
       ) : (
         <span className={styles.pair}>
-          <Button variant="quiet" disabled={readOnly} onClick={() => start({ kind: 'reject', claimId: b.claimId })}>
+          <Button variant="quiet" disabled={readOnly || locked} onClick={() => start({ kind: 'reject', claimId: b.claimId })}>
             Not this policy
           </Button>
-          <Button variant="primary" icon={<Link2 size={16} aria-hidden="true" />} disabled={readOnly} onClick={() => void actions.confirmLink(it, b.claimId)}>
+          <Button variant="primary" icon={<Link2 size={16} aria-hidden="true" />} disabled={readOnly || locked} onClick={() => void actions.confirmLink(it, b.claimId)}>
             Confirm policy link
           </Button>
         </span>
@@ -153,10 +138,10 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
       key: 'lawyer',
       who: 'Lawyer',
       why: dueText('lawyer_response'),
-      control: sent ? (
+      control: (locked) => sent ? (
         done('Sent to the lawyer', sent.at)
       ) : (
-        <Button variant="primary" icon={<Scale size={16} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'lawyer' })}>
+        <Button variant="primary" icon={<Scale size={16} aria-hidden="true" />} disabled={readOnly || locked} onClick={() => start({ kind: 'lawyer' })}>
           Send to the lawyer
         </Button>
       ),
@@ -170,10 +155,10 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
       why: it.signals.callback_requested
         ? 'The customer asked for a call. A logged call also counts as the reply.'
         : 'The customer needs extra care: call rather than write. A logged call also counts as the reply.',
-      control: logged ? (
+      control: (locked) => logged ? (
         done('Call logged', logged.at)
       ) : (
-        <Button variant="primary" icon={<Phone size={16} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'call' })}>
+        <Button variant="primary" icon={<Phone size={16} aria-hidden="true" />} disabled={readOnly || locked} onClick={() => start({ kind: 'call' })}>
           Call the customer and log it
         </Button>
       ),
@@ -184,12 +169,22 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
       key: 'checked',
       who: 'Nothing to send today',
       why: 'Check the case once; then it leaves your list.',
-      control: (
-        <Button variant="primary" icon={<Check size={16} aria-hidden="true" />} disabled={readOnly} onClick={() => void finish(() => actions.checked([it]), true)}>
+      control: (locked) => (
+        <Button variant="primary" icon={<Check size={16} aria-hidden="true" />} disabled={readOnly || locked} onClick={() => void finish(() => actions.checked([it]), true)}>
           Checked, nothing to do
         </Button>
       ),
     });
+
+  // The order to do them in is caseButtons.ts requiredActions; a step opens once every step before it is done.
+  const steps = requiredActions(it, ws, buttons);
+  const at = (key: string) => steps.findIndex((a) => a.key === key);
+  rows.sort((a, b) => at(a.key) - at(b.key));
+  const firstOpen = rows.findIndex((r) => {
+    const a = steps[at(r.key)];
+    return a !== undefined && !a.done && !a.blocked;
+  });
+  const lockedAt = (i: number) => firstOpen !== -1 && i > firstOpen && !steps[at(rows[i]!.key)]?.done;
 
   return (
     <section className={part === 'required' ? styles.bar : `${styles.bar} ${styles.optional}`} aria-labelledby={`actions-${part}-title`}>
@@ -207,8 +202,9 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
                 <div className={styles.what}>
                   <p className={styles.who}>{r.who}</p>
                   {r.why && <p className={styles.why}>{r.why}</p>}
+                  {lockedAt(i) && <p className={styles.after}>After step {firstOpen + 1}</p>}
                 </div>
-                <div className={styles.control}>{r.control}</div>
+                <div className={styles.control}>{r.control(lockedAt(i))}</div>
               </li>
             ))}
           </ol>

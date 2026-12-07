@@ -69,25 +69,36 @@ export function workStatus(it: WorkItem, ws: WorkspaceView, clock: Clock, isMet:
   return 'open';
 }
 
-/** True if the step the item needs today is recorded (14.5): its status is anything but open, or it was checked. */
+/**
+ * True if the case's work today is recorded: every required step done (caseButtons.ts openRequiredActions) and, where
+ * the case has a reply for the customer, the reply sent or a call logged; or Lena closed the case or put it on hold.
+ * One step alone never finishes a case that has more.
+ *
+ * @param openRequired how many required steps are still open on the case.
+ */
 export function isDoneToday(
   it: WorkItem,
   step: StepId,
   ws: WorkspaceView,
   clock: Clock,
   isMet: IsMet,
+  openRequired: number,
 ): boolean {
   const status = workStatus(it, ws, clock, isMet);
   if (status === 'closed' || status === 'on_hold') return true;
+  if (openRequired > 0) return false;
   const st = ws.states.get(it.id);
   if (step === 'no_action') return st?.state === 'handled' && st.at <= clock.now; // "Checked, nothing to do"
+  // The reply to the customer is part of the work wherever the case has one (a logged call counts as the reply).
+  const replied = status === 'handled';
+  if (it.suggested_messages.some((m) => m.to === 'customer') && !replied) return false;
   if (step === 'today') {
-    // Every hard deadline due today met, and the customer reply it needs sent (or a call logged).
+    // Every hard deadline due today met, and the reply it needs sent.
     const end = endOfDay(clock.now);
     const hardOpen = it.deadlines.some((d) => d.hard && toMin(d.due_at) < end && !isMet(it.id, d.kind));
     const replyOpen = it.deadlines.some((d) => d.kind === 'reply_sla' && !isMet(it.id, d.kind));
     return !hardOpen && !replyOpen;
   }
   if (step === 'lawyer') return it.deadlines.every((d) => d.kind !== 'lawyer_response' || isMet(it.id, d.kind));
-  return status === 'handled' || status === 'handed_over';
+  return replied || status === 'handed_over';
 }

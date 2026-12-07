@@ -16,7 +16,8 @@ test('approving the batch counts in the one number and in done today, and surviv
   const send = page.getByRole('button', { name: /^Send \d+ replies \(simulated\)$/ });
   const n = Number(/Send (\d+)/.exec(await send.innerText())![1]);
   await send.click();
-  await expect(page.getByText(`Sent ${n} replies (simulated)`).first()).toBeVisible();
+  // Each reply's Dekra request goes out first, in the order of the case.
+  await expect(page.getByText(`Sent ${n} replies, with ${n} Dekra requests first (simulated)`).first()).toBeVisible();
   await open(page, '');
   expect(await heroNumber(page)).toEqual([n, total]);
   expect((await doneToday(page))[0]).toBe(n);
@@ -48,7 +49,7 @@ test('a case on hold returns to its step when the clock passes the date', async 
 test('the work downloaded as workspace.db opens in another browser with Load my work', async ({ page, browser }) => {
   await open(page, 'claims/batch');
   await page.getByRole('button', { name: /^Send \d+ replies \(simulated\)$/ }).click();
-  await expect(page.getByText(/^Sent \d+ replies \(simulated\)$/).first()).toBeVisible();
+  await expect(page.getByText(/^Sent \d+ replies, with \d+ Dekra requests first \(simulated\)$/).first()).toBeVisible();
   await page.getByRole('button', { name: 'My work' }).click();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: /Download my work/ }).click()]);
   const file = await download.path();

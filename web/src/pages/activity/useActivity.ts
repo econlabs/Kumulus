@@ -12,6 +12,7 @@ import { useOverview } from '../../state/useOverview';
 import { canUndo, parseActivityFilters, passesActivity, type ActivityFilters } from '../../domain/activity';
 import { handoverText } from '../../domain/handover';
 import { deadlinesMet, isDoneToday } from '../../domain/progress';
+import { openRequiredActions } from '../../domain/caseButtons';
 import { stepOf, type StepId } from '../../domain/steps';
 import { endOfDay, toMin, type Minutes } from '../../domain/time';
 import type { WorkItem } from '../../domain/types';
@@ -107,7 +108,11 @@ export function useActivity(): Activity {
     const open = plan
       .map((step) => ({
         step,
-        items: data.work_items.filter((it) => steps.get(it.id) === step.id && !isDoneToday(it, step.id, workspace, clock, isMet)),
+        items: data.work_items.filter((it) => {
+          if (steps.get(it.id) !== step.id) return false;
+          const open = openRequiredActions(it, workspace, step.id, data.rules.workspace, data.rules.thresholds).length;
+          return !isDoneToday(it, step.id, workspace, clock, isMet, open);
+        }),
       }))
       .filter((g) => g.items.length > 0);
     const end = endOfDay(clock.now);

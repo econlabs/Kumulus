@@ -108,7 +108,7 @@ export interface ReplyNeeds {
   reasons: string[];
 }
 
-export function replyNeeds(it: WorkItem, reply: CurrentReply, flags: Flag[]): ReplyNeeds {
+export function replyNeeds(it: WorkItem, reply: CurrentReply, flags: Flag[], kept: (promise: string) => boolean = () => false): ReplyNeeds {
   if (reply.rejected)
     return { status: 'needs_you', reasons: [`You rejected the policy link of ${reply.rejected}: the reply now asks for the policy number. Read it before it goes out.`] };
   if (!reply.msg?.check && reply.source !== 'lena')
@@ -123,13 +123,13 @@ export function replyNeeds(it: WorkItem, reply: CurrentReply, flags: Flag[]): Re
   if (slots > 0) reasons.push(`Fill in the ${slots === 1 ? 'part' : `${slots} parts`} of the reply marked for you.`);
   for (const f of relevant.filter((x) => x.severity === 'warn')) reasons.push(`Check: ${f.message}`);
   // What the reply promises Lena does as well (before_sending), so the case isn't ready until she has seen it.
-  for (const step of reply.msg?.before_sending ?? []) reasons.push(`The reply promises this, so do it as well: ${step}.`);
+  for (const step of reply.msg?.before_sending ?? []) if (!kept(step)) reasons.push(`The reply promises this, so do it as well: ${step}.`);
   return { status: reasons.length ? 'needs_you' : 'ready', reasons };
 }
 
 /** The status alone (the list, the batch, the counts). */
-export function replyStatus(it: WorkItem, reply: CurrentReply, flags: Flag[]): Exclude<RowStatus, 'done'> {
-  return replyNeeds(it, reply, flags).status;
+export function replyStatus(it: WorkItem, reply: CurrentReply, flags: Flag[], kept?: (promise: string) => boolean): Exclude<RowStatus, 'done'> {
+  return replyNeeds(it, reply, flags, kept).status;
 }
 
 /**

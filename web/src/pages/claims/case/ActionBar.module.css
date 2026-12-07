@@ -122,3 +122,10 @@
   font-weight: 700;
   color: var(--ink-2);
 }
+
+/* A step that opens once the steps before it are done. */
+.after {
+  margin-top: var(--space-1);
+  color: var(--ink-2);
+  font-size: var(--size-label);
+}
