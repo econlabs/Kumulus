@@ -40,6 +40,8 @@ decisions:
   unread_app_message_days: 5               # Lena's app message unread this long: resend it by e-mail
   remind_customer_after_days: 7            # the customer hasn't answered Lena's question for this long: remind
   stale_days_invoice_unpaid: 7             # an invoice arrived and the claim is still not paid and closed
+  late_payout_waits_too_long: true         # a payout Lena promised that is late keeps the customer waiting too
+                                           # long: step 3, not follow-up (Max, 7 Dec, I32)
 
   # --- what may go out in the batch (I-decisions of 6 Dec) ---------------------------------------------------
   do_not_drive_first: true                 # every storm car that must not be driven is handled in step 2,

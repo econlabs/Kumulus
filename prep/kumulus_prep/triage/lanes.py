@@ -3,7 +3,8 @@
 Lanes (labels and order in rules.json, decisions in SPEC sections 3 and 4):
 
     today      a hard deadline is due today or overdue (repair approval, injury handover, rental day 14)
-    overdue    the customer answered and has been waiting longer than the handbook allows (R7)
+    overdue    the customer has been waiting longer than the handbook allows (R7) or than Lena promised (a
+               payout that is late, I32)
     safety     the car must not be driven (broken glass or water inside, R5): first, whatever else is open (I13)
     batch      a standard hail reply that every check passes: Lena approves all of them at once
     review     needs a person: not covered, injury, a call, a question the handbook doesn't answer, a lawyer ...
@@ -191,7 +192,8 @@ def _older_claim_lane(f: Situation, T: dict, reasons: list[str]) -> tuple[str, l
         return "overdue", reasons
     if f.payout:
         reasons += [d["detail"] for d in f.payout]
-        return "follow_up", reasons
+        # I32: a payout Lena promised that is late keeps the customer waiting too long (config.yaml switch).
+        return ("overdue" if T.get("late_payout_waits_too_long") else "follow_up"), reasons
     # I17: older claims that stall. Each threshold is in config.yaml.
     if f.invoice_days is not None and f.invoice_days >= T["stale_days_invoice_unpaid"]:
         reasons.append(f"Invoice received on {sig['docs']['invoice'][:10]} ({f.invoice_days} days ago), but the "

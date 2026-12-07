@@ -44,6 +44,26 @@ def follow_up_reply(item: dict, customer_messages: list[dict], rules: dict) -> d
                    compose(greeting(pol, claim), paragraphs), placeholders, basis, before_sending=before)
 
 
+def late_payout_reply(item: dict, promises: list[dict]) -> dict:
+    """A payout Lena promised is late (I32): what she promised and when, a slot for what happened to the transfer,
+    and the check that it really hasn't gone out yet. The amount isn't repeated: the customer knows it, and
+    naming amounts is R1's business.
+
+    Args:
+        promises: the case facts' payout promises (lena section); the latest one is the promise that is late.
+    """
+    pol, claim = item["policy_row"], item["master_claim"]
+    p = promises[-1]
+    paragraphs = [f"On {p['sent_at'].day} {p['sent_at']:%B} I told you that we would make the transfer within "
+                  f"{p['working_days_text']} working days. It is taking longer than I said, and I'm sorry.",
+                  "[[LENA: what happened to the transfer, and when the money will arrive]]"]
+    return message("customer", item["reply_channel"], item["customer"]["contact"],
+                   compose(greeting(pol, claim), paragraphs),
+                   ["what happened to the transfer, and when the money will arrive"],
+                   [f"Lena's promise of {p['sent_at']:%d.%m.} (transfer within {p['working_days_text']} working days)"],
+                   before_sending=["Check that the payout was made"])
+
+
 def resend_reply(item: dict) -> dict | None:
     """Resend Lena's last (unopened) app message by e-mail, quoted; None if there is nothing to resend."""
     last = item["signals"].get("last_outbound")

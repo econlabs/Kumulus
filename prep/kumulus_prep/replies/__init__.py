@@ -9,17 +9,19 @@ Submodules:
     compose.py     building blocks: greeting, photo paragraph, placeholders, the message record
     storm.py       the storm reply and the "not covered" reply (steps 2, 4 and 5)
     deadlines.py   the messages of step 1: repair approval, injury handover, rental extension
-    older.py       replies on older claims: the overdue reply and the resend of an unopened app message
+    older.py       replies on older claims: the overdue reply, the late payout and the resend of an unopened app
+                   message
     policy_request.py  the reply when Lena rejects a policy link: ask for the policy number (I18)
 """
 
 from .compose import greeting, open_questions
 from .deadlines import approval_messages, injury_messages, rental_messages
-from .older import follow_up_reply, older_safety_reply, resend_reply
+from .older import follow_up_reply, late_payout_reply, older_safety_reply, resend_reply
 from .policy_request import policy_request_reply
 from .storm import not_covered_reply, storm_reply
 from .texts import INTENT_ANSWERS, SIGN_OFF
 
 __all__ = ["greeting", "open_questions", "approval_messages", "injury_messages", "rental_messages",
-           "follow_up_reply", "older_safety_reply", "resend_reply", "not_covered_reply", "storm_reply",
+           "follow_up_reply", "late_payout_reply", "older_safety_reply", "resend_reply", "not_covered_reply",
+           "storm_reply",
            "policy_request_reply", "INTENT_ANSWERS", "SIGN_OFF"]

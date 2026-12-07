@@ -100,6 +100,28 @@ def test_config_decides_the_follow_up_threshold():
     assert reminded == ["KS-26-106402", "KS-26-106289"]     # 21 and 17 days; 10 and 7 days wait
 
 
+LATE_PAYOUTS = ("KS-26-108613", "KS-26-108637", "KS-26-108874")
+
+
+def test_late_payouts_keep_the_customer_waiting_too_long():
+    """I32: a payout Lena promised that is late is step 3, with a reply about the transfer, not a follow-up."""
+    by_id = {w["id"]: w for w in data()["work_items"]}
+    for wid in LATE_PAYOUTS:
+        item = by_id[wid]
+        reply = next(m for m in item["suggested_messages"] if m["to"] == "customer")
+        assert item["lane"] == "overdue" and item["reasons"][0].startswith("On "), (wid, item["reasons"])
+        assert "make the transfer within five working days" in reply["text"]
+        assert reply["before_sending"] == ["Check that the payout was made"] and reply["approval_mode"] == "fill_in"
+
+
+def test_config_can_keep_late_payouts_in_follow_up():
+    from kumulus_prep.util import load_config
+    cfg = load_config()
+    cfg["decisions"]["late_payout_waits_too_long"] = False
+    items = {w["id"]: w for w in run(INPUT, out_dir=None, config=cfg)["work_items"]}
+    assert all(items[wid]["lane"] == "follow_up" for wid in LATE_PAYOUTS)
+
+
 def test_reopened_thank_you_needs_no_action():
     reopened = [it for it in data()["work_items"] if "reopened" in it["statuses"].values()]
     assert len(reopened) == 4 and all(it["lane"] == "no_action" for it in reopened)
