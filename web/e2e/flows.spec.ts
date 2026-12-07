@@ -105,6 +105,11 @@ test('three tabs; Due sorts by deadline; the Overview opens the cases at the sto
   await open(page, 'claims');
   const tabs = page.getByRole('tablist', { name: 'Group by' }).getByRole('tab');
   await expect(tabs).toHaveText(['Work plan', 'Due', 'Questions']);
+  // The column names stand once above the groups and stay in view while the list scrolls.
+  const header = page.getByRole('columnheader', { name: 'Why here' });
+  await expect(header).toBeVisible();
+  await page.locator('#claims-list > div').last().evaluate((el) => el.scrollBy(0, 3000));
+  await expect(header).toBeInViewport();
   // Due: the list is by deadline, so the most overdue case leads the overdue group, and the sort menu gives way.
   await tabs.filter({ hasText: 'Due' }).click();
   await expect(page.getByText('Sorted by due time')).toBeVisible();

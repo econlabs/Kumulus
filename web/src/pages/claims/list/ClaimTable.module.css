@@ -4,7 +4,45 @@
  */
 .table {
   font-size: var(--size-label);
-  --cols: 34px 98px 150px minmax(150px, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr) 112px 120px 32px;
+  --cols: 34px 98px 150px minmax(150px, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr) 112px 120px 76px;
+  /* Height of the column-name row; the group headers stick right below it. */
+  --head-h: 30px;
+}
+
+/* The column names: one row above all groups, fixed at the top of the list while it scrolls. */
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  border-bottom: 1px solid var(--ink-3);
+}
+
+.headRow {
+  display: grid;
+  grid-template-columns: var(--cols);
+  align-items: center;
+  height: var(--head-h);
+  color: var(--ink-2);
+  font-size: var(--size-small);
+  font-weight: 600;
+}
+
+.headRow > * {
+  min-width: 0;
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.headRow .hSelect {
+  padding-left: var(--space-3);
+}
+
+.headRow .hChannel {
+  text-align: right;
+  padding-right: var(--space-3);
 }
 
 .empty {
@@ -14,7 +52,7 @@
 
 .groupHeader {
   position: sticky;
-  top: 0;
+  top: var(--head-h);
   z-index: 1;
   background: var(--surface-muted);
   border-top: 1px solid var(--line);
@@ -92,6 +130,13 @@
 
 .row .select {
   padding-left: var(--space-3);
+}
+
+/* The channel icon sits under its column name, at the right edge. */
+.row .channel {
+  display: flex;
+  justify-content: flex-end;
+  padding-right: var(--space-3);
 }
 
 .due {
@@ -172,9 +217,10 @@
 /* Next to an open case the list is narrow: keep status, due, customer and channel. */
 @container claimlist (max-width: 900px) {
   .table {
-    --cols: 34px 98px 150px minmax(0, 1fr) 32px;
+    --cols: 34px 98px 150px minmax(0, 1fr) 76px;
   }
 
+  .hWide,
   .damage,
   .why,
   .link,

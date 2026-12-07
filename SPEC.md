@@ -577,7 +577,7 @@ Each group header shows the title, `x of n done`, and the group's action where o
 | Reply | Provenance badge, plus "2 to fill" when slots are open |
 | Channel | Icon (app, email, WhatsApp, SMS) |
 
-Done rows fade and sink to the end of their group. "Show done" toggles them. Keyboard: `j`/`k` next/previous, `Enter` open, `x` select, `a` approve (only when ready), `e` edit, `/` search, `Esc` close.
+The column names stand once, in a row of their own above the first group, and stay at the top of the list while it scrolls; the grey group headers stick right below them (Max, 7 Dec). Next to an open case the row names only the columns that are shown. Done rows fade and sink to the end of their group. "Show done" toggles them. Keyboard: `j`/`k` next/previous, `Enter` open, `x` select, `a` approve (only when ready), `e` edit, `/` search, `Esc` close.
 
 **Multi-select and group actions (I8).** The checkbox column and the group header make the 58 batch replies one approval instead of 58 openings: "Select all ready" in the group header, then "Send n (simulated)" (section 12.1). The same works for "Checked, nothing to do" in step 7.
 

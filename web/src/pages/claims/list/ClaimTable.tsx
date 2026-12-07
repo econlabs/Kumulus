@@ -35,6 +35,12 @@ interface ClaimTableProps {
 
 const readyOnly = (row: RowInfo) => row.status === 'ready';
 
+/** The columns of a row (10.2) with the class that hides a header cell when the list is narrow (container query). */
+const COLUMNS: [name: string, cls?: string][] = [
+  ['Select', 'hSelect'], ['Status'], ['Due'], ['Customer'], ['Damage', 'hWide'], ['Why here', 'hWide'],
+  ['Policy link', 'hWide'], ['Reply', 'hWide'], ['Channel', 'hChannel'],
+];
+
 export function ClaimTable({
   list, openId, now, dueNowWindow, selection, onSelect, groupAction, canSelect = readyOnly, selectNoun = 'ready', focusGroup = null,
   showStep = false,
@@ -68,11 +74,12 @@ export function ClaimTable({
 
   return (
     <div ref={tableRef} role="table" aria-label="Work items, grouped and sorted; select a row to open its case" className={styles.table} onClick={onRowClick}>
-      <div role="rowgroup" className="visually-hidden">
-        <div role="row">
-          {['Select', 'Status', 'Due', 'Customer', 'Damage', 'Why here', 'Policy link', 'Reply', 'Channel'].map((h) => (
-            <span role="columnheader" key={h}>
-              {h}
+      {/* The column names, once, above the groups; they stay in view while the list scrolls (sticky). */}
+      <div role="rowgroup" className={styles.head}>
+        <div role="row" className={styles.headRow}>
+          {COLUMNS.map(([name, cls]) => (
+            <span role="columnheader" key={name} className={cls ? styles[cls] : undefined}>
+              {name === 'Select' ? <span className="visually-hidden">Select</span> : name}
             </span>
           ))}
         </div>
