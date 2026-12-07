@@ -108,6 +108,7 @@ function toActivity(r: Record<string, unknown>): ActivityEntry {
     itemId: strOrNull(r.work_item_id),
     claimId: strOrNull(r.claim_id),
     claimIds: parseJson<string[]>(r.claim_ids, []),
+    caseId: strOrNull(r.work_item_id),
     at: toMin(str(r.at_sim)),
     atReal: str(r.at_real),
     batchId: strOrNull(r.batch_id),

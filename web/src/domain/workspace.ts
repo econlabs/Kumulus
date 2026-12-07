@@ -78,6 +78,8 @@ export interface ActivityEntry {
   claimId: string | null;
   /** Every claim of the case at the time (I18): finds the case again after new data. */
   claimIds: string[];
+  /** The case the action belongs to in this data (its own, or the one that now holds its claims), or null. */
+  caseId: string | null;
   at: Minutes;
   atReal: string;
   batchId: string | null;
