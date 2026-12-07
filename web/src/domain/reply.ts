@@ -54,13 +54,13 @@ export function currentReply(it: WorkItem, ws: WorkspaceView): CurrentReply {
 }
 
 /** A live check of a text for a case (checks.ts with the case's context at the clock). */
-export type LiveCheck = (it: WorkItem, text: string) => Flag[];
+export type TextCheck = (it: WorkItem, text: string) => Flag[];
 
 /**
  * The live check at the clock's time, remembering results: the list asks for the same texts again whenever it
  * recomputes, and only the day of the clock matters to the check (hard deadlines today, weekday).
  */
-export function makeLiveCheck(data: KumulusData, now: Minutes): LiveCheck {
+export function makeLiveCheck(data: KumulusData, now: Minutes): TextCheck {
   const cache = new Map<string, Flag[]>();
   return (it, text) => {
     const key = `${it.id}\u0000${text}`;
@@ -77,11 +77,15 @@ export function makeLiveCheck(data: KumulusData, now: Minutes): LiveCheck {
  * The flags that apply to the reply now: the pipeline's while the text is the one it checked, a live check of any
  * other text. A data gate (LINK_UNCONFIRMED) stays on any text until Lena lifts it (D-11).
  */
-export function replyFlags(reply: CurrentReply, it: WorkItem, ws: WorkspaceView, live: LiveCheck): Flag[] {
-  const checked = reply.msg?.check?.flags ?? [];
-  if (reply.msg && reply.text === reply.msg.text) return applyingFlags(checked, it, ws);
-  const gates = applyingFlags(checked.filter((f) => f.gate), it, ws);
-  return reply.text.trim() ? [...gates, ...live(it, reply.text)] : gates;
+export function replyFlags(reply: CurrentReply, it: WorkItem, ws: WorkspaceView, live: TextCheck): Flag[] {
+  if (reply.msg && reply.text === reply.msg.text) return applyingFlags(reply.msg.check?.flags ?? [], it, ws);
+  return liveFlags(it, reply.msg, reply.text, ws, live);
+}
+
+/** A live check of a text for the case, with the data gates of its prepared message that still apply (D-11). */
+export function liveFlags(it: WorkItem, msg: SuggestedMessage | null, text: string, ws: WorkspaceView, live: TextCheck): Flag[] {
+  const gates = applyingFlags((msg?.check?.flags ?? []).filter((f) => f.gate), it, ws);
+  return text.trim() ? [...gates, ...live(it, text)] : gates;
 }
 
 /**
@@ -104,7 +108,7 @@ export function replyStatus(it: WorkItem, reply: CurrentReply, flags: Flag[]): E
  * The row status of an item (10.2). Done comes from Lena's work; otherwise the reply as it stands now decides:
  * the prepared text, with approved answers filled in, or Lena's own, each with the flags that apply.
  */
-export function rowStatus(it: WorkItem, ws: WorkspaceView, done: boolean, live: LiveCheck): RowStatus {
+export function rowStatus(it: WorkItem, ws: WorkspaceView, done: boolean, live: TextCheck): RowStatus {
   if (done) return 'done';
   const reply = currentReply(it, ws);
   return replyStatus(it, reply, replyFlags(reply, it, ws, live));
