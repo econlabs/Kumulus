@@ -1,7 +1,8 @@
 name: CI
 
-# On every push: the pipeline's tests and data build, then the web app's typecheck, lint, tests (on that data) and
-# build. The GitHub Pages deploy job follows in M7 (SPEC.md, section 6.4).
+# On every push: the pipeline's tests and data build, then the web app's typecheck, lint, tests (on that data), build
+# and end-to-end tests at 1440 x 900. On main, and only while the repository is public (D-7), the built site is
+# deployed to GitHub Pages (SPEC.md, section 6.4).
 
 on:
   push:
@@ -89,3 +90,43 @@ jobs:
         run: npm run build
         env:
           BASE_PATH: "/${{ github.event.repository.name }}/"
+
+      - name: End-to-end tests at 1440 x 900
+        # The panes, the flows of the morning (batch, reload, hold, Load my work, a second tab) and an axe scan,
+        # against the site just built, served under its base path.
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e
+        env:
+          BASE_PATH: "/${{ github.event.repository.name }}/"
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: web/test-results/screens/
+          retention-days: 14
+
+      - name: Upload the site for GitHub Pages
+        if: github.ref == 'refs/heads/main' && !github.event.repository.private
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    # Only from main, and only while the repository is public (D-7): no failed runs while it is private.
+    needs: web
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

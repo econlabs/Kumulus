@@ -4,8 +4,10 @@
  */
 import { defineConfig } from '@playwright/test';
 
-// The port of `vite preview`; a preview that is already running (locally) is reused.
+// The port of `vite preview`; a preview that is already running (locally) is reused. The site is served under the
+// base path it was built with (BASE_PATH, "/<repo>/" in CI).
 const port = 4173;
+const base = process.env.BASE_PATH ?? '/';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -16,14 +18,14 @@ export default defineConfig({
   reporter: [['list']],
   outputDir: 'test-results/e2e',
   use: {
-    baseURL: `http://localhost:${port}/`,
+    baseURL: `http://localhost:${port}${base}`,
     viewport: { width: 1440, height: 900 },
     launchOptions: { executablePath: process.env.CHROME_PATH || undefined },
     acceptDownloads: true,
   },
   webServer: {
     command: `npm run preview -- --port ${port} --strictPort`,
-    url: `http://localhost:${port}/`,
+    url: `http://localhost:${port}${base}`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },
