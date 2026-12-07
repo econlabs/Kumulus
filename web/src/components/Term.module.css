@@ -1,0 +1,28 @@
+.term {
+  text-decoration: underline dotted var(--ink-3);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.tip {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 320px;
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--ink-3);
+  color: var(--ink);
+  font-size: var(--size-label);
+  line-height: 1.45;
+  z-index: 50;
+}
+
+.word {
+  font-family: var(--font-serif);
+  font-size: 16px;
+}
+
+.source {
+  color: var(--ink-3);
+  font-size: var(--size-small);
+}

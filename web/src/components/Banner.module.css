@@ -1,0 +1,20 @@
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--margin);
+  font-size: var(--size-label);
+  border-bottom: 1px solid;
+}
+
+.attention {
+  background: var(--attention-bg);
+  border-color: var(--attention-border);
+  color: var(--attention-text);
+}
+
+.neutral {
+  background: var(--neutral-bg);
+  border-color: var(--neutral-border);
+  color: var(--neutral-text);
+}

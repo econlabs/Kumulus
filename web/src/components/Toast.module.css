@@ -1,0 +1,18 @@
+.region {
+  position: fixed;
+  right: var(--margin);
+  bottom: var(--margin);
+  z-index: 60;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--ink);
+  color: var(--page);
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid var(--ink-3);
+}
