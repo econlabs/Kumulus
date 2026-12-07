@@ -1,0 +1,161 @@
+/* Batch approval (12.1): read from the promise down to the one button. */
+.panel {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 880px;
+  padding: var(--space-5) var(--space-6) var(--space-6);
+}
+
+.head {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.lead {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.sent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--good-text);
+  font-size: var(--size-label);
+}
+
+.criteria h3,
+.samplesHead h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--size-body);
+  font-weight: 700;
+}
+
+.criteria ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.criteria li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  line-height: 1.45;
+}
+
+.criteria li svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--good);
+}
+
+.info,
+.autonomy {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-2);
+  font-size: var(--size-label);
+}
+
+.samples {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.samplesHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.sample {
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.sample summary {
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  line-height: 1.5;
+}
+
+.who {
+  font-weight: 600;
+}
+
+.merged {
+  color: var(--ink-2);
+}
+
+.full {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.to {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--size-small);
+}
+
+.text {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--surface-muted);
+  font: inherit;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.passes {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--good-text);
+  font-size: var(--size-label);
+}
+
+.sampleActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--size-label);
+}
+
+.footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+  background: var(--page);
+}
+
+.all {
+  display: flex;
+  flex: 1 1 320px;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.reason {
+  color: var(--ink-2);
+  font-size: var(--size-label);
+}

@@ -1,6 +1,6 @@
 /**
  * Work plan by step (SPEC 9.4, section 3): the steps in their order (the order carries meaning), each with its work
- * items and how many are done. A row opens Claims grouped to that step. Below, the work status of the day as one
+ * items and how many are done. A row opens Claims filtered to that step; step 4 opens batch approval (12.1). Below, the work status of the day as one
  * segmented bar (14.5, I4).
  */
 import { Link } from 'react-router';
@@ -25,7 +25,7 @@ export function WorkPlan({ o }: { o: Overview }) {
       <ol className={styles.steps}>
         {o.steps.map(({ step, total, done }) => (
           <li key={step.id}>
-            <Link to={`/claims?step=${step.id}`} className={styles.row} title={step.why}>
+            <Link to={step.id === 'batch' ? '/claims/batch' : `/claims?step=${step.id}`} className={styles.row} title={step.why}>
               <span className={styles.n}>{step.n}</span>
               <span className={styles.name}>{step.title}</span>
               <span className={styles.track} aria-hidden="true">

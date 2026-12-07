@@ -12,6 +12,8 @@ import { useDb } from '../../db/context';
 import { useClock } from '../../state/useClock';
 import { GROUP_TABS, type Group, type GroupBy } from '../../domain/grouping';
 import { useClaimsPrefs } from '../../state/claimsPrefs';
+import { useBatchExclusions } from '../../state/batchExclusions';
+import { batchSelectable, splitBatch } from '../../domain/batch';
 import { useClaimsList, type RowInfo } from './useClaimsList';
 import { batchId, replyToSend, useActions } from './useActions';
 import { ListToolbar } from './list/ListToolbar';
@@ -20,7 +22,7 @@ import { ClaimTable } from './list/ClaimTable';
 import { SelectionBar } from './list/SelectionBar';
 import { CaseView } from './case/CaseView';
 import { AnswerPanel } from './answers/AnswerPanel';
-import { Planned } from '../../components/Planned';
+import { BatchPanel } from './batch/BatchPanel';
 import styles from './ClaimsPage.module.css';
 
 export function ClaimsPage() {
@@ -164,6 +166,10 @@ export function ClaimsPage() {
     setParams(next, { replace: true });
   };
 
+  // Batch approval: the replies in the batch now, and taking one out (12.1).
+  const exclude = useBatchExclusions((st) => st.exclude);
+  const inBatch = useMemo(() => new Set(splitBatch(list.rows.values()).included.map((r) => r.it.id)), [list.rows]);
+
   // In the two modes the list is grouped for the task; its title replaces the grouping tabs (12).
   const modeTitle =
     mode === 'answers'
@@ -173,12 +179,7 @@ export function ClaimsPage() {
         : null;
 
   const right = useMemo(() => {
-    if (mode === 'batch')
-      return (
-        <Planned title="Batch approval" milestone="M5">
-          The 58 standard replies with samples to read and one approval for all of them. Until then, select the ready rows in step 4 and send them from the list.
-        </Planned>
-      );
+    if (mode === 'batch') return <BatchPanel list={list} actions={actions} />;
     if (mode === 'answers')
       return cluster ? (
         <AnswerPanel key={cluster.intent} cluster={cluster} list={list} actions={actions} />
@@ -202,13 +203,15 @@ export function ClaimsPage() {
             openId={openId}
             now={clock.now}
             dueNowWindow={clock.dueNowWindow}
-            selection={selection}
-            onSelect={select}
             groupAction={groupAction}
             focusGroup={cluster?.intent ?? null}
+            {...(mode === 'batch'
+              ? // In batch approval a ticked box means "in the batch"; unticking takes the reply out (12.1).
+                { selection: inBatch, onSelect: (ids: string[], on: boolean) => exclude(ids, !on), canSelect: batchSelectable, selectNoun: 'in the batch' }
+              : { selection, onSelect: select })}
           />
         </div>
-        {selection.size > 0 && (
+        {mode !== 'batch' && selection.size > 0 && (
           <SelectionBar count={selection.size} readOnly={info.readOnly} onSend={() => void sendSelected()} onClear={() => setSelection(new Set())} />
         )}
       </section>
