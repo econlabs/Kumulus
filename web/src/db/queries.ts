@@ -21,6 +21,14 @@ export const SQL_STATES = `
 export const SQL_LINKS = `
   SELECT l.*, a.at_sim FROM app_link_decisions l JOIN app_actions a ON a.id = l.action_id WHERE a.undone = 0`;
 
+/** Lena's current texts (autosaved while she edits). */
+export const SQL_TEXTS = `SELECT work_item_id, text FROM app_texts`;
+
+/** The log: every action that still stands, oldest first (undo actions are not listed). */
+export const SQL_LOG = `
+  SELECT id, type, work_item_id, claim_id, at_sim, at_real, batch_id, payload_json FROM app_actions
+  WHERE undone = 0 AND type <> 'undo' ORDER BY id`;
+
 /** Actions that still stand, and the simulated time of the latest one (the clock can't go back behind it, I18). */
 export const SQL_ACTION_COUNT = `SELECT count(*) FROM app_actions WHERE undone = 0 AND type <> 'undo'`;
 export const SQL_LAST_ACTION = `SELECT max(at_sim) FROM app_actions WHERE undone = 0 AND type <> 'undo'`;

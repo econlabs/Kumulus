@@ -3,7 +3,7 @@
  * wall-clock minutes, the live-check result stored with each message becomes its block flags and open slots.
  */
 import { toMin } from '../domain/time';
-import type { Handover, ItemState, SentMessage, WorkspaceView } from '../domain/workspace';
+import type { Handover, ItemState, LoggedAction, SentMessage, WorkspaceView } from '../domain/workspace';
 import type { WorkspaceRows } from './protocol';
 
 /** The live check stored with a sent message (app_messages.check_json), as far as the one number needs it. */
@@ -68,6 +68,26 @@ function toState(r: Record<string, unknown>): ItemState {
   };
 }
 
+/** One app_actions row of the log. */
+function toLogged(r: Record<string, unknown>): LoggedAction {
+  let payload: Record<string, unknown> = {};
+  try {
+    payload = JSON.parse(String(r.payload_json ?? '{}')) as Record<string, unknown>;
+  } catch {
+    // an unreadable payload shows as empty in Activity
+  }
+  return {
+    id: Number(r.id),
+    type: str(r.type),
+    itemId: str(r.work_item_id),
+    claimId: str(r.claim_id ?? r.work_item_id),
+    at: toMin(str(r.at_sim)),
+    atReal: str(r.at_real),
+    batchId: strOrNull(r.batch_id),
+    payload,
+  };
+}
+
 /** The workspace rows as the domain's view. */
 export function toWorkspaceView(rows: WorkspaceRows): WorkspaceView {
   return {
@@ -78,5 +98,7 @@ export function toWorkspaceView(rows: WorkspaceRows): WorkspaceView {
     handovers: rows.handovers.map(toHandover),
     states: new Map(rows.states.map(toState).map((s) => [s.itemId, s])),
     links: new Map(rows.links.map((l) => [str(l.claim_id), str(l.decision) as 'confirmed' | 'rejected'])),
+    texts: new Map(rows.texts.map((t) => [str(t.work_item_id), str(t.text)])),
+    log: rows.log.map(toLogged),
   };
 }

@@ -5,6 +5,8 @@
  * Only plain data crosses the boundary (structured clone): rows as objects, files as bytes.
  */
 
+import type { NewAction } from './actions';
+
 /** How the workspace is stored in this browser window. */
 export type Storage = 'opfs' | 'memory';
 
@@ -30,6 +32,8 @@ export interface WorkspaceRows {
   handovers: Record<string, unknown>[];
   states: Record<string, unknown>[];
   links: Record<string, unknown>[];
+  texts: Record<string, unknown>[];
+  log: Record<string, unknown>[];
 }
 
 export type Request =
@@ -37,6 +41,9 @@ export type Request =
   | { op: 'rows' }
   | { op: 'query'; sql: string; params?: (string | number | null)[] }
   | { op: 'setSession'; key: string; value: string }
+  | { op: 'act'; actions: NewAction[] }
+  | { op: 'undo'; actionId: number; atSim: string; dataVersion: string }
+  | { op: 'saveText'; itemId: string; text: string | null }
   | { op: 'download' }
   | { op: 'load'; bytes: Uint8Array }
   | { op: 'reset' };

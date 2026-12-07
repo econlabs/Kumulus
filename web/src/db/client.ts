@@ -2,12 +2,19 @@
  * The main thread's handle on the database worker: one promise per request (protocol.ts).
  */
 import type { Envelope, OpenInfo, Reply, Request, WorkspaceRows } from './protocol';
+import type { ActionRow, NewAction } from './actions';
 
 export interface WorkspaceClient {
   open(kumulusUrl: string, dataVersion: string): Promise<OpenInfo>;
   rows(): Promise<WorkspaceRows>;
   query<T = Record<string, unknown>>(sql: string, params?: (string | number | null)[]): Promise<T[]>;
   setSession(key: string, value: string): Promise<void>;
+  /** Record actions in one transaction. */
+  act(actions: NewAction[]): Promise<ActionRow[]>;
+  /** Undo an action at the clock's time. */
+  undo(actionId: number, atSim: string, dataVersion: string): Promise<ActionRow>;
+  /** Autosave Lena's text of a case (null forgets it). */
+  saveText(itemId: string, text: string | null): Promise<void>;
   /** workspace.db as a file ("Download my work"). */
   download(): Promise<Blob>;
   /** Replace the workspace with a saved file ("Load my work…"). */
@@ -51,6 +58,9 @@ export function createWorkspaceClient(): WorkspaceClient {
     rows: () => call({ op: 'rows' }),
     query: (sql, params) => call({ op: 'query', sql, params }),
     setSession: (key, value) => call({ op: 'setSession', key, value }),
+    act: (actions) => call({ op: 'act', actions }),
+    undo: (actionId, atSim, dataVersion) => call({ op: 'undo', actionId, atSim, dataVersion }),
+    saveText: (itemId, text) => call({ op: 'saveText', itemId, text }),
     download: async () => {
       const bytes = await call<Uint8Array>({ op: 'download' });
       return new Blob([bytes as BlobPart], { type: 'application/vnd.sqlite3' });

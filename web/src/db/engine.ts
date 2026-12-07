@@ -14,10 +14,14 @@ import {
   SQL_HANDOVERS,
   SQL_LAST_ACTION,
   SQL_LINKS,
+  SQL_LOG,
   SQL_MESSAGES,
   SQL_STATES,
+  SQL_TEXTS,
   SQL_VIEW_MESSAGES_ALL,
 } from './queries';
+import type { ActionRow, NewAction } from './actions';
+import { saveText, undoAction, writeActions, type Connection } from './writes';
 
 type Sqlite3 = Awaited<ReturnType<typeof sqlite3InitModule>>;
 type Pool = Awaited<ReturnType<Sqlite3['installOpfsSAHPoolVfs']>>;
@@ -120,7 +124,32 @@ export class WorkspaceEngine {
       handovers: this.db.selectObjects(SQL_HANDOVERS),
       states: this.db.selectObjects(SQL_STATES),
       links: this.db.selectObjects(SQL_LINKS),
+      texts: this.db.selectObjects(SQL_TEXTS),
+      log: this.db.selectObjects(SQL_LOG),
     };
+  }
+
+  /** Record actions in one transaction (SPEC 14.1). */
+  act(actions: NewAction[]): ActionRow[] {
+    this.assertWritable();
+    return writeActions(this.connection, actions, new Date().toISOString());
+  }
+
+  /** Undo an action (a new 'undo' action; nothing is deleted from the log). */
+  undo(actionId: number, atSim: string, dataVersion: string): ActionRow {
+    this.assertWritable();
+    return undoAction(this.connection, actionId, atSim, new Date().toISOString(), dataVersion);
+  }
+
+  /** Autosave Lena's text of a case (null forgets it). */
+  saveText(itemId: string, text: string | null): void {
+    this.assertWritable();
+    saveText(this.connection, itemId, text, new Date().toISOString());
+  }
+
+  /** The open workspace as the write functions see it. */
+  private get connection(): Connection {
+    return this.db as unknown as Connection;
   }
 
   /** A read-only query (the raw data view, How it works). Writes go through dedicated operations only. */

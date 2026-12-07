@@ -18,6 +18,12 @@ async function handle(request: Request): Promise<unknown> {
       return engine.query(request.sql, request.params);
     case 'setSession':
       return engine.setSession(request.key, request.value);
+    case 'act':
+      return engine.act(request.actions);
+    case 'undo':
+      return engine.undo(request.actionId, request.atSim, request.dataVersion);
+    case 'saveText':
+      return engine.saveText(request.itemId, request.text);
     case 'download':
       return engine.download();
     case 'load':

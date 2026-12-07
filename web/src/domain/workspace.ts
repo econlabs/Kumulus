@@ -43,6 +43,18 @@ export interface ItemState {
   at: Minutes;
 }
 
+/** One action of Lena's log that still stands (undo actions themselves are not listed). */
+export interface LoggedAction {
+  id: number;
+  type: string;
+  itemId: string;
+  claimId: string;
+  at: Minutes;
+  atReal: string;
+  batchId: string | null;
+  payload: Record<string, unknown>;
+}
+
 /** Everything the screens need from workspace.db, as one immutable snapshot. */
 export interface WorkspaceView {
   /** The data version the workspace was started on (app_session). */
@@ -56,6 +68,10 @@ export interface WorkspaceView {
   states: Map<string, ItemState>;
   /** Policy link decisions by claim id (D-11). */
   links: Map<string, 'confirmed' | 'rejected'>;
+  /** Lena's current text per case while she edits (app_texts). */
+  texts: Map<string, string>;
+  /** The actions that still stand, oldest first. */
+  log: LoggedAction[];
 }
 
 /** A workspace with nothing in it: the morning before Lena starts. */
@@ -67,4 +83,6 @@ export const EMPTY_WORKSPACE: WorkspaceView = {
   handovers: [],
   states: new Map(),
   links: new Map(),
+  texts: new Map(),
+  log: [],
 };
