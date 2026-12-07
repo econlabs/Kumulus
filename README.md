@@ -11,8 +11,8 @@ The assignment is in [`docs/assignment.md`](docs/assignment.md). How the app is 
 | Part | State |
 |---|---|
 | Python pipeline `prep/` | Done (M2). 72 tests. Turns the claims export into `kumulus.db` and one JSON file for the app, and reads Lena's work back in (`--workspace`). |
-| Web app `web/` | In progress: M3 to M6 done (skeleton, workspace database, simulated clock, Overview pane, Claims pane with list, case view, actions, live checks, holds and undo, batch approval, answer once, Activity pane with undo, handover and exports, How it works with evidence charts, joins, checks, handbook ledger and raw data; 97 tests on the real data). Next: tests at 1440 × 900, accessibility, code-splitting and deployment (M7). |
-| Hosting | GitHub Pages once the repository is public (SPEC section 6). |
+| Web app `web/` | Built (M3 to M7): Overview, Claims (list, case, batch approval, answer once), Activity and How it works, with the workspace database in the browser and the simulated clock. 97 unit and domain tests on the real data, 23 end-to-end tests at 1440 × 900 (panes, flows, accessibility scan). |
+| Hosting | CI deploys to GitHub Pages from `main` while the repository is public (SPEC 6.4). Not live yet: `dev` is not merged into `main`. |
 | Memo and work log | After the app. |
 
 ## What the pipeline finds in the export
@@ -53,7 +53,12 @@ npm install
 npm run data     # runs the pipeline and copies kumulus_data.json and kumulus.db to public/data/
 npm run dev      # http://localhost:5173
 npm test         # domain tests on the real data
+npm run build && npm run e2e   # end-to-end tests at 1440 x 900 (Playwright; CHROME_PATH=... to use an installed Chrome)
 ```
+
+What the app keeps: Lena's work goes into `workspace.db` in the browser's private storage. "My work" downloads it
+(it opens in any SQLite viewer), loads a saved one, or starts the morning again. The pipeline reads a downloaded
+workspace back with `--workspace`, so deadlines she met stay met after a rebuild.
 
 ## Built with
 

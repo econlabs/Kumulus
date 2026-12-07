@@ -949,7 +949,7 @@ This page is written for the assessors and reads top to bottom. Each numbered pa
 |---|---|---|---|---|
 | **b Storm intake per hour** | "Why does the evening wave hit tonight?" | 210 storm claims by `opened_at` hour and intake channel: app 112, voice 40, email 34, WhatsApp 24 ✓. Peaks 20:00–22:59, second wave 05:00–07:45 | Stacked columns, 4 categorical slots in fixed order, with a legend | Hover. The subtitle notes that R7 makes the same wave fall due 24 hours later. |
 | **c Where the work items go** | "What happened to the 270 claims?" | `summary.queue` + lanes | Sankey: 270 claims → 21 merged duplicates and 249 work items → the 7 steps, with neutral grey links and step nodes in status colours with labels | Click a step node to filter the worklist. |
-| **d Why the AI drafts are blocked** | "What would have gone out wrong?" | `summary.pending_drafts.flag_counts`: confirms cover 178, asks for photos again 124, unanswered questions 78, deductible ignored 72, no Klarsicht offer 43, glass in 48 h 40, cover the policy doesn't give 34 … | Ranked horizontal bars, one hue. The label shows the rule (R1, R5, …) and a severity icon. The top 10, with the rest folded into "Other". | Click a bar to filter the worklist to items with that flag. |
+| **d Why the AI drafts are blocked** | "What would have gone out wrong?" | `summary.pending_drafts.flag_counts`: confirms cover 178, asks for photos again 124, unanswered questions 79, deductible ignored 72, no Klarsicht offer 43, glass in 48 h 40, cover the policy doesn't give 34 … ✓ | Ranked horizontal bars, one hue. The label names the flag and the handbook rule it enforces (R1, R5, …). The top 10, with the rest folded into "Other". | Click a bar to filter the worklist to items with that flag. |
 
 ### 16.2 Joins (`#/how/joins`, P12)
 
@@ -1166,7 +1166,7 @@ Errors say what went wrong and what to do; they don't apologise. Empty states in
 | M4 ✓ | **Done 7 Dec.** **Claims pane:** the list (tabs, sort, filters, search, multi-select), the case (section 11) with the action buttons writing to `workspace.db`, live checks, on hold, undo | L | screenshots and a short screen recording |
 | M5 ✓ | **Done 7 Dec.** Batch mode and answer-once mode, internal handovers, the **Activity pane** with export and "Load my work" (decisions I20–I25) | M | |
 | M6 ✓ | **Done 7 Dec.** **How it works** with its sub-pages: units, data flow, AI reading, evidence charts b–d, joins, checks, handbook, raw data from `kumulus.db` (loaded only when opened) | M | |
-| M7 | Tests, Playwright screenshots, accessibility pass; the repo goes public and Pages goes live | S | the link |
+| M7 | **Done 7 Dec, except going live.** Tests, Playwright screenshots, accessibility pass (axe: no serious or critical finding on any pane), code-splitting (first load 334 kB gzip), CI runs the end-to-end tests and deploys from `main` while public. **Open for Max:** merge `dev` into `main`, make the repository public and set Pages to "GitHub Actions" (6.4); then the site is live | S | the link |
 | M8 | Feedback round, memo (one page), work log | S | memo and record |
 
 **If time runs short (D-8),** the build order guarantees a working link: M3 and M4 before everything else (Overview and Claims make the tool usable), then M5 (batch and answer once make it fast), then M6 (evidence and depth). Nothing in the decision log is dropped; it is only sequenced.
