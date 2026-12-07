@@ -1,6 +1,7 @@
 /**
  * The Claims list for the clock and Lena's work: every item with its step, status and next open deadline, filtered
  * by the URL's filters, grouped by the chosen tab and sorted (SPEC 10). Recomputed when anything it depends on moves.
+ * In batch approval and answer once (12) the list shows the cases of the task, grouped for it.
  */
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
@@ -8,11 +9,12 @@ import { useData } from '../../data/context';
 import { useDb } from '../../db/context';
 import { useClock } from '../../state/useClock';
 import { useClaimsPrefs } from '../../state/claimsPrefs';
+import { useBatchExclusions } from '../../state/batchExclusions';
 import { stepOf, type StepId } from '../../domain/steps';
 import { deadlinesMet, isDoneToday, nextOpenDue } from '../../domain/progress';
 import type { RowStatus } from '../../domain/caseState';
 import { currentReply, makeLiveCheck, replyFlags, replyStatus, type CurrentReply } from '../../domain/reply';
-import { groupItems, type Group } from '../../domain/grouping';
+import { groupItems, type Group, type GroupBy } from '../../domain/grouping';
 import { parseFilters, passes, type ClaimFilters } from '../../domain/filters';
 import type { Flag, WorkItem } from '../../domain/types';
 import type { ItemState } from '../../domain/workspace';
@@ -25,10 +27,21 @@ export interface RowInfo {
   nextDue: number | null;
   /** Lena's hold, while it lasts. */
   hold: ItemState | null;
+  /** Taken out of the batch approval to be read on its own (shows as "Needs you"). */
+  excluded: boolean;
   /** The reply as it stands now (prepared, with approved answers, or Lena's) and the flags that apply to it. */
   reply: CurrentReply;
   flags: Flag[];
 }
+
+/** What the list shows (12): every case, the replies of the batch approval, or the cases with an open question. */
+export type ListMode = 'cases' | 'batch' | 'answers';
+
+/** The grouping and the cases of the two modes; the cases mode uses Lena's tab and lists everything. */
+const MODES: Record<Exclude<ListMode, 'cases'>, { group: GroupBy; keep(it: WorkItem): boolean }> = {
+  batch: { group: 'plan', keep: (it) => it.lane === 'batch' },
+  answers: { group: 'question', keep: (it) => it.open_questions.length > 0 },
+};
 
 export interface ClaimsList {
   groups: Group[];
@@ -40,12 +53,13 @@ export interface ClaimsList {
   shown: number;
 }
 
-export function useClaimsList(): ClaimsList {
+export function useClaimsList(mode: ListMode = 'cases'): ClaimsList {
   const { data, plan } = useData();
   const { workspace } = useDb();
   const clock = useClock();
   const [params] = useSearchParams();
-  const { group, sort, showDone } = useClaimsPrefs();
+  const { group: tab, sort, showDone } = useClaimsPrefs();
+  const excluded = useBatchExclusions((s) => s.excluded);
   const filterKey = params.toString();
 
   return useMemo(() => {
@@ -60,13 +74,18 @@ export function useClaimsList(): ClaimsList {
       const hold = st && st.state === 'on_hold' && st.at <= clock.now && st.holdUntil !== null && st.holdUntil > clock.now ? st : null;
       const reply = currentReply(it, workspace);
       const flags = replyFlags(reply, it, workspace, live);
-      const status = done ? 'done' : replyStatus(it, reply, flags);
-      rows.set(it.id, { it, step, done, status, nextDue: nextOpenDue(it, isMet), hold, reply, flags });
+      const out = excluded.has(it.id);
+      // A reply taken out of the batch waits in its step for Lena to read it (12.1).
+      const ofReply = replyStatus(it, reply, flags);
+      const status = done ? 'done' : out && ofReply === 'ready' ? 'needs_you' : ofReply;
+      rows.set(it.id, { it, step, done, status, nextDue: nextOpenDue(it, isMet), hold, excluded: out, reply, flags });
     }
+    const keep = mode === 'cases' ? () => true : MODES[mode].keep;
     const visible = data.work_items.filter((it) => {
       const r = rows.get(it.id)!;
-      return (showDone || !r.done) && passes(it, r, filters);
+      return keep(it) && (showDone || !r.done) && passes(it, r, filters);
     });
+    const group = mode === 'cases' ? tab : MODES[mode].group;
     const labels = Object.fromEntries(data.summary.question_clusters.map((c) => [c.intent, c.label]));
     const groups = groupItems(visible, group, sort, clock, plan, {
       questionLabels: labels,
@@ -76,5 +95,5 @@ export function useClaimsList(): ClaimsList {
     });
     const order = [...new Set(groups.flatMap((g) => g.items.map((it) => it.id)))];
     return { groups, rows, order, filters, total: data.work_items.length, shown: visible.length };
-  }, [data, plan, workspace, clock, filterKey, group, sort, showDone]);
+  }, [data, plan, workspace, clock, filterKey, tab, sort, showDone, excluded, mode]);
 }

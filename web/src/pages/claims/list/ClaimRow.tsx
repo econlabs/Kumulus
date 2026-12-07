@@ -53,6 +53,7 @@ export function ClaimRow({ row, now, dueNowWindow, selected, open, onSelect, sel
           {it.id}
           {it.duplicate_claim_ids.length > 0 && <span className={styles.chip}>+{it.duplicate_claim_ids.length} merged</span>}
           {row.hold && <span className={styles.chip}>on hold</span>}
+          {row.excluded && !done && <span className={styles.chip}>out of the batch</span>}
         </span>
       </div>
       <div role="cell" className={styles.damage}>{it.headline}</div>

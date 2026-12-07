@@ -1,9 +1,10 @@
 /**
  * Above the list: the grouping tabs (10.1), the sort (10.3), "Show done" and the search (10.4). The search box takes
- * focus with "/".
+ * focus with "/". In batch approval and answer once (12) the task's title and the way back stand in for the tabs.
  */
 import { Search } from 'lucide-react';
 import { forwardRef } from 'react';
+import { Link } from 'react-router';
 import { GROUP_TABS } from '../../../domain/grouping';
 import { SORTS } from '../../../domain/sorting';
 import { useClaimsPrefs } from '../../../state/claimsPrefs';
@@ -13,19 +14,30 @@ import styles from './ListToolbar.module.css';
 interface ListToolbarProps {
   search: string;
   onSearch(value: string): void;
+  /** In batch approval and answer once the list is grouped for the task: a title and the way back replace the tabs. */
+  mode?: { title: string; detail: string } | null;
 }
 
-export const ListToolbar = forwardRef<HTMLInputElement, ListToolbarProps>(function ListToolbar({ search, onSearch }, searchRef) {
+export const ListToolbar = forwardRef<HTMLInputElement, ListToolbarProps>(function ListToolbar({ search, onSearch, mode = null }, searchRef) {
   const { group, sort, showDone, setGroup, setSort, setShowDone } = useClaimsPrefs();
   return (
     <div className={styles.toolbar}>
-      <div role="tablist" aria-label="Group by" className={styles.tabs}>
-        {GROUP_TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={group === t.id} className={styles.tab} onClick={() => setGroup(t.id)}>
-            {t.title}
-          </button>
-        ))}
-      </div>
+      {mode ? (
+        <div className={styles.mode}>
+          <p>
+            <strong>{mode.title}</strong> {mode.detail}
+          </p>
+          <Link to="/claims">Back to all cases</Link>
+        </div>
+      ) : (
+        <div role="tablist" aria-label="Group by" className={styles.tabs}>
+          {GROUP_TABS.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={group === t.id} className={styles.tab} onClick={() => setGroup(t.id)}>
+              {t.title}
+            </button>
+          ))}
+        </div>
+      )}
       <div className={styles.row}>
         <label className={styles.search}>
           <Search size={15} strokeWidth={1.75} aria-hidden="true" />
