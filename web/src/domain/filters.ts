@@ -33,19 +33,29 @@ export interface ClaimFilters {
   district: string[];
   /** One address exactly ("P+R Messestadt Ost, Riem"), from the Overview's on-site proposal (F11). */
   place: string | null;
-  /** Items whose earliest open deadline falls in [from, to) (a column of the day timeline). */
-  due: { from: Minutes; to: Minutes } | null;
+  /**
+   * Items whose earliest open deadline has passed (`due=overdue`, the deadline bar's count and the Overview tile,
+   * I30), falls due within 24 hours (`due=next_24h`) or falls in [from, to) (a column of the day timeline).
+   */
+  due: DueFilter | null;
   /** Items with a pending AI draft that raises this flag (chart d on How it works). */
   flag: string | null;
   search: string;
 }
+
+/** The deadline filters: named windows that move with the clock, or a fixed range. */
+export type DueFilter = 'overdue' | 'next_24h' | { from: Minutes; to: Minutes };
+
+/** Minutes in "within 24 hours" (the Overview's tile counts the same window). */
+const DAY: Minutes = 1440;
 
 export const NO_FILTERS: ClaimFilters = { step: null, tags: [], status: [], channel: [], coverage: [], district: [], place: null, due: null, flag: null, search: '' };
 
 /** The filters a URL carries. */
 export function parseFilters(params: URLSearchParams): ClaimFilters {
   const list = (key: string) => params.getAll(key).flatMap((v) => v.split(',')).filter(Boolean);
-  const due = params.get('due')?.split('..');
+  const dueParam = params.get('due');
+  const due = dueParam?.split('..');
   return {
     step: (params.get('step') as StepId | null) ?? null,
     tags: list('tag'),
@@ -54,7 +64,12 @@ export function parseFilters(params: URLSearchParams): ClaimFilters {
     coverage: list('coverage'),
     district: list('district'),
     place: params.get('place'),
-    due: due?.length === 2 && due[0] && due[1] ? { from: toMin(due[0]), to: toMin(due[1]) } : null,
+    due:
+      dueParam === 'overdue' || dueParam === 'next_24h'
+        ? dueParam
+        : due?.length === 2 && due[0] && due[1]
+          ? { from: toMin(due[0]), to: toMin(due[1]) }
+          : null,
     flag: params.get('flag'),
     search: params.get('q') ?? '',
   };
@@ -85,8 +100,16 @@ export interface FilterFacts {
   nextDue: Minutes | null;
 }
 
-/** True if the item passes every filter. */
-export function passes(it: WorkItem, facts: FilterFacts, f: ClaimFilters): boolean {
+/** Whether a due time falls in the deadline filter at the clock's time `now`. */
+function inDue(due: Minutes | null, f: DueFilter, now: Minutes): boolean {
+  if (due === null) return false;
+  if (f === 'overdue') return due < now;
+  if (f === 'next_24h') return due >= now && due <= now + DAY;
+  return due >= f.from && due < f.to;
+}
+
+/** True if the item passes every filter; `now` is the clock's time (for the overdue and 24-hour filters). */
+export function passes(it: WorkItem, facts: FilterFacts, f: ClaimFilters, now: Minutes = 0): boolean {
   if (f.step && facts.step !== f.step) return false;
   if (f.status.length && !f.status.includes(facts.status)) return false;
   if (f.channel.length && !f.channel.includes(it.reply_channel)) return false;
@@ -97,7 +120,7 @@ export function passes(it: WorkItem, facts: FilterFacts, f: ClaimFilters): boole
     const known = TAG_FILTERS[tag];
     if (known ? !known.test(it) : !it.tags.includes(tag)) return false;
   }
-  if (f.due && (facts.nextDue === null || facts.nextDue < f.due.from || facts.nextDue >= f.due.to)) return false;
+  if (f.due && !inDue(facts.nextDue, f.due, now)) return false;
   if (f.flag && !it.ai_drafts.some((d) => d.flags.some((x) => x.id === f.flag))) return false;
   const q = f.search.trim().toLowerCase();
   if (q) {

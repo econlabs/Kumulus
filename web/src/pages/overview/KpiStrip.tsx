@@ -36,8 +36,8 @@ export function KpiStrip({ o, now }: { o: Overview; now: number }) {
         sub={`${share}% · ${o.closed} closed`}
         to="/activity"
       />
-      <Tile label="Overdue" value={o.overdue} sub="deadline passed" to="/claims?group=due" />
-      <Tile label="Due within 24 h" value={o.dueWithin24h} sub={`by ${formatDueShort(now + 1440, now)}`} to="/claims?group=due" />
+      <Tile label="Overdue" value={o.overdue} sub="deadline passed" to="/claims?due=overdue" />
+      <Tile label="Due within 24 h" value={o.dueWithin24h} sub={`by ${formatDueShort(now + 1440, now)}`} to="/claims?due=next_24h" />
       <div className={styles.tile}>
         <span className={styles.label}>
           Hard deadlines today <strong className={styles.hardCount}>{o.hardToday.length}</strong>

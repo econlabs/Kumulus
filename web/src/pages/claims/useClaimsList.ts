@@ -84,7 +84,7 @@ export function useClaimsList(mode: ListMode = 'cases'): ClaimsList {
     const keep = mode === 'cases' ? (it: WorkItem) => inTab(it, tab) : MODES[mode].keep;
     const visible = data.work_items.filter((it) => {
       const r = rows.get(it.id)!;
-      return keep(it) && (showDone || !r.done) && passes(it, r, filters);
+      return keep(it) && (showDone || !r.done) && passes(it, r, filters, clock.now);
     });
     const labels = Object.fromEntries(data.summary.question_clusters.map((c) => [c.intent, c.label]));
     const groups = groupItems(visible, group, sort, clock, plan, {

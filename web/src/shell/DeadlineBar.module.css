@@ -28,20 +28,15 @@
   flex: 1;
 }
 
-.link,
-.show {
+.link {
   color: var(--bar-ink);
   text-decoration: underline;
   text-decoration-color: var(--ink-3);
   text-underline-offset: 3px;
 }
 
-.link:hover,
-.show:hover {
+.link:hover {
   color: #ffffff;
   text-decoration-color: currentColor;
 }
 
-.show {
-  font-weight: 600;
-}

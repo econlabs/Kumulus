@@ -1,7 +1,8 @@
 /**
  * The deadline bar (D-13), directly under the top bar on every pane: how many work items are overdue and which hard
  * deadline comes next, with its countdown. It uses the dark announcement bar of the design reference (17.1), so the
- * most important line of the day sits where the design reserves space for announcements.
+ * most important line of the day sits where the design reserves space for announcements. The overdue count opens the
+ * list filtered to exactly those cases (I30), the deadline its case.
  */
 import { Link } from 'react-router';
 import { CircleAlert, CircleCheck } from 'lucide-react';
@@ -27,7 +28,13 @@ export function DeadlineBar({ overdue, next, now }: DeadlineBarProps) {
         ) : (
           <CircleCheck size={16} strokeWidth={1.75} aria-hidden="true" />
         )}
-        <strong className="tabular">{overdue > 0 ? `${overdue} work items overdue` : 'No work item overdue'}</strong>
+        {overdue > 0 ? (
+          <Link to="/claims?due=overdue" className={`${styles.link} tabular`} title="Show these cases in the list">
+            <strong>{overdue} work items overdue</strong>
+          </Link>
+        ) : (
+          <strong className="tabular">No work item overdue</strong>
+        )}
       </p>
       <p className={styles.next}>
         {next ? (
@@ -42,9 +49,6 @@ export function DeadlineBar({ overdue, next, now }: DeadlineBarProps) {
           'No hard deadline left'
         )}
       </p>
-      <Link to="/claims?group=due" className={styles.show}>
-        Show all deadlines
-      </Link>
     </div>
   );
 }

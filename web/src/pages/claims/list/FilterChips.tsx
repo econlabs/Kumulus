@@ -36,7 +36,16 @@ export function FilterChips({ filters, shown, total, now }: { filters: ClaimFilt
   filters.district.forEach((d) => chips.push({ key: 'district', value: d, label: d }));
   if (filters.place) chips.push({ key: 'place', label: filters.place });
   if (filters.flag) chips.push({ key: 'flag', label: `AI draft: ${flagName(filters.flag, data.rules.checks)}` });
-  if (filters.due) chips.push({ key: 'due', label: `Due ${formatDueShort(filters.due.from, now)}–${formatTime(filters.due.to)}` });
+  if (filters.due)
+    chips.push({
+      key: 'due',
+      label:
+        filters.due === 'overdue'
+          ? 'Overdue'
+          : filters.due === 'next_24h'
+            ? 'Due within 24 h'
+            : `Due ${formatDueShort(filters.due.from, now)}–${formatTime(filters.due.to)}`,
+    });
   if (filters.search.trim()) chips.push({ key: 'q', label: `"${filters.search.trim()}"` });
 
   return (
