@@ -224,6 +224,17 @@ Claude went through every column of the export and every work item against its s
 | I18 | Edge cases in the app | **On hold never hides a deadline:** a hard deadline today or any deadline within 2 hours pulls the item back (D-12, D-14), and the dialog warns. **A new inbound message after Lena's action reopens the case** ("New message after your reply"). **The clock can't move back behind Lena's last action;** to replay, "Start the morning again". The clock doesn't run by itself, so every action carries the simulated time Lena set (and the real time, shown in Activity). **A rejected policy link** sends the case to "Policy not found: ask the customer", with a reply that names neither car nor plate (the pipeline prepares it for every case with a link to confirm: `link_rejected_reply`, to the contact the customer gave, not the policy's). **"Not the same damage"** on a merged case records Lena's decision; the merged claim then gets its own case on the next pipeline run (P18). **Lena's actions are attached to claim ids as well as the work item**, so they find their case when new data changes which claim is the older one. | Each of these could otherwise break a rule (a missed deadline, a reply to the wrong person) or lose Lena's work. |
 | I19 | Scope of R7 | The handbook says "reply to every **new claim** within one working day". The tool applies the same day to **every unanswered customer message** (18 older claims, most of them customers who answered Lena weeks ago). Listed as an assumption on How it works and in the memo. | Customers waiting for weeks are the clearest breach of service; but it is our reading, not the handbook's words. |
 
+### 4.5 Decisions made while building the Claims pane and Activity (M4–M5, 7 Dec, please confirm)
+
+| ID | Topic | Decision | Reason |
+|---|---|---|---|
+| I20 | What the batch promises | Batch approval lists what every reply has from the pipeline (`summary.batch`; labels in `rules.json` `lanes.batch_criteria`, tests in `build/batch.py`): a policy from the export or linked by at least two identifiers, cover for hail, no glass or water, no mirror or light, nobody hurt and no call asked for, no open question, every check passed, every text read by the AI, no contradicting sources. 58 of 58 for each ✓; 5 of 58 merged from repeat reports. | The sentence on the screen is the pipeline's gate, counted. If a criterion stopped holding for one reply, a test fails. |
+| I21 | Taking a reply out of the batch | Unticking a row in batch approval takes the reply out **for this window only**: it shows as "Needs you" with the chip "out of the batch" until Lena ticks it again or sends it from the case. Nothing is written to `workspace.db`. | It is a way of working through the batch, not a decision about the case. A reload starts with the whole batch again. |
+| I22 | Answer once | Approving an answer fills the open part of that type in every prepared reply. The filled reply is derived when it is shown (nothing is copied into the replies), so undoing the approval brings the parts back. The editor shows the live check of the draft in every reply it fills: how many would be ready, still need Lena, or be blocked, each flag with its replies. An answer can be approved even if some replies then carry a warning; a reply with a block flag still can't go out. Texts Lena wrote herself keep her words; the case offers "Fill in the approved answer". | One decision for many customers, while every reply is still checked as the text that would go out. |
+| I23 | "Please call me" | The call guide comes first and links to step 5d; the short written answer ("I'll call you …") can be used as well. | A do-not-drive message (step 2) to a customer who asked for a call should not wait for the call. This changes 12.2. |
+| I24 | The reply as it stands | One rule for "the reply now" in the list, the batch and the case: Lena's own text, else the prepared text with the approved answers, each judged by its own check (the pipeline's flags while the text is unchanged, the live check otherwise). Sending selected rows sends that text. | Without it, sending from the list would have sent the prepared text even after Lena edited it. |
+| I25 | Undo in Activity | An action can be undone while nothing later on the same case stands; an approved answer while no later approval of the same question type stands. A batch can be undone as a whole from its filter. | Undoing an action under a later one would leave the record in a state Lena never saw. |
+
 ---
 
 ## 5. Architecture
@@ -715,7 +726,7 @@ The list on the left is grouped by question type, ordered by count; the right si
 - the suggested answer, written by Claude in advance (section 15), editable, with live checks
 - "Use this answer in n replies". Approving it fills every open slot with this key (P4) and writes `approve_answer` and the text into `workspace.db` (`app_answers`). Replies Lena has already edited by hand are not overwritten; they show "An approved answer is available" instead.
 
-"Please call me" (26) is not a text answer. The row shows the call guide and links to step 5d (Calls).
+"Please call me" (26) is answered by a call. The panel shows the call guide first and links to step 5d (Calls); the short written answer ("I'll call you …") can be used as well, so a written first reply doesn't wait for the call (I23).
 
 ---
 
@@ -1153,7 +1164,7 @@ Errors say what went wrong and what to do; they don't apologise. Empty states in
 | M2 ✓ | Pipeline changes, all implemented 7 Dec: P1–P7, P9–P14, P18, P19 (sub-steps, schema and data version, keyed slots, glossary, deadline provenance, joins, plausibility checks, workspace read-back, snapshot from file names) and the Claude answers (15.1). **Must come before M3:** some numbers the app shows (the sub-steps, the confirm-link gate) are today computed only by the TypeScript drafts, and business rules must not move into the app. | M | report with counts, and the texts to read |
 | M3 ✓ | **Done 7 Dec.** Web skeleton: Vite, tokens, top bar with the four tabs, deadline bar, clock, data loading, database worker with `kumulus.db` and an empty `workspace.db`; the **Overview pane** (section 9) | M | **interim screenshots** (H5) |
 | M4 ✓ | **Done 7 Dec.** **Claims pane:** the list (tabs, sort, filters, search, multi-select), the case (section 11) with the action buttons writing to `workspace.db`, live checks, on hold, undo | L | screenshots and a short screen recording |
-| M5 | Batch mode and answer-once mode, internal handovers, the **Activity pane** with export and "Load my work" | M | |
+| M5 ✓ | **Done 7 Dec.** Batch mode and answer-once mode, internal handovers, the **Activity pane** with export and "Load my work" (decisions I20–I25) | M | |
 | M6 | **How it works** with its sub-pages: units, data flow, AI reading, evidence charts b–d, joins, checks, handbook, raw data from `kumulus.db` | M | |
 | M7 | Tests, Playwright screenshots, accessibility pass; the repo goes public and Pages goes live | S | the link |
 | M8 | Feedback round, memo (one page), work log | S | memo and record |

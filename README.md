@@ -10,8 +10,8 @@ The assignment is in [`docs/assignment.md`](docs/assignment.md). How the app is 
 
 | Part | State |
 |---|---|
-| Python pipeline `prep/` | Done (M2). 69 tests. Turns the claims export into `kumulus.db` and one JSON file for the app, and reads Lena's work back in (`--workspace`). |
-| Web app `web/` | In progress: M3 and M4 done (skeleton, workspace database, simulated clock, Overview pane, Claims pane with list, case view, actions, live checks, holds and undo; 69 tests on the real data). Next: batch mode, answer once and the Activity pane (M5). |
+| Python pipeline `prep/` | Done (M2). 72 tests. Turns the claims export into `kumulus.db` and one JSON file for the app, and reads Lena's work back in (`--workspace`). |
+| Web app `web/` | In progress: M3 to M5 done (skeleton, workspace database, simulated clock, Overview pane, Claims pane with list, case view, actions, live checks, holds and undo, batch approval, answer once, Activity pane with undo, handover and exports; 93 tests on the real data). Next: How it works (M6). |
 | Hosting | GitHub Pages once the repository is public (SPEC section 6). |
 | Memo and work log | After the app. |
 
