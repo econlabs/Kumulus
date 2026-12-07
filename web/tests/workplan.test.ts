@@ -1,8 +1,10 @@
-/** The work plan (SPEC 3, 10): steps, the pull into step 1, sorting, grouping tabs and deadline alerts. */
+/** The work plan (SPEC 3, 10): steps, the pull into step 1, sorting, the one list, deadline filters and alerts. */
 import { describe, expect, it } from 'vitest';
-import { STEP_ORDER, dueOf, hasUnconfirmedLink, stepOf, workPlan } from '../src/domain/steps';
+import { STEP_ORDER, hasUnconfirmedLink, stepOf, workPlan } from '../src/domain/steps';
 import { comparator } from '../src/domain/sorting';
-import { GROUP_TABS, groupItems, inTab, isGroupBy, sortFor } from '../src/domain/grouping';
+import { groupItems } from '../src/domain/grouping';
+import { parseFilters, passes } from '../src/domain/filters';
+import { nextOpenDue } from '../src/domain/progress';
 import { deadlineAlerts, hardDeadlinesToday, nextHardDeadline } from '../src/domain/alerts';
 import { formatTime } from '../src/domain/time';
 import { clockAt, loadData } from './support/data';
@@ -23,8 +25,8 @@ describe('work plan', () => {
 
   it('puts every item in the step the pipeline chose', () => {
     expect(countBy(items, (it) => stepOf(it))).toEqual({
-      today: 3, safety: 46, overdue: 12, batch: 58, confirm_link: 3, questions: 49, not_covered: 20, call: 18, lawyer: 4,
-      follow_up: 18, no_action: 18,
+      today: 3, safety: 46, overdue: 15, batch: 58, confirm_link: 3, questions: 49, not_covered: 20, call: 18, lawyer: 4,
+      follow_up: 15, no_action: 18,
     });
   });
 
@@ -34,7 +36,7 @@ describe('work plan', () => {
       items.filter((it) => needYou.includes(stepOf(it))).length,
       items.filter((it) => stepOf(it) === 'batch').length,
       items.filter((it) => ['follow_up', 'no_action'].includes(stepOf(it))).length,
-    ]).toEqual([155, 58, 36]);
+    ]).toEqual([158, 58, 33]);
   });
 
   it('pulls items into step 1 as the clock moves (D-12, D-14)', () => {
@@ -64,35 +66,28 @@ describe('sorting', () => {
   });
 });
 
-describe('grouping tabs', () => {
+describe('one list (I30)', () => {
   const labels = Object.fromEntries(data.summary.question_clusters.map((c) => [c.intent, c.label]));
-  const sizes = (by: (typeof GROUP_TABS)[number]['id']) =>
-    Object.fromEntries(groupItems(items, by, 'urgency', at0745, plan, { questionLabels: labels }).map((g) => [g.id, g.items.length]));
 
-  it('groups by due bucket at 07:45', () => {
-    expect(sizes('due')).toEqual({ overdue: 21, later_today: 131, tomorrow: 60, none: 37 });
+  it('groups every case by its step, in the order of the work plan', () => {
+    const groups = groupItems(items, 'plan', 'urgency', at0745, plan);
+    expect(groups.map((g) => g.id)).toEqual(STEP_ORDER);
+    expect(groups.reduce((n, g) => n + g.items.length, 0)).toBe(249);
   });
 
-  it('has three tabs: work plan, due and questions (I26)', () => {
-    expect(GROUP_TABS.map((t) => t.title)).toEqual(['Work plan', 'Due', 'Questions']);
-    expect(isGroupBy('channel')).toBe(false);
+  it('filters the 21 overdue cases the deadline bar counts, wherever they are in the plan', () => {
+    const facts = (it: (typeof items)[number]) => ({ step: stepOf(it, at0745), status: 'ready' as const, nextDue: nextOpenDue(it, nothingMet) });
+    const overdue = items.filter((it) => passes(it, facts(it), parseFilters(new URLSearchParams('due=overdue')), at0745.now));
+    expect(overdue.length).toBe(21);
+    // Since I32 the late payouts sit in step 3 with the other customers waiting too long.
+    expect(countBy(overdue, (it) => stepOf(it, at0745))).toEqual({ today: 1, safety: 1, overdue: 15, lawyer: 4 });
   });
 
-  it('sorts Due by deadline whatever the chosen sort: the most overdue first', () => {
-    const overdue = groupItems(items, 'due', 'urgency', at0745, plan).find((g) => g.id === 'overdue')!;
-    const due = overdue.items.map((it) => dueOf(it)!);
-    expect(due.every((d, i) => i === 0 || due[i - 1]! <= d)).toBe(true);
-    expect(overdue.items[0]?.id).toBe('KS-26-106590');
-    // The work plan keeps the urgency order: the hard deadline of step 1 still leads the step.
-    expect(sortFor('plan', 'urgency')).toBe('urgency');
-  });
-
-  it('lists only items with an open question under Questions, the most frequent first', () => {
+  it('groups by question type only to answer once, the most frequent first', () => {
     const q = groupItems(items, 'question', 'urgency', at0745, plan, { questionLabels: labels });
     expect([q[0]?.title, q[0]?.items.length]).toEqual(['Please call me', 26]);
-    expect(q.some((g) => g.id === 'none')).toBe(false);
     expect(q.every((g) => g.items.every((it) => it.open_questions.length > 0))).toBe(true);
-    expect(new Set(q.flatMap((g) => g.items.map((it) => it.id))).size).toBe(items.filter((it) => inTab(it, 'question')).length);
+    expect(new Set(q.flatMap((g) => g.items.map((it) => it.id))).size).toBe(items.filter((it) => it.open_questions.length > 0).length);
   });
 });
 

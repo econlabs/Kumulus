@@ -15,7 +15,7 @@ import { stepOf, type StepId } from '../../domain/steps';
 import { deadlinesMet, isDoneToday, nextOpenDue } from '../../domain/progress';
 import type { RowStatus } from '../../domain/caseState';
 import { currentReply, makeLiveCheck, replyFlags, replyStatus, type CurrentReply } from '../../domain/reply';
-import { groupItems, inTab, type Group, type GroupBy } from '../../domain/grouping';
+import { groupItems, type Group, type GroupBy } from '../../domain/grouping';
 import { parseFilters, passes, type ClaimFilters } from '../../domain/filters';
 import type { Flag, WorkItem } from '../../domain/types';
 import type { ItemState } from '../../domain/workspace';
@@ -38,7 +38,7 @@ export interface RowInfo {
 /** What the list shows (12): every case, the replies of the batch approval, or the cases with an open question. */
 export type ListMode = 'cases' | 'batch' | 'answers';
 
-/** The grouping and the cases of the two modes; the cases mode uses Lena's tab and lists everything. */
+/** The grouping and the cases of the two modes; the cases mode is the work plan with every case (I30). */
 const MODES: Record<Exclude<ListMode, 'cases'>, { group: GroupBy; keep(it: WorkItem): boolean }> = {
   batch: { group: 'plan', keep: (it) => it.lane === 'batch' },
   answers: { group: 'question', keep: (it) => it.open_questions.length > 0 },
@@ -59,7 +59,7 @@ export function useClaimsList(mode: ListMode = 'cases'): ClaimsList {
   const { workspace } = useDb();
   const clock = useClock();
   const [params] = useSearchParams();
-  const { group: tab, sort, showDone } = useClaimsPrefs();
+  const { sort, showDone } = useClaimsPrefs();
   const excluded = useBatchExclusions((s) => s.excluded);
   const filterKey = params.toString();
 
@@ -79,9 +79,9 @@ export function useClaimsList(mode: ListMode = 'cases'): ClaimsList {
       const status = done ? 'done' : statusOutOfBatch(replyStatus(it, reply, flags), out);
       rows.set(it.id, { it, step, done, status, nextDue: nextOpenDue(it, isMet), hold, excluded: out, reply, flags });
     }
-    // The cases mode lists what Lena's tab holds (Questions: only items with an open question); the modes their own set.
-    const group = mode === 'cases' ? tab : MODES[mode].group;
-    const keep = mode === 'cases' ? (it: WorkItem) => inTab(it, tab) : MODES[mode].keep;
+    // The cases mode lists every case by the work plan; the two modes their own set and grouping.
+    const group: GroupBy = mode === 'cases' ? 'plan' : MODES[mode].group;
+    const keep = mode === 'cases' ? () => true : MODES[mode].keep;
     const visible = data.work_items.filter((it) => {
       const r = rows.get(it.id)!;
       return keep(it) && (showDone || !r.done) && passes(it, r, filters, clock.now);
@@ -95,5 +95,5 @@ export function useClaimsList(mode: ListMode = 'cases'): ClaimsList {
     });
     const order = [...new Set(groups.flatMap((g) => g.items.map((it) => it.id)))];
     return { groups, rows, order, filters, total: data.work_items.length, shown: visible.length };
-  }, [data, plan, workspace, clock, filterKey, tab, sort, showDone, excluded, mode]);
+  }, [data, plan, workspace, clock, filterKey, sort, showDone, excluded, mode]);
 }

@@ -1,14 +1,28 @@
 /**
- * One work item in the list (10.2): selection, status, due countdown, customer, damage, why it is here, the policy
- * link, the reply and the channel. Columns that don't fit next to an open case are hidden (container query); the
- * row keeps status, due, customer and channel. Done rows fade.
+ * One work item in the list (10.2): selection, status, due countdown, customer, damage, why it is here and the reply.
+ * The policy link is a mark next to the claim id only where the tool made it (from the export it is the normal case);
+ * the reply shows its channel, where it comes from (Claude, a template, Lena) and how many parts are left to fill in,
+ * as icons with the words on hover (I30). Columns that don't fit next to an open case are hidden (container query);
+ * the row keeps status, due, customer and reply. Done rows fade.
  */
 import { Link } from 'react-router';
+import { FilePen, FileText, Link2, PencilLine, Repeat2, Sparkles, Unlink } from 'lucide-react';
 import type { RowInfo } from '../useClaimsList';
 import type { Step } from '../../../domain/steps';
 import { countdown, formatDue } from '../../../domain/time';
+import { openSlotCount } from '../../../domain/placeholders';
 import { ChannelIcon, RuleBadge, StatusLabel, linkLabel, replyLabel, rulesIn } from '../format';
+import { channelLabel } from '../../../copy/channels';
 import styles from './ClaimTable.module.css';
+
+/** The reply's origin as an icon: Claude, a template, Lena's edit, her own text resent, an approved answer. */
+function OriginIcon({ row }: { row: RowInfo }) {
+  const { msg, source } = row.reply;
+  if (!msg && source !== 'lena') return null;
+  const Icon =
+    source === 'lena' ? PencilLine : source === 'answers' ? FilePen : msg?.origin === 'claude' ? Sparkles : msg?.origin === 'resend_of_lena_message' ? Repeat2 : FileText;
+  return <Icon size={15} strokeWidth={1.75} aria-hidden="true" />;
+}
 
 interface ClaimRowProps {
   row: RowInfo;
@@ -28,6 +42,9 @@ export function ClaimRow({ row, now, dueNowWindow, selected, open, onSelect, sel
   const { it, status, done, nextDue } = row;
   const link = linkLabel(it);
   const reply = replyLabel(row.reply);
+  const toFill = openSlotCount(row.reply.text);
+  // The reply cell's words, for hover and screen readers: channel, origin, parts left to fill in.
+  const replyWords = [channelLabel(it.reply_channel), reply ?? 'no reply prepared'].join(' · ');
   const reason = it.reasons[0] ?? '';
   const dueClass = nextDue === null ? '' : nextDue < now ? styles.overdue : nextDue - now <= dueNowWindow ? styles.soon : '';
   return (
@@ -59,6 +76,12 @@ export function ClaimRow({ row, now, dueNowWindow, selected, open, onSelect, sel
               Step {step.n}
             </span>
           )}
+          {link.text !== 'Export' && (
+            <span className={`${styles.chip} ${link.tone === 'attention' ? styles.attention : ''}`} title={`Policy link: ${link.text}`}>
+              {link.text === 'No policy' ? <Unlink size={11} aria-hidden="true" /> : <Link2 size={11} aria-hidden="true" />}
+              {link.text === 'No policy' ? ' No policy' : link.tone === 'attention' ? ' Link to confirm' : ' Linked by tool'}
+            </span>
+          )}
           {it.duplicate_claim_ids.length > 0 && <span className={styles.chip}>+{it.duplicate_claim_ids.length} merged</span>}
           {row.hold && <span className={styles.chip}>on hold</span>}
           {row.excluded && !done && <span className={styles.chip}>out of the batch</span>}
@@ -73,10 +96,11 @@ export function ClaimRow({ row, now, dueNowWindow, selected, open, onSelect, sel
           ))}
         </span>
       </div>
-      <div role="cell" className={`${styles.link} ${link.tone === 'attention' ? styles.attention : ''}`}>{link.text}</div>
-      <div role="cell" className={styles.reply}>{reply ?? '–'}</div>
-      <div role="cell" className={styles.channel}>
+      <div role="cell" className={styles.replyCell} title={replyWords}>
         <ChannelIcon channel={it.reply_channel} />
+        <OriginIcon row={row} />
+        {toFill > 0 && <span className={styles.toFill}>{toFill}</span>}
+        <span className="visually-hidden">{replyWords}</span>
       </div>
     </div>
   );

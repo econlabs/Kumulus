@@ -6,32 +6,6 @@
   background: var(--surface);
 }
 
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-}
-
-.tab {
-  padding: 4px var(--space-3);
-  background: none;
-  border: 1px solid transparent;
-  border-bottom: 2px solid transparent;
-  color: var(--ink-2);
-  font-size: var(--size-label);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.tab:hover {
-  color: var(--ink);
-}
-
-.tab[aria-selected='true'] {
-  color: var(--ink);
-  border-bottom-color: var(--ink);
-}
-
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -77,7 +51,6 @@
 }
 
 .sort,
-.sortNote,
 .check {
   display: flex;
   align-items: center;

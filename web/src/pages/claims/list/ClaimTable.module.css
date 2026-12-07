@@ -4,7 +4,7 @@
  */
 .table {
   font-size: var(--size-label);
-  --cols: 34px 98px 150px minmax(150px, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr) 112px 120px 76px;
+  --cols: 34px 98px 150px minmax(150px, 1.2fr) minmax(0, 1fr) minmax(0, 1.8fr) 84px;
   /* Height of the column-name row; the group headers stick right below it. */
   --head-h: 30px;
 }
@@ -132,13 +132,6 @@
   padding-left: var(--space-3);
 }
 
-/* The channel icon sits under its column name, at the right edge. */
-.row .channel {
-  display: flex;
-  justify-content: flex-end;
-  padding-right: var(--space-3);
-}
-
 .due {
   white-space: nowrap;
   color: var(--ink-2);
@@ -171,7 +164,8 @@
 
 .ids {
   display: flex;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
   color: var(--ink-3);
   font-size: var(--size-small);
   white-space: nowrap;
@@ -201,12 +195,25 @@
   gap: 4px;
 }
 
-.link,
-.reply {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* The reply: channel, origin and the number of parts left to fill in, as marks (I30). */
+.replyCell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-right: var(--space-3);
   color: var(--ink-2);
+}
+
+.toFill {
+  min-width: 18px;
+  padding: 0 4px;
+  background: var(--attention-bg);
+  border: 1px solid var(--attention-border);
+  color: var(--attention-text);
+  font-size: var(--size-small);
+  font-weight: 700;
+  text-align: center;
 }
 
 .attention {
@@ -217,14 +224,12 @@
 /* Next to an open case the list is narrow: keep status, due, customer and channel. */
 @container claimlist (max-width: 900px) {
   .table {
-    --cols: 34px 98px 150px minmax(0, 1fr) 76px;
+    --cols: 34px 98px 150px minmax(0, 1fr) 84px;
   }
 
   .hWide,
   .damage,
-  .why,
-  .link,
-  .reply {
+  .why {
     display: none;
   }
 }

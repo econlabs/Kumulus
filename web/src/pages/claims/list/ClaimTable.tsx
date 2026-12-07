@@ -29,21 +29,26 @@ interface ClaimTableProps {
   selectNoun?: string;
   /** A group to scroll to the top of the list (the question type being answered, 12.2). */
   focusGroup?: string | null;
-  /** Shows each row's work-plan step: on in every grouping but the work plan, so the urgency order stays readable (I26). */
+  /** Shows each row's work-plan step: on where the list isn't grouped by the work plan (answer once). */
   showStep?: boolean;
+  /** Which list the collapsed groups belong to ("plan" or "question"), so each keeps its own. */
+  collapseScope?: string;
 }
 
 const readyOnly = (row: RowInfo) => row.status === 'ready';
 
-/** The columns of a row (10.2) with the class that hides a header cell when the list is narrow (container query). */
+/**
+ * The columns of a row (10.2) with the class that hides a header cell when the list is narrow (container query).
+ * The policy link and the reply's origin are small marks (I30): the link only where the tool made it, the reply as
+ * icons next to its channel, so "Why here" gets the room.
+ */
 const COLUMNS: [name: string, cls?: string][] = [
-  ['Select', 'hSelect'], ['Status'], ['Due'], ['Customer'], ['Damage', 'hWide'], ['Why here', 'hWide'],
-  ['Policy link', 'hWide'], ['Reply', 'hWide'], ['Channel', 'hChannel'],
+  ['Select', 'hSelect'], ['Status'], ['Due'], ['Customer'], ['Damage', 'hWide'], ['Why here', 'hWide'], ['Reply', 'hChannel'],
 ];
 
 export function ClaimTable({
   list, openId, now, dueNowWindow, selection, onSelect, groupAction, canSelect = readyOnly, selectNoun = 'ready', focusGroup = null,
-  showStep = false,
+  showStep = false, collapseScope = 'plan',
 }: ClaimTableProps) {
   const { plan } = useData();
   const navigate = useNavigate();
@@ -54,7 +59,7 @@ export function ClaimTable({
     tableRef.current?.querySelector(`[data-group="${CSS.escape(focusGroup)}"]`)?.scrollIntoView({ block: 'start' });
   }, [focusGroup]);
   const { search } = useLocation();
-  const { group: tab, collapsed, toggleCollapsed } = useClaimsPrefs();
+  const { collapsed, toggleCollapsed } = useClaimsPrefs();
 
   /** A click anywhere on a row opens its case, except on its controls (the name is the link for the keyboard). */
   const onRowClick = (e: MouseEvent<HTMLDivElement>) => {
@@ -64,7 +69,7 @@ export function ClaimTable({
     if (id) navigate({ pathname: `/claims/${id}`, search });
   };
   const isCollapsed = (g: Group) => {
-    const key = `${tab}:${g.id}`;
+    const key = `${collapseScope}:${g.id}`;
     // "On hold" starts collapsed; a click toggles it like any other group.
     return g.id === ON_HOLD_GROUP ? !collapsed.includes(key) : collapsed.includes(key);
   };
@@ -102,7 +107,7 @@ export function ClaimTable({
                     aria-label={`Select all ${ready.length} ${selectNoun} in ${g.title}`}
                     title={ready.length ? `Select all ${ready.length} ${selectNoun}` : `No row in this group is ${selectNoun}`}
                   />
-                  <button type="button" className={styles.groupToggle} onClick={() => toggleCollapsed(`${tab}:${g.id}`)} aria-expanded={!folded}>
+                  <button type="button" className={styles.groupToggle} onClick={() => toggleCollapsed(`${collapseScope}:${g.id}`)} aria-expanded={!folded}>
                     {folded ? <ChevronRight size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
                     <span className={styles.groupTitle}>{g.title}</span>
                     <span className={`${styles.groupCount} tabular`}>{g.items.length}</span>

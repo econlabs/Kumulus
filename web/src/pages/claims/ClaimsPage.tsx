@@ -11,7 +11,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { useData } from '../../data/context';
 import { useDb } from '../../db/context';
 import { useClock } from '../../state/useClock';
-import { GROUP_TABS, type Group, type GroupBy } from '../../domain/grouping';
+import type { Group } from '../../domain/grouping';
 import { useClaimsPrefs } from '../../state/claimsPrefs';
 import { clampShare } from '../../state/listSplit';
 import { useBatchExclusions } from '../../state/batchExclusions';
@@ -128,22 +128,9 @@ export function ClaimsPage() {
     [list.rows, checkSelected, info.readOnly, clusters, mode, cluster, workspace.answers],
   );
 
-  // A link may ask for a grouping (`?group=due` from the deadline bar and the Overview's tiles): switch the tab to
-  // it and drop it from the URL, so the tab stays Lena's to change.
-  const setGroup = useClaimsPrefs((st) => st.setGroup);
-  const tab = useClaimsPrefs((st) => st.group);
   // How wide the list is next to an open case; clamped again here, in case an old preference is out of bounds.
   const listShare = clampShare(useClaimsPrefs((st) => st.listShare));
   const setListShare = useClaimsPrefs((st) => st.setListShare);
-  useEffect(() => {
-    const asked = params.get('group');
-    if (!asked) return;
-    if (GROUP_TABS.some((t) => t.id === asked)) setGroup(asked as GroupBy);
-    const next = new URLSearchParams(params);
-    next.delete('group');
-    setParams(next, { replace: true });
-  }, [params, setParams, setGroup]);
-
   // Keyboard shortcuts, except while typing.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -177,7 +164,7 @@ export function ClaimsPage() {
   const exclude = useBatchExclusions((st) => st.exclude);
   const inBatch = useMemo(() => new Set(splitBatch(list.rows.values()).included.map((r) => r.it.id)), [list.rows]);
 
-  // In the two modes the list is grouped for the task; its title replaces the grouping tabs (12).
+  // In the two modes the list is grouped for the task, under its title (12).
   const modeTitle =
     mode === 'answers'
       ? { title: 'Answer once.', detail: 'Cases with an open question, by question type.' }
@@ -215,7 +202,8 @@ export function ClaimsPage() {
             dueNowWindow={clock.dueNowWindow}
             groupAction={groupAction}
             focusGroup={cluster?.intent ?? null}
-            showStep={mode === 'answers' || (mode === null && tab !== 'plan')}
+            showStep={mode === 'answers'}
+            collapseScope={mode === 'answers' ? 'question' : 'plan'}
             {...(mode === 'batch'
               ? // In batch approval a ticked box means "in the batch"; unticking takes the reply out (12.1).
                 { selection: inBatch, onSelect: (ids: string[], on: boolean) => exclude(ids, !on), canSelect: batchSelectable, selectNoun: 'in the batch' }

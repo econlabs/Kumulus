@@ -100,27 +100,21 @@ test('the line between list and case can be dragged, moved with the keyboard and
   expect(errors).toEqual([]);
 });
 
-test('three tabs; Due sorts by deadline; the Overview opens the cases at the storm place', async ({ page }) => {
+test('one list; the overdue count filters it; the Overview opens the cases at the storm place', async ({ page }) => {
   const errors = consoleErrors(page);
   await open(page, 'claims');
-  const tabs = page.getByRole('tablist', { name: 'Group by' }).getByRole('tab');
-  await expect(tabs).toHaveText(['Work plan', 'Due', 'Questions']);
+  // One list, the work plan: no grouping tabs (I30).
+  await expect(page.getByRole('tablist', { name: 'Group by' })).toHaveCount(0);
+  await expect(page.getByRole('rowgroup', { name: '1 Due now' })).toBeVisible();
   // The column names stand once above the groups and stay in view while the list scrolls.
   const header = page.getByRole('columnheader', { name: 'Why here' });
   await expect(header).toBeVisible();
   await page.locator('#claims-list > div').last().evaluate((el) => el.scrollBy(0, 3000));
   await expect(header).toBeInViewport();
-  // Due: the list is by deadline, so the most overdue case leads the overdue group, and the sort menu gives way.
-  await tabs.filter({ hasText: 'Due' }).click();
-  await expect(page.getByText('Sorted by due time')).toBeVisible();
-  const overdue = page.getByRole('rowgroup', { name: 'Overdue' });
-  await expect(overdue.getByRole('row').nth(1)).toContainText('Andrea Eder');
-  await expect(overdue.getByRole('row').nth(1)).toContainText('Step 3');
-  // Questions: only cases with an open question, so no "No open question" group.
-  await tabs.filter({ hasText: 'Questions' }).click();
-  await expect(page.getByRole('rowgroup', { name: 'Please call me' })).toBeVisible();
-  await expect(page.getByRole('rowgroup', { name: 'No open question' })).toHaveCount(0);
-  await tabs.filter({ hasText: 'Work plan' }).click();
+  // The deadline bar's overdue count opens exactly those cases, still grouped by the work plan.
+  await page.getByRole('link', { name: '21 work items overdue' }).click();
+  await expect(page.getByText('21 of 249 work items')).toBeVisible();
+  await expect(page.getByRole('rowgroup', { name: '3 Customers waiting too long' })).toBeVisible();
   // The Overview names the place with many storm cars and opens exactly its cases.
   await open(page, '');
   await page.getByRole('link', { name: 'Show the 31 cases' }).click();
