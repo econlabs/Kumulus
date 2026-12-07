@@ -14,10 +14,11 @@ export type Team = 'personenschaden' | 'workshop' | 'team_lead' | 'dekra';
 /** The pipeline's internal recipients as workspace teams (app_internal.to_team). */
 const TEAM_OF: Record<string, Team> = { personenschaden_team: 'personenschaden', workshop: 'workshop', team_lead: 'team_lead' };
 
+/** Every prepared message to another party reads "Send to …" (Max, 7 Dec); the dialog shows what goes out. */
 const HANDOVER_LABEL: Record<Team, string> = {
-  personenschaden: 'Hand over to the Personenschaden team',
-  workshop: 'Send the Reparaturfreigabe to the workshop',
-  team_lead: 'Ask the team lead to extend the rental',
+  personenschaden: 'Send to the Personenschaden team',
+  workshop: 'Send to the workshop',
+  team_lead: 'Send to the team lead',
   dekra: 'Send to Dekra',
 };
 
@@ -88,7 +89,7 @@ export function requiredActions(it: WorkItem, ws: WorkspaceView, buttons: CaseBu
   for (const b of buttons) {
     if (b.id === 'handover') out.push({ label: b.label, done: b.sentAt !== null });
     else if (b.id === 'link') out.push({ label: `Confirm or reject the policy link of ${b.claimId}`, done: b.decision !== null });
-    else if (b.id === 'lawyer') out.push({ label: 'Answer the lawyer', done: sent('lawyer') });
+    else if (b.id === 'lawyer') out.push({ label: 'Send to the lawyer', done: sent('lawyer') });
     else if (b.id === 'log_call' && b.suggested) out.push({ label: 'Call the customer and log it', done: sent('customer', 'call') });
     else if (b.id === 'checked') out.push({ label: 'Mark it checked, nothing to do', done: false });
   }

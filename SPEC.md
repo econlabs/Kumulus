@@ -207,7 +207,7 @@ Max described the app; Claude proposed refinements with reasons; Max accepted al
 | I8 | Claims pane | List on the left, the case on the right, as Max described, with these refinements: the list is grouped by work-plan step; multi-select and batch approval; the case opens with "what to do" before the history; the reply box is prefilled with the checked suggestion and checked live; concrete handbook actions instead of a generic "forward"; on hold only with a reason and a date; after each action the next case opens, with undo; "Send (simulated)"; keyboard shortcuts. Sections 10 and 11. | Each refinement saves clicks or removes a way to make a mistake (reasons in section 11). |
 | I9 | Batch approval and answer once | Modes of the Claims pane (`#/claims/batch`, `#/claims/answers`), not separate pages | The work stays in one place, and Lena never leaves the list. |
 | I11 | New data onsite: the clock and where the update runs | **Decided 6 Dec.** The time of new data is part of its file name, e.g. `data/extra/2026-07-14 1100 new messages.xlsx`; the pipeline moves the snapshot to the latest such time, prints it, and `--snapshot` overrides it (P19). Rows later than the snapshot are still reported (P16). Live in the session the update runs on Max's laptop (pipeline and local app, seconds); afterwards a push updates the shared link through CI. The clock slider (D-3) then runs from the new snapshot to the later of Wed 08:00 and snapshot + 24 hours. | Explicit and the same locally and in CI. A typo can't move the clock silently, because the run prints the new snapshot. |
-| I10 | Lawyer letters | The handbook names no team for an Anspruchsschreiben, so the case offers "Answer the lawyer (Lena decides)" and no invented forwarding target. | Handbook gaps stay visible (B3). |
+| I10 | Lawyer letters | The handbook names no team for an Anspruchsschreiben, so the case offers "Send to the lawyer (Lena decides)" and no invented forwarding target. | Handbook gaps stay visible (B3). |
 
 ### 4.4 Decisions from the final review (with Max, 6 Dec, night)
 
@@ -711,19 +711,19 @@ At the bottom: "Previous", "Next", and "Undo the last action".
 
 ### 11.2 The action buttons
 
-Every button writes one action into `workspace.db` (section 14.1) and, where it produces a message, the message itself. "Done today" says whether the action completes the step this item needs today (I6, section 14.5).
+Every button writes one action into `workspace.db` (section 14.1) and, where it produces a message, the message itself. The required actions are dark (primary), the optional ones under "If needed" light; a prepared message to another party always reads "Send to …" (Max, 7 Dec). "Done today" says whether the action completes the step this item needs today (I6, section 14.5).
 
 | Button | Handbook | Shown when | Writes to `workspace.db` | Done today |
 |---|---|---|---|---|
 | Send (simulated) | R7 and every check | a customer reply is suggested or written | `app_messages` (channel, recipient, text, provenance, check result) + `send_reply` | yes, when the customer reply is the step |
 | Send n selected (simulated) | autonomy policy | items selected in the batch group | one `send_reply` per item, sharing a `batch_id` | yes |
 | Log call | D-9 | the customer asked for a call, is vulnerable, or Lena chooses to call | `log_call` with a short note; counts as the first reply | yes |
-| Hand over to the Personenschaden team | R2 (within 24 hours) | a person may be hurt | `app_internal` (to the team, text, due 17:12 for KS-26-104111) + `send_internal` | yes, it is the step |
-| Send the Reparaturfreigabe to the workshop | R3 | a workshop estimate and an assessor figure exist; **enabled only if the estimate is at most 10 % above the assessor figure** (€3,860 against €3,910 for KS-26-104234 ✓) | `app_internal` to the workshop | yes (hard deadline 12:00) |
-| Ask the team lead to extend the rental | Mobility cover (day 14) | the rental reaches day 14 | `app_internal` to the team lead | yes (hard deadline 23:59) |
+| Send to the Personenschaden team | R2 (within 24 hours) | a person may be hurt | `app_internal` (to the team, text, due 17:12 for KS-26-104111) + `send_internal` | yes, it is the step |
+| Send to the workshop (Reparaturfreigabe) | R3 | a workshop estimate and an assessor figure exist; **enabled only if the estimate is at most 10 % above the assessor figure** (€3,860 against €3,910 for KS-26-104234 ✓) | `app_internal` to the workshop | yes (hard deadline 12:00) |
+| Send to the team lead (rental extension) | Mobility cover (day 14) | the rental reaches day 14 | `app_internal` to the team lead | yes (hard deadline 23:59) |
 | Send to Dekra | R6 | the handbook check says "may exceed €2,000 or cost unclear" and no Dekra report or appointment exists | `app_internal` to Dekra | no, the customer reply stays the step |
 | Offer Klarsicht | R5 | broken glass or water inside | makes sure the Klarsicht paragraph is in the reply (adds it if missing) | with the reply |
-| Answer the lawyer (Lena decides) | I10 | an Anspruchsschreiben | `app_messages` to the lawyer; never batch | yes, when it is due |
+| Send to the lawyer (Lena decides) | I10 | an Anspruchsschreiben | `app_messages` to the lawyer; never batch | yes, when it is due |
 | Confirm or reject the policy link | D-11 | the link is medium confidence | `app_link_decisions`; confirming lifts `LINK_UNCONFIRMED`; **rejecting** moves the case to "Policy not found: ask the customer", with a reply that asks for the policy number and names neither car nor plate (I18) | no, it unlocks the reply |
 | Not the same damage | R4, I18 | the case merges two claims | `app_actions` (`split`, with Lena's reason); the case shows both claims separately as "split by Lena"; the next pipeline run (P18) makes the second claim its own case | no |
 | Put on hold | – | always | `app_item_state` = on hold, **with a reason and a date (both required)** | yes |

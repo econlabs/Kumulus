@@ -1,8 +1,9 @@
 /**
  * The action buttons of a case (11.2): the steps the handbook fixes, so Lena clicks instead of writing. Only the
  * buttons that apply are shown (caseButtons.ts); each writes one action into workspace.db. Actions that need words
- * or a date open a dialog first. The required ones (Max, 7 Dec: "are they optional?") stand first, large and centred,
- * with how many there are; hold, close, split and reopen follow under "If needed".
+ * or a date open a dialog first. The required ones (Max, 7 Dec: "are they optional?") stand first, large, centred
+ * and dark (primary), with how many there are; hold, close, split and reopen follow light under "If needed". A
+ * prepared message to another party always reads "Send to …".
  */
 import { useState } from 'react';
 import { Link2, Phone, Send, Scissors, CirclePause, Archive, Check, RotateCcw, Undo2, Scale } from 'lucide-react';
@@ -99,10 +100,10 @@ export function ActionBar({ it, ws, buttons, clock, isMet, readOnly, actions, on
           {handover.map((b) =>
             b.sentAt !== null ? (
               <span key={b.team} className={styles.sent}>
-                <Check size={14} aria-hidden="true" /> {b.label.replace(/^(Send|Hand over|Ask)/, (w) => ({ Send: 'Sent', 'Hand over': 'Handed over', Ask: 'Asked' })[w] ?? w)}, {formatDueShort(b.sentAt, clock.now)}
+                <Check size={14} aria-hidden="true" /> {b.label.replace(/^Send/, 'Sent')}, {formatDueShort(b.sentAt, clock.now)}
               </span>
             ) : (
-              <Button key={b.team} className={styles.big} icon={<Send size={17} aria-hidden="true" />} disabled={readOnly || Boolean(b.disabled)} title={b.disabled ?? undefined} onClick={() => start({ kind: 'handover', button: b }, b.message?.text ?? dekraRequest(it))}>
+              <Button key={b.team} variant="primary" className={styles.big} icon={<Send size={17} aria-hidden="true" />} disabled={readOnly || Boolean(b.disabled)} title={b.disabled ?? undefined} onClick={() => start({ kind: 'handover', button: b }, b.message?.text ?? dekraRequest(it))}>
                 {b.label}
               </Button>
             ),
@@ -116,7 +117,7 @@ export function ActionBar({ it, ws, buttons, clock, isMet, readOnly, actions, on
                 </span>
               ) : b.id === 'link' ? (
                 <span key={b.claimId} className={styles.pair}>
-                  <Button className={styles.big} icon={<Link2 size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => void actions.confirmLink(it, b.claimId)}>
+                  <Button variant="primary" className={styles.big} icon={<Link2 size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => void actions.confirmLink(it, b.claimId)}>
                     Confirm policy link
                   </Button>
                   <Button variant="quiet" disabled={readOnly} onClick={() => start({ kind: 'reject', claimId: b.claimId })}>
@@ -126,17 +127,17 @@ export function ActionBar({ it, ws, buttons, clock, isMet, readOnly, actions, on
               ) : null,
             )}
           {lawyer && (
-            <Button className={styles.big} icon={<Scale size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'lawyer' })}>
-              Answer the lawyer
+            <Button variant="primary" className={styles.big} icon={<Scale size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'lawyer' })}>
+              Send to the lawyer
             </Button>
           )}
           {callAsked && (
-            <Button className={styles.big} icon={<Phone size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'call' })}>
+            <Button variant="primary" className={styles.big} icon={<Phone size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'call' })}>
               Call the customer and log it
             </Button>
           )}
           {has('checked') && (
-            <Button className={styles.big} icon={<Check size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => void finish(() => actions.checked([it]), true)}>
+            <Button variant="primary" className={styles.big} icon={<Check size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => void finish(() => actions.checked([it]), true)}>
               Checked, nothing to do
             </Button>
           )}
@@ -192,7 +193,7 @@ export function ActionBar({ it, ws, buttons, clock, isMet, readOnly, actions, on
               {open.button.deadlineKind ? `Meets the deadline "${deadlineName(open.button.deadlineKind)}".` : 'Meets no deadline; the customer reply stays the step.'}
             </>
           }
-          confirm="Send handover"
+          confirm={`${open.button.label} (simulated)`}
           blocked={text.trim() ? null : 'The handover needs a text.'}
           onConfirm={() =>
             void finish(
@@ -227,7 +228,7 @@ export function ActionBar({ it, ws, buttons, clock, isMet, readOnly, actions, on
           open
           onOpenChange={(o) => !o && setOpen(null)}
           wide
-          title="Answer the lawyer"
+          title="Send to the lawyer"
           description={
             <>
               The handbook names no team for an <Term term="Anspruchsschreiben" />, so you decide (I10). Check who the claimant is before confirming anything (R1).
