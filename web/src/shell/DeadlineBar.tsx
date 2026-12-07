@@ -1,8 +1,8 @@
 /**
- * The deadline bar (D-13), directly under the top bar on every pane: how many work items are overdue and which hard
- * deadline comes next, with its countdown. It uses the dark announcement bar of the design reference (17.1), so the
+ * The deadline bar, directly under the top bar on every pane: how many work items are overdue and which hard
+ * deadline comes next, with its countdown. It uses the dark announcement bar of the design reference, so the
  * most important line of the day sits where the design reserves space for announcements. The overdue count opens the
- * list filtered to exactly those cases (I30), the deadline its case.
+ * list filtered to exactly those cases, the deadline its case.
  */
 import { Link } from 'react-router';
 import { CircleAlert, CircleCheck } from 'lucide-react';

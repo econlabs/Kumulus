@@ -1,4 +1,4 @@
-/* 12-column grid at 1440 px with a 24 px gutter (17.6); rows sized so the pane fits 1440 × 900 without scrolling. */
+/* 12-column grid at 1440 px with a 24 px gutter; rows sized so the pane fits 1440 × 900 without scrolling. */
 .grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));

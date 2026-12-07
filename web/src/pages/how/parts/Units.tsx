@@ -1,6 +1,6 @@
 /**
- * Part 2, claims and work items (SPEC 16.1, I2): why every count in the app is in work items, with the event types and
- * the export statuses of the claims, which the Overview leaves out (I4, I7).
+ * Part 2, claims and work items: why every count in the app is in work items, with the event types and
+ * the export statuses of the claims, which the Overview leaves out.
  */
 import { useMemo } from 'react';
 import { useData } from '../../../data/context';

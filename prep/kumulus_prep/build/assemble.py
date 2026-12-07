@@ -1,11 +1,11 @@
-"""Assemble the JSON document the app loads (``kumulus_data.json``, data contract in SPEC 7.2).
+"""Assemble the JSON document the app loads (``kumulus_data.json``, data contract in).
 
     meta            snapshot, workday start, handler, storm, versions, config sections, source files
     rules           handbook texts, thresholds (from config.yaml), autonomy policy, lanes, cover logic, check
-                    patterns and question types (P6), matching weights, reading schema, glossary (P7)
+                    patterns and question types, matching weights, reading schema, glossary
     summary         the counts (summary.py), the batch criteria (batch.py), the handbook ledger totals and Lena's baseline
     deadlines       the hard deadlines and the overdue replies and payouts, by due time
-    work_items      the ranked work items, each with its case facts (``facts``, SPEC I29) and its handbook ledger
+    work_items      the ranked work items, each with its case facts (``facts``) and its handbook ledger
     claims          every claim with its work item, duplicate-of and policy link
     policies        every policy
     orphan_messages how each message without a claim was linked
@@ -24,7 +24,7 @@ from .batch import batch_summary
 from .summary import drafts_summary, lane_summary, queue_summary, question_clusters, replies_summary
 
 # The sections of the rules the app needs: handbook texts, numbers and switches, autonomy, lanes, cover logic,
-# the check patterns and question types (live checks, P6), matching weights, the reading schema and the glossary (P7).
+# the check patterns and question types (live checks), matching weights, the reading schema and the glossary.
 _EXPORTED_RULES = ("handbook", "thresholds", "autonomy", "lanes", "coverage", "checks", "intents", "intent_handling",
                    "matching", "reading", "glossary", "config", "workspace")
 
@@ -49,8 +49,8 @@ def plain(row: dict | None) -> dict | None:
 
 
 def _work_items_for_json(items: list[dict], rules: dict) -> list[dict]:
-    """The work items as exported: loader rows replaced by plain dicts, the case facts as JSON (I29), the
-    handbook ledger added (P15), judged on those facts."""
+    """The work items as exported: loader rows replaced by plain dicts, the case facts as JSON, the
+    handbook ledger added, judged on those facts."""
     work_items = []
     for it in items:
         it = dict(it)
@@ -65,7 +65,7 @@ def _work_items_for_json(items: list[dict], rules: dict) -> list[dict]:
 
 
 def claim_next_due(claim_id: str, item: dict) -> dict | None:
-    """The next deadline of one claim, with its rule, source and why (P11).
+    """The next deadline of one claim, with its rule, source and why.
 
     A claim's own earliest deadline; a merged duplicate has none of its own (it gets one reply, on the kept
     claim), so it shows the work item's next deadline, marked ``via_work_item``.
@@ -127,7 +127,7 @@ def assemble(ds, rules: dict, now: datetime, matches: dict, orphan_links: list[d
             "timezone": rules["snapshot"]["timezone"], "storm": storm,
             "language_note": "Customer messages are English translations of German originals.",
         },
-        # P6, P7: the app's live checks, glossary tooltips and How it works read the same rules as the pipeline.
+        # the app's live checks, glossary tooltips and How it works read the same rules as the pipeline.
         "rules": {k: rules[k] for k in _EXPORTED_RULES},
         "summary": summary,
         "deadlines": _deadline_list(items),

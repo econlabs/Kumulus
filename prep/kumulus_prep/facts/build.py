@@ -41,7 +41,7 @@ def build_all_case_facts(ds: Dataset, groups: list[ClaimGroup], matches: dict[st
     for link in orphan_links:
         if link["claim_id"]:
             orphans_by_claim[link["claim_id"]].append(ds.messages[link["message_id"]])
-    # Car brands of all policies, for the brands named in the customer's texts (P14, check 10).
+    # Car brands of all policies, for the brands named in the customer's texts (check 10).
     brands = sorted({p["vehicle"].split()[0] for p in ds.policies.values() if p.get("vehicle")})
     return [build_case_facts(ds, g, matches, [m for c in g.members for m in orphans_by_claim.get(c, [])],
                              rules, now, brands) for g in groups]

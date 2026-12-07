@@ -1,6 +1,6 @@
 /**
- * [[LENA: …]] slots in suggested replies (P4 adds the question type as a key: [[LENA#flat_amount: …]]).
- * Answer once (decision D6): one approved answer fills every open slot with that key.
+ * [[LENA: …]] slots in suggested replies (a question's slot carries its type as a key: [[LENA#flat_amount: …]]).
+ * Answer once: one approved answer fills every open slot with that key.
  */
 
 const SLOT = /\[\[LENA(?:#([a-z_]+))?:\s*([\s\S]*?)\]\]/g;
@@ -51,7 +51,7 @@ export interface SlotParts {
 
 /**
  * Split a slot's prompt (as the pipeline writes it) so the case can show the question, the note and the suggestion
- * on their own, and put the suggestion into the field ready to take over (Max, 7 Dec).
+ * on their own, and put the suggestion into the field ready to take over.
  */
 export function slotParts(prompt: string): SlotParts {
   let rest = prompt.trim();

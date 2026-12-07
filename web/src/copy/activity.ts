@@ -1,5 +1,5 @@
 /**
- * The words of the Activity pane (14.6): the names of the kinds of work and one line per action saying what Lena
+ * The words of the Activity pane: the names of the kinds of work and one line per action saying what Lena
  * did. Team and party names come from rules.json ("workspace"), question labels from the pipeline.
  */
 import type { WorkspaceRules } from '../domain/types';

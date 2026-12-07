@@ -1,4 +1,4 @@
-/** The summary of the day (14.6): done today, closed, on hold with their dates, what went out, and the one number. */
+/** The summary of the day: done today, closed, on hold with their dates, what went out, and the one number. */
 import { Link } from 'react-router';
 import type { WorkItem } from '../../domain/types';
 import { formatDay, formatTime, type Minutes } from '../../domain/time';

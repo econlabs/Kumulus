@@ -1,5 +1,5 @@
 /**
- * Makes the loaded data available to every screen, and shows the loading and error states (SPEC 5.4).
+ * Makes the loaded data available to every screen, and shows the loading and error states.
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { DataLoadError, loadData, type LoadedData } from './load';

@@ -1,6 +1,6 @@
 /**
- * Answer once (SPEC 12.2, decision D6): one answer per question type, filled into every reply that has an open
- * part of that type ([[LENA#intent: …]], P4).
+ * Answer once: one answer per question type, filled into every reply that has an open
+ * part of that type ([[LENA#intent: …]]).
  *
  * Which replies an answer reaches, and what it would do to each of them, is worked out here from the pipeline's
  * prepared texts, Lena's work and the live check. Approving writes nothing into the replies themselves: the reply
@@ -64,7 +64,7 @@ export interface AnswerPreview {
 }
 
 /**
- * The live check of a draft answer on every reply it would fill (14.4): the prepared text with the other approved
+ * The live check of a draft answer on every reply it would fill: the prepared text with the other approved
  * answers and this draft filled in, checked like any text Lena edits. A data gate (LINK_UNCONFIRMED) stays.
  */
 export function previewAnswer(items: WorkItem[], ws: WorkspaceView, intent: string, draft: string, live: TextCheck): AnswerPreview {

@@ -1,6 +1,6 @@
 /**
  * The Claims list for the clock and Lena's work: every item with its step, status and next open deadline, filtered
- * by the URL's filters, grouped by the chosen tab and sorted (SPEC 10). Recomputed when anything it depends on moves.
+ * by the URL's filters, grouped by the chosen tab and sorted. Recomputed when anything it depends on moves.
  * In batch approval and answer once (12) the list shows the cases of the task, grouped for it.
  */
 import { useMemo } from 'react';
@@ -41,7 +41,7 @@ export interface RowInfo {
 /** What the list shows (12): every case, the replies of the batch approval, or the cases with an open question. */
 export type ListMode = 'cases' | 'batch' | 'answers';
 
-/** The grouping and the cases of the two modes; the cases mode is the work plan with every case (I30). */
+/** The grouping and the cases of the two modes; the cases mode is the work plan with every case. */
 const MODES: Record<Exclude<ListMode, 'cases'>, { group: GroupBy; keep(it: WorkItem): boolean }> = {
   batch: { group: 'plan', keep: (it) => it.lane === 'batch' },
   answers: { group: 'question', keep: (it) => it.open_questions.length > 0 },

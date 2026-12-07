@@ -85,7 +85,7 @@
   font-size: var(--size-small);
 }
 
-/* The status as a wide banner under the name (Max, 7 Dec): centred, large, in the status colour. */
+/* The status as a wide banner under the name: centred, large, in the status colour. */
 .banner {
   display: grid;
   justify-items: center;

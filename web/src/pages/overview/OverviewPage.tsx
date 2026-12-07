@@ -1,6 +1,6 @@
 /**
- * The Overview pane (SPEC 9): what lies ahead today and how far Lena is. No single claims, only the summary; every
- * element leads to the work it counts (I7). Everything fits on one screen at 1440 × 900 (G1), and the clock moves
+ * The Overview pane: what lies ahead today and how far Lena is. No single claims, only the summary; every
+ * element leads to the work it counts. Everything fits on one screen at 1440 × 900, and the clock moves
  * every number on it.
  */
 import { useMemo } from 'react';

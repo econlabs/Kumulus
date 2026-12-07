@@ -3,8 +3,8 @@
 ``LEDGER`` names every rule with its title and the draft flags that break it. When a pending AI draft
 carries one of those flags with severity "block", the entry becomes a violation, whatever the rule's own
 evaluation said: that draft must not be sent as it is. The rule's own evaluation for the case stays in
-``case_status`` and ``case_why`` (Max, 7 Dec: a red "violated" above a reply that is ready was the AI draft's,
-not the case's), so the case view shows the case and names the AI draft separately.
+``case_status`` and ``case_why`` (a "violated" that is the AI draft's must not stand over a case whose reply is
+ready), so the case view shows the case and names the AI draft separately.
 """
 
 from __future__ import annotations

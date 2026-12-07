@@ -48,7 +48,7 @@
   background: var(--chart-single);
 }
 
-/* Only the data end of a bar is rounded (2 px, 17.6); the baseline stays square. */
+/* Only the data end of a bar is rounded (2 px); the baseline stays square. */
 .end {
   border-radius: 0 2px 2px 0;
 }

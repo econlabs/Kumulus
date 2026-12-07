@@ -1,6 +1,6 @@
 /**
- * The head of a case (11.1, 1): customer, claim and merged reports, then the case's status as a wide banner with what
- * it means (Max, 7 Dec: the status is the first thing to see), then car and policy with the link chip (its evidence
+ * The head of a case: customer, claim and merged reports, then the case's status as a wide banner with what
+ * it means, then car and policy with the link chip (its evidence
  * on hover), the coverage line with German terms explained, the next open deadline and what has been done so far.
  */
 import { Tooltip } from 'radix-ui';
@@ -35,7 +35,7 @@ const STATUS_LEAD: Record<RowStatus, string> = {
  * The status of the case as a wide banner: icon and word, then why, from the same function as the list's status
  * (reply.ts replyNeeds). The status word is about the reply; how many required actions are still open is said under
  * it, so "Ready" never hides a Dekra request still to send. The actions themselves stand once, in the card that
- * follows (I31).
+ * follows.
  */
 function StatusBanner({ status, reasons, openRequired }: { status: RowStatus; reasons: string[]; openRequired: number }) {
   const Icon = STATUS_ICON[status];

@@ -1,5 +1,5 @@
 /**
- * Lena's work as the domain modules see it: the rows of workspace.db (SPEC 14.1, A6), read by the database
+ * Lena's work as the domain modules see it: the rows of workspace.db, read by the database
  * layer (src/db) and turned into plain values with times in wall-clock minutes. Undone rows are never here.
  */
 import type { Minutes } from './time';
@@ -58,7 +58,7 @@ export interface LoggedAction {
   payload: Record<string, unknown>;
 }
 
-/** An answer Lena approved once for a question type (D6): it fills every open slot with this key (P4). */
+/** An answer Lena approved once for a question type: it fills every open slot with this key. */
 export interface ApprovedAnswer {
   intent: string;
   text: string;
@@ -67,7 +67,7 @@ export interface ApprovedAnswer {
 }
 
 /**
- * One row of the whole record (Activity, 14.6): every action, also the undone ones and the undo actions, with the
+ * One row of the whole record (Activity): every action, also the undone ones and the undo actions, with the
  * message or handover it produced.
  */
 export interface ActivityEntry {
@@ -76,7 +76,7 @@ export interface ActivityEntry {
   /** The work item the action was recorded on; null for an approved answer. */
   itemId: string | null;
   claimId: string | null;
-  /** Every claim of the case at the time (I18): finds the case again after new data. */
+  /** Every claim of the case at the time: finds the case again after new data. */
   claimIds: string[];
   /** The case the action belongs to in this data (its own, or the one that now holds its claims), or null. */
   caseId: string | null;
@@ -108,18 +108,18 @@ export interface WorkspaceView {
   dataVersion: string | null;
   /** Actions that still stand (undo actions not counted). */
   actions: number;
-  /** The simulated time of Lena's latest action: the clock can't move back behind it (I18). */
+  /** The simulated time of Lena's latest action: the clock can't move back behind it. */
   lastActionAt: Minutes | null;
   messages: SentMessage[];
   handovers: Handover[];
   states: Map<string, ItemState>;
-  /** Policy link decisions by claim id (D-11). */
+  /** Policy link decisions by claim id. */
   links: Map<string, 'confirmed' | 'rejected'>;
   /** Lena's current text per case while she edits (app_texts). */
   texts: Map<string, string>;
   /** The actions that still stand, oldest first. */
   log: LoggedAction[];
-  /** Approved answers by question type (D6). */
+  /** Approved answers by question type. */
   answers: Map<string, ApprovedAnswer>;
   /** The whole record, oldest first: undone actions and undo actions included (Activity). */
   activity: ActivityEntry[];

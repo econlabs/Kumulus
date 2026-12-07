@@ -1,5 +1,5 @@
 /**
- * The workspace contract end to end (P18): a workspace.db written by the app's own write functions is read back by
+ * The workspace contract end to end: a workspace.db written by the app's own write functions is read back by
  * the pipeline (`python -m kumulus_prep --workspace`). Runs where Python and the pipeline's requirements are
  * installed (locally, the pipeline job); skipped elsewhere.
  */

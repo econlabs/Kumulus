@@ -1,5 +1,5 @@
 /**
- * Where the storm cars stood (SPEC F11, I26). Many cars at one address can be assessed in one Dekra visit on site
+ * Where the storm cars stood. Many cars at one address can be assessed in one Dekra visit on site
  * instead of one appointment each; that is a proposal for the team lead, so the Overview names the place once
  * instead of a tab grouping the list by district every day.
  *

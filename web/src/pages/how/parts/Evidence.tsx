@@ -1,6 +1,6 @@
 /**
- * Part 8, evidence (SPEC 16.1): the queue clean-up, the checks against Lena's own decisions as a 2 × 2 table, and the
- * three charts that moved here from the Overview (I7): the storm's intake per hour, where the claims go, and why the
+ * Part 8, evidence: the queue clean-up, the checks against Lena's own decisions as a 2 × 2 table, and the
+ * three charts that moved here from the Overview: the storm's intake per hour, where the claims go, and why the
  * AI drafts are blocked. Each chart can be read as a table.
  */
 import { useMemo, useState } from 'react';

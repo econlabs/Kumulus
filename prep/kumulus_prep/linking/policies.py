@@ -24,7 +24,7 @@ _POLICY_FIELD = {"plate": "plate", "phone": "holder_phone", "email": "holder_ema
 def score_candidates(ids: dict[str, dict], index: PolicyIndex, rules: dict) -> dict[str, dict]:
     """Score every policy that shares an identifier with the claim.
 
-    Returns {policy_id: {score, evidence, fuzzy, points}}; ``points`` is the breakdown shown on screen (P12):
+    Returns {policy_id: {score, evidence, fuzzy, points}}; ``points`` is the breakdown shown on screen:
     [{identifier, on_claim, on_policy, points, note}], one entry per identifier that matched.
     """
     w = rules["matching"]["weights"]
@@ -88,7 +88,7 @@ def _match_claim(ds: Dataset, cid: str, c: dict, cands: dict, rules: dict) -> Po
     if c.get("policy_id") and c["policy_id"] in ds.policies:
         pid = c["policy_id"]
         info = cands.get(pid, {"score": 0, "evidence": [], "fuzzy": None, "points": []})
-        # Linked in the export; the identifiers are scored as a cross-check (P12).
+        # Linked in the export; the identifiers are scored as a cross-check.
         match = PolicyMatch(cid, pid, "export", "high", info["score"], info["evidence"], points=info["points"],
                             runner_up=next(((p, i["score"]) for p, i in ranked if p != pid), None))
         if info["score"] == 0:

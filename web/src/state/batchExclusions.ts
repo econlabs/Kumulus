@@ -1,5 +1,5 @@
 /**
- * Replies Lena took out of the batch approval to read on their own (SPEC 12.1). They wait in their step as "Needs
+ * Replies Lena took out of the batch approval to read on their own. They wait in their step as "Needs
  * you" until she ticks them again or sends them from the case.
  *
  * Kept for this window only: taking a reply out is a way of working through the batch, not a decision about the

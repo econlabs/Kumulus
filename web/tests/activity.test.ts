@@ -1,4 +1,4 @@
-/** The record of the day (SPEC 14.6): kinds, the undo rule, filters, re-attaching after new data, CSV, handover. */
+/** The record of the day: kinds, the undo rule, filters, re-attaching after new data, CSV, handover. */
 import { describe, expect, it } from 'vitest';
 import { activityCsv, audienceOf, canUndo, caseResolver, kindOf, parseActivityFilters, passesActivity } from '../src/domain/activity';
 import { handoverText } from '../src/domain/handover';
@@ -67,7 +67,7 @@ describe('filters', () => {
   });
 });
 
-describe('after new data (I18)', () => {
+describe('after new data', () => {
   it('finds the case by its claims, else reports it not found', () => {
     const resolve = caseResolver(data, items);
     const merged = data.work_items.find((it) => it.duplicate_claim_ids.length)!;
@@ -78,7 +78,7 @@ describe('after new data (I18)', () => {
   });
 });
 
-describe('re-attaching Lena\'s rows (I18)', () => {
+describe('re-attaching Lena\'s rows', () => {
   it('moves rows to the case that now holds their claims and keeps the rest in Activity as not found', async () => {
     const merged = data.work_items.find((it) => it.duplicate_claim_ids.length)!;
     const { db } = await newWorkspace();
@@ -103,7 +103,7 @@ describe('CSV', () => {
   });
 });
 
-describe('handover (E4)', () => {
+describe('handover', () => {
   it('lists open work by step, hard deadlines left, holds and notes', async () => {
     const ws = await morning();
     const now = toMin('2026-07-14T09:00');

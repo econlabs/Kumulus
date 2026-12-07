@@ -1,5 +1,5 @@
 /**
- * The log (14.6): one row per action, newest first, with the simulated time (the real time on hover), the case and
+ * The log: one row per action, newest first, with the simulated time (the real time on hover), the case and
  * customer (a link that opens it), what was done, the text that went out, the batch, and Undo while nothing later
  * on the same case depends on it. Filters by kind, audience, step and batch live in the URL.
  */

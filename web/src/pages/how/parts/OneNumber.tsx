@@ -1,5 +1,5 @@
 /**
- * Part 9, the one number (SPEC 13, decision C3): what it counts, where it stands at the clock, why this number, and
+ * Part 9, the one number: what it counts, where it stands at the clock, why this number, and
  * how Kumulus would measure it in production.
  */
 import { useOverview } from '../../../state/useOverview';

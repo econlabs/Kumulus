@@ -145,9 +145,9 @@ function toActivity(r: Record<string, unknown>): ActivityEntry {
 const sameCase: CaseResolver = (itemId) => itemId;
 
 /**
- * The workspace rows as the domain's view. Each row is attached to the case that holds it in this data (I18): its
+ * The workspace rows as the domain's view. Each row is attached to the case that holds it in this data: its
  * own case, or the one that now holds any of its claims after new data. Rows whose case is gone leave the view;
- * Activity still lists them as "not found in the new data" (14.2).
+ * Activity still lists them as "not found in the new data".
  */
 export function toWorkspaceView(rows: WorkspaceRows, resolve: CaseResolver = sameCase): WorkspaceView {
   /** Re-attach a row that has a work item id and the claim ids of its action; null when its case is gone. */

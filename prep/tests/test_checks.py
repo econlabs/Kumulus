@@ -24,7 +24,7 @@ def test_suggested_replies_never_carry_blocking_flags():
     for it in data()["work_items"]:
         for m in it["suggested_messages"]:
             if m["to"] == "customer":
-                # The link gate (LINK_UNCONFIRMED, D-11) is about the data, not the text; Lena lifts it in the app.
+                # The link gate (LINK_UNCONFIRMED) is about the data, not the text; Lena lifts it in the app.
                 # Resends of Lena's own message also strip R1 cover/amount flags (quoted prior wording).
                 assert not [f for f in m["check"]["flags"] if f["severity"] == "block" and not f.get("gate")], \
                     (it["id"], m["check"])

@@ -1,10 +1,10 @@
 /**
- * Lena's actions on cases (SPEC 11.2, 14.1): each one becomes a NewAction for workspace.db, written by the worker in
+ * Lena's actions on cases: each one becomes a NewAction for workspace.db, written by the worker in
  * one transaction. After writing, the workspace is re-read, a toast repeats the verb with "Undo" for 10 seconds, and
- * the caller may open the next case (I8).
+ * the caller may open the next case.
  *
  * The texts and checks come from the pipeline or from Lena; this module only records what she did, when (the
- * simulated clock) and on which claims (I18).
+ * simulated clock) and on which claims.
  */
 import { useCallback } from 'react';
 import { useData } from '../../data/context';
@@ -127,7 +127,7 @@ export function useActions() {
           ' (simulated)',
       );
     },
-    /** A call counts as the first reply (D-9); the note is what Lena agreed with the customer. */
+    /** A call counts as the first reply; the note is what Lena agreed with the customer. */
     logCall: (it: WorkItem, note: string) =>
       record(
         [make(it, { type: 'log_call', message: { channel: 'call', toParty: 'customer', recipient: it.customer.phone, subject: null, body: note, provenance: 'lena', check: { verdict: 'ok', flags: [], open_slots: 0 } } })],
@@ -135,7 +135,7 @@ export function useActions() {
       ),
     /** A handover to a team, workshop or Dekra, naming the deadline it meets. */
     handover: (it: WorkItem, h: HandoverPayload) => record([make(it, { type: 'send_internal', handover: h })], 'Handover sent'),
-    /** A message to the lawyer (I10); Lena writes it, it meets the lawyer's deadline. */
+    /** A message to the lawyer; Lena writes it, it meets the lawyer's deadline. */
     answerLawyer: (it: WorkItem, body: string, recipient: string | null) =>
       record(
         [make(it, { type: 'send_reply', message: { channel: 'email', toParty: 'lawyer', recipient, subject: `Your letter about claim ${it.id}`, body, provenance: 'lena', check: { verdict: 'ok', flags: [], open_slots: 0 }, answersDeadline: 'lawyer_response' } })],
@@ -151,7 +151,7 @@ export function useActions() {
     reopen: (it: WorkItem) => record([make(it, { type: 'reopen' })], 'Reopened'),
     checked: (items: WorkItem[]) => record(items.map((it) => make(it, { type: 'checked' })), items.length === 1 ? 'Checked, nothing to do' : `Checked ${items.length} items, nothing to do`),
     discardDraft: (it: WorkItem, draftId: string) => record([make(it, { type: 'discard_ai_draft', draftId })], 'AI draft discarded'),
-    /** Approve an answer once for a question type (D6): it fills every open slot with this key (P4). */
+    /** Approve an answer once for a question type: it fills every open slot with this key. */
     approveAnswer: (intent: string, text: string, replies: number) =>
       record(
         [{ type: 'approve_answer', itemId: null, claimIds: [], intent, text, atSim: fromMin(clock.now), dataVersion }],

@@ -1,5 +1,5 @@
 /**
- * The frame of every pane (SPEC 8): top bar (wordmark, the four tabs, the clock, "My work"), the deadline bar, any
+ * The frame of every pane: top bar (wordmark, the four tabs, the clock, "My work"), the deadline bar, any
  * notice about storage or data, the pane itself, and the footer.
  */
 import { useLayoutEffect, useRef } from 'react';
@@ -20,7 +20,7 @@ import { DeadlineBar } from './DeadlineBar';
 import { Footer } from './Footer';
 import styles from './Shell.module.css';
 
-/** Notices about where Lena's work is kept and which data it was made on (14.2). */
+/** Notices about where Lena's work is kept and which data it was made on. */
 function Notices() {
   const { data } = useData();
   const { info } = useDb();

@@ -1,5 +1,5 @@
 /**
- * Raw data (SPEC 16.5, G4), `#/how/data/:tab`: the export as it was imported into kumulus.db, read from its `raw_*`
+ * Raw data, `#/how/data/:tab`: the export as it was imported into kumulus.db, read from its `raw_*`
  * tables in the browser, so the view shows exactly what the pipeline worked from. One tab per sheet (and the README),
  * plus the deadlines the tool found. Search, a filter per column, ids that link across, and badges where the tool
  * added something (a policy it linked, a message it attached to its claim).

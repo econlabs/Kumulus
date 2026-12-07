@@ -1,5 +1,5 @@
 /**
- * The findings of the export (SPEC section 1, F1–F11) as numbers computed from the pipeline's output, for How it
+ * The findings of the export as numbers computed from the pipeline's output, for How it
  * works. Nothing here is typed in by hand: every count is read from the summary or counted over the work items, so
  * the page stays true when the data changes.
  */
@@ -26,7 +26,7 @@ export interface Findings {
   /** F4 */
   stormNotCovered: number;
   stormNotCoveredDraftsSayCovered: number;
-  /** F5: the hard deadlines of the snapshot's day. */
+  /** the hard deadlines of the snapshot's day. */
   hardToday: { title: string; due: Minutes; itemId: string }[];
   /** F6 */
   orphanReplies: number;
@@ -40,7 +40,7 @@ export interface Findings {
   openQuestions: number;
   questionTypes: number;
   topQuestions: { label: string; count: number }[];
-  /** F9: storm first replies (R7). */
+  /** storm first replies (R7). */
   firstReplies: number;
   firstDue: Minutes | null;
   dueBySnapshotMidnight: number;
@@ -48,7 +48,7 @@ export interface Findings {
   lastDue: Minutes | null;
   /** F10 */
   lena: KumulusData['summary']['lena_baseline'];
-  /** F11: the place where most storm cars stood. */
+  /** the place where most storm cars stood. */
   biggestPlace: { place: string; count: number; mustNotDrive: number } | null;
 }
 
@@ -93,7 +93,7 @@ export function findings(data: KumulusData): Findings {
     orphanFrom: orphanTimes[0] ?? null,
     orphanTo: orphanTimes.at(-1) ?? null,
     mustNotDriveStorm: storm.filter((it) => it.signals.must_not_drive).length,
-    // The pipeline marks every other open point of a do-not-drive item with "Also open: …" (I13).
+    // The pipeline marks every other open point of a do-not-drive item with "Also open: …".
     safetyWithMore: safety.filter((it) => it.reasons.some((r) => r.startsWith('Also open'))).length,
     safetySimple: safety.filter((it) => !it.reasons.some((r) => r.startsWith('Also open'))).length,
     openQuestions: s.question_clusters.reduce((n, c) => n + c.count, 0),

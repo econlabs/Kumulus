@@ -1,5 +1,5 @@
 /**
- * The active filters as removable chips, with "Clear all" (10.4). Removing one changes the URL, so the browser's back
+ * The active filters as removable chips, with "Clear all". Removing one changes the URL, so the browser's back
  * button brings it back.
  */
 import { X } from 'lucide-react';

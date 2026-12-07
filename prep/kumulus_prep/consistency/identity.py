@@ -47,7 +47,7 @@ def claim_vs_policy(facts: dict) -> list[dict]:
 
 
 def voice_vs_claim(facts: dict, rules: dict) -> list[dict]:
-    """2: what the voice agent captured against the claim, field by field (P13)."""
+    """2: what the voice agent captured against the claim, field by field."""
     records = facts["records"]
     out = []
     for cid in facts["case"]["members"]:

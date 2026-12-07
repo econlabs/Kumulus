@@ -1,6 +1,6 @@
 /**
  * A full-page state while the app loads, or when it can't: what is happening, what went wrong and what fixes it.
- * Errors say what went wrong and what to do; they don't apologise (17.7).
+ * Errors say what went wrong and what to do; they don't apologise.
  */
 import styles from './LoadScreen.module.css';
 

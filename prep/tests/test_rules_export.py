@@ -1,5 +1,5 @@
-"""What the app gets from the pipeline besides the work items: keyed slots (P4), the check patterns and
-question types (P6), the glossary (P7), config notes, and the confirmed net amounts (P9)."""
+"""What the app gets from the pipeline besides the work items: keyed slots, the check patterns and
+question types, the glossary, config notes, and the confirmed net amounts."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from support import data  # noqa: E402  (support puts prep/ on the path)
 
 
 def test_question_slots_are_keyed_and_match_the_clusters():
-    """P4: every open question becomes a slot keyed by its type in the template; the count per key equals the
+    """Every open question becomes a slot keyed by its type in the template; the count per key equals the
     cluster size. (A Claude text may answer a question directly; its template is kept as template_text.)"""
     d = data()
     keys = Counter(m_.group(1) for it in d["work_items"] for m in it["suggested_messages"]
@@ -27,7 +27,7 @@ def test_question_slots_are_keyed_and_match_the_clusters():
 
 
 def test_rules_for_the_app_are_exported():
-    """P6, P7: the live checks, the glossary and How it works read the same rules as the pipeline."""
+    """The live checks, the glossary and How it works read the same rules as the pipeline."""
     rules = data()["rules"]
     for key in ("checks", "intents", "glossary", "reading", "matching", "thresholds", "config"):
         assert key in rules, key
@@ -35,7 +35,7 @@ def test_rules_for_the_app_are_exported():
 
 
 def test_every_german_term_on_screen_has_a_glossary_entry():
-    """P7: German words in what the screens show (tags, titles, reasons, coverage, actions) are in the glossary."""
+    """German words in what the screens show (tags, titles, reasons, coverage, actions) are in the glossary."""
     d = data()
     terms = {t["term"] for t in d["rules"]["glossary"]["terms"]}
     shown = []
@@ -50,6 +50,6 @@ def test_every_german_term_on_screen_has_a_glossary_entry():
 
 
 def test_repair_approval_says_both_amounts_are_net():
-    """P9: the net amounts are confirmed; no assumption is left on the deadline."""
+    """The net amounts are confirmed; no assumption is left on the deadline."""
     (d,) = [x for x in data()["deadlines"] if x["kind"] == "repair_approval"]
     assert "both net (confirmed)" in d["detail"] and "assumption" not in d

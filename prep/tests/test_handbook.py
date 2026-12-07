@@ -1,4 +1,4 @@
-"""The handbook ledger (SPEC P15): every rule for every work item."""
+"""The handbook ledger: every rule for every work item."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def test_handbook_r6_uses_the_case_facts_amounts():
 
 
 def test_case_status_is_the_rule_without_the_ai_drafts():
-    """I31: a pending AI draft that breaks a rule makes it a violation; the case's own result stays apart."""
+    """A pending AI draft that breaks a rule makes it a violation; the case's own result stays apart."""
     items = data()["work_items"]
     entries = [e for it in items for e in it["rule_checks"]]
     assert all(e["case_status"] in ("action", "ok", "not_applicable") for e in entries)

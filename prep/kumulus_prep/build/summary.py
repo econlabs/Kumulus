@@ -50,7 +50,7 @@ def lane_summary(rules: dict, items: list[dict]) -> dict:
                   "claims": sum(len(it["claim_ids"]) for it in items if it["lane"] == lane),
                   "storm_work_items": sum(1 for it in storm_items if it["lane"] == lane)}
            for lane in rules["lanes"]["order"]}
-    # Steps 5a-5e (P3).
+    # Steps 5a-5e.
     subs = rules["lanes"]["review_sub_lanes"]
     out["review"]["sub_lanes"] = {s: {"label": subs["labels"][s],
                                       "work_items": sum(1 for it in items if it.get("sub_lane") == s)}

@@ -1,5 +1,5 @@
 /**
- * Deadline alerts (D-13): what the deadline bar under the top bar shows on every pane. Nothing due may go
+ * Deadline alerts: what the deadline bar under the top bar shows on every pane. Nothing due may go
  * unnoticed: every open deadline that is overdue or due within the due-now window, hard deadlines first.
  */
 import type { WorkItem } from './types';

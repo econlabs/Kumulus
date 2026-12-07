@@ -1,10 +1,10 @@
 /**
- * The state of one case for the Claims pane (SPEC 10.2, 11): its prepared customer reply, the flags that still
+ * The state of one case for the Claims pane: its prepared customer reply, the flags that still
  * apply to it, and the names of the row statuses (needs you, ready, blocked, done). The status itself depends on
  * the reply as it stands now and is decided in reply.ts.
  *
  * The pipeline checked every prepared reply. Two things can change it in the app: Lena confirms the policy links
- * the pipeline gated (D-11 lifts LINK_UNCONFIRMED), or she edits the text (the live check runs on her text).
+ * the pipeline gated (confirming the link lifts LINK_UNCONFIRMED), or she edits the text (the live check runs on her text).
  */
 import type { Flag, SuggestedMessage, WorkItem } from './types';
 import type { WorkspaceView } from './workspace';
@@ -19,12 +19,12 @@ export function internalMessages(it: WorkItem): SuggestedMessage[] {
   return it.suggested_messages.filter((m) => m.to !== 'customer');
 }
 
-/** True once Lena confirmed every policy link of the item that needed confirming (D-11). */
+/** True once Lena confirmed every policy link of the item that needed confirming. */
 export function linksConfirmed(it: WorkItem, ws: WorkspaceView): boolean {
   return it.unconfirmed_links.every((claimId) => ws.links.get(claimId) === 'confirmed');
 }
 
-/** A policy link of the item that Lena rejected, or null: the case then asks the customer for the policy (I18). */
+/** A policy link of the item that Lena rejected, or null: the case then asks the customer for the policy. */
 export function rejectedLink(it: WorkItem, ws: WorkspaceView): string | null {
   return it.unconfirmed_links.find((claimId) => ws.links.get(claimId) === 'rejected') ?? null;
 }

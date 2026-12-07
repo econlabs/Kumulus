@@ -5,7 +5,7 @@ same rows). Foreign keys point into the raw layer, so ``PRAGMA foreign_key_check
 derived row belongs to a real claim, message, draft or policy.
 """
 
-# The AI reading of the inbound texts (SPEC P17): one row per text, one row per stated parameter, and the
+# The AI reading of the inbound texts: one row per text, one row per stated parameter, and the
 # comparison with the rule-based detectors.
 READING_SCHEMA = """
 DROP VIEW IF EXISTS v_unread_texts;
@@ -54,7 +54,7 @@ CREATE TABLE tool_message_links (
     claim_id TEXT REFERENCES raw_claims(claim_id),
     method TEXT, via_noreply INTEGER, sent_at TEXT, sender TEXT, notes_json TEXT);
 
--- Every join of the run (P12, P13): policy links, message links, merges and call links, with their status.
+-- Every join of the run: policy links, message links, merges and call links, with their status.
 CREATE TABLE tool_joins (
     kind TEXT NOT NULL CHECK (kind IN ('policy_link', 'message_link', 'merge', 'call_link')),
     from_id TEXT NOT NULL, to_id TEXT, method TEXT, score INTEGER, confidence TEXT, points TEXT,
@@ -75,7 +75,7 @@ CREATE TABLE tool_work_item_claims (
     work_item_id TEXT NOT NULL REFERENCES tool_work_items(work_item_id),
     role TEXT NOT NULL CHECK (role IN ('kept', 'merged')), duplicate_reason TEXT);
 
--- Every deadline of every work item, with its rule, the state at the snapshot and where it comes from (P11).
+-- Every deadline of every work item, with its rule, the state at the snapshot and where it comes from.
 CREATE TABLE tool_deadlines (
     id INTEGER PRIMARY KEY,
     work_item_id TEXT NOT NULL REFERENCES tool_work_items(work_item_id),
@@ -85,7 +85,7 @@ CREATE TABLE tool_deadlines (
     source_type TEXT NOT NULL CHECK (source_type IN ('computed', 'text', 'mixed')), source_from TEXT NOT NULL,
     quote TEXT, why TEXT NOT NULL);
 
--- Plausibility checks between sources (P14): every comparison that is not simply "ok".
+-- Plausibility checks between sources: every comparison that is not simply "ok".
 CREATE TABLE tool_consistency (
     work_item_id TEXT NOT NULL REFERENCES tool_work_items(work_item_id),
     check_no INTEGER NOT NULL, name TEXT NOT NULL, field TEXT, a TEXT, b TEXT,
@@ -97,7 +97,7 @@ CREATE TABLE tool_draft_checks (
     work_item_id TEXT NOT NULL REFERENCES tool_work_items(work_item_id),
     verdict TEXT NOT NULL, category TEXT, flags_json TEXT NOT NULL);
 
--- The handbook ledger (SPEC P15): every rule evaluated for every work item.
+-- The handbook ledger: every rule evaluated for every work item.
 CREATE TABLE tool_rule_checks (
     work_item_id TEXT NOT NULL REFERENCES tool_work_items(work_item_id),
     rule TEXT NOT NULL, applies INTEGER NOT NULL,
@@ -106,7 +106,7 @@ CREATE TABLE tool_rule_checks (
     why TEXT NOT NULL, evidence TEXT, source TEXT, drafts_breaking_json TEXT,
     PRIMARY KEY (work_item_id, rule));
 
--- The case facts (SPEC I29, Stage A): what the data states about each damage event, structured, one row per
+-- The case facts (Stage A): what the data states about each damage event, structured, one row per
 -- section (case, policy, lena, workshop, lawyer, rental, amounts, reading, mentions). Every decision of the run
 -- reads these facts; the customer section is in kumulus_data.json as the work item's signals.
 CREATE TABLE tool_case_facts (

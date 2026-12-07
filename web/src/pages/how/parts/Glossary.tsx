@@ -1,4 +1,4 @@
-/** Part 12, the German terms (P7, G2): the handbook glossary, as every tooltip in the app shows it. */
+/** Part 12, the German terms: the handbook glossary, as every tooltip in the app shows it. */
 import { useData } from '../../../data/context';
 import styles from './parts.module.css';
 

@@ -26,7 +26,7 @@ def repair_approval(workshop: dict, T: dict, now: datetime) -> list[dict]:
         estimate = r["estimate_eur"]
         ratio = estimate / assessor if estimate and assessor else None
         if ratio is not None:
-            # P9: both figures are net (confirmed by the case owner), so they compare directly.
+            # both figures are net (confirmed by the case owner), so they compare directly.
             within = ratio <= 1 + tol
             detail = (f"Estimate {fmt_eur(estimate)} vs assessor {fmt_eur(assessor)}, both net (confirmed): "
                       f"{(ratio - 1) * 100:+.1f}%, {'within' if within else 'ABOVE'} the "

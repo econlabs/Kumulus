@@ -1,4 +1,4 @@
-"""Optional (B1): let a model write the texts through the API instead of Claude in the chat session.
+"""Optional: let a model write the texts through the API instead of Claude in the chat session.
 
 ``python -m kumulus_prep.answers --generate`` sends the contexts in batches with the same instructions Claude
 followed (prep/claude/prompts/answers.md) and collects the answers in the notes format; the command line then

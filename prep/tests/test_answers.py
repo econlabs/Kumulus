@@ -1,5 +1,5 @@
-"""Claude-written texts (SPEC P5, 15.4): stale guard, checks, provenance, never sent without Lena; and the
-optional API path (B1) with a stub."""
+"""Claude-written texts: stale guard, checks, provenance, never sent without Lena; and the
+optional API path with a stub."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def test_a_stale_or_blocked_text_is_dropped():
 
 
 def test_api_generation_writes_the_same_format():
-    """B1: --generate with a stubbed API writes an answers file the merge accepts (no network, no key)."""
+    """--generate with a stubbed API writes an answers file the merge accepts (no network, no key)."""
     from kumulus_prep import llm
     from kumulus_prep.answers.__main__ import main
     notes = {a["key"]: a for a in json.loads(Path(ANSWERS_FILE).read_text(encoding="utf-8"))["answers"]}

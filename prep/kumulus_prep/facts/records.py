@@ -62,6 +62,6 @@ def case_records(ds: Dataset, g: ClaimGroup, matches: dict[str, PolicyMatch], or
         "orphans": [record(m) for m in orphans],
         "calls": calls,
         "drafts": {cid: ds.drafts_by_claim.get(cid, []) for cid in g.members},
-        # Lena's work read back from workspace.db (P18), or None: structured rows, filtered by the judges per case.
+        # Lena's work read back from workspace.db, or None: structured rows, filtered by the judges per case.
         "workspace": ds.workspace,
     }

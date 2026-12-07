@@ -1,4 +1,4 @@
-"""What the AI reading adds to an item (SPEC P17, I15), and what contradicting sources do (P14), applied
+"""What the AI reading adds to an item, and what contradicting sources do, applied
 before and after the lane decision.
 
 Before: deadlines that only the AI reading found are added to the item. What the reading found, and which
@@ -64,7 +64,7 @@ def apply_reading_to_lane(lane: str, reasons: list[str], sig: dict, deadlines: l
         if lane in _UNSEEN_LANES:
             lane = "review"
         reasons.append(unread_reason(unread))
-    # A deadline only the AI found is hard and must be checked by a person (I15).
+    # A deadline only the AI found is hard and must be checked by a person.
     ai_dl = [d for d in deadlines if d["kind"] == "text_deadline"]
     if ai_dl and lane in _UNSEEN_LANES:
         lane = "review"
@@ -81,7 +81,7 @@ def apply_reading_to_lane(lane: str, reasons: list[str], sig: dict, deadlines: l
 
 
 def apply_conflicts_to_lane(lane: str, reasons: list[str], consistency: list[dict]) -> str:
-    """P14: sources that contradict each other add the reason "Sources contradict: ..." and keep the item out
+    """Sources that contradict each other add the reason "Sources contradict: ..." and keep the item out
     of the batch (a batch item goes to review; every other lane already has a person look). Returns the lane."""
     conflicts = [e for e in consistency if e["result"] == "conflict"]
     if not conflicts:

@@ -1,4 +1,4 @@
-"""The plausibility checks by number (as in SPEC 16.3), and the record every comparison produces."""
+"""The plausibility checks by number (as in), and the record every comparison produces."""
 
 from __future__ import annotations
 

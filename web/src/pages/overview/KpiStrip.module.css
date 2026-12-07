@@ -30,7 +30,7 @@ a.tile:hover {
   color: var(--ink-2);
 }
 
-/* Tile value: semibold proportional figures (9.3). */
+/* Tile value: semibold proportional figures. */
 .value {
   font-size: 30px;
   font-weight: 600;

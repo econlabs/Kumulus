@@ -89,7 +89,7 @@ def _promises(flags: list, text: str, ctx: dict, C: dict) -> None:
 
 
 def _mobility(flags: list, text: str, ctx: dict, C: dict) -> None:
-    """MOB: a sentence that offers a rental car the facts don't back (7 Dec).
+    """MOB: a sentence that offers a rental car the facts don't back.
 
     Before, any mention of a rental car was flagged, also the pipeline's own handbook paragraph and a correct "no
     rental car from us". Now a sentence that refuses one (rules.json rental_refused) is fine, and an offer is fine
@@ -153,8 +153,8 @@ def _injury(flags: list, text: str, sig: dict, C: dict) -> None:
 def _asking_text(text: str, C: dict) -> str:
     """The text without the clauses that acknowledge what the customer sent ("Thank you for the sketch").
 
-    A document named in such a clause is thanked for, not asked for (7 Dec: "Thank you for sending the description
-    and sketch" was flagged as asking again for the sketch). Only the clause goes, from the phrase to the next comma
+    A document named in such a clause is thanked for, not asked for ("Thank you for sending the description and
+    sketch" doesn't ask for the sketch again). Only the clause goes, from the phrase to the next comma
     or end of sentence, so "Thank you for reporting it, please send photos" still asks. Phrases: rules.json
     checks.acknowledges_receipt.
     """
@@ -232,7 +232,7 @@ def check_draft(text: str, ctx: dict, rules: dict) -> list[dict]:
     flags: list[dict] = []
     full = text or ""
     # A [[LENA: ...]] slot is an instruction to Lena, not text the customer reads: the rules check the text around
-    # it (7 Dec: the hint in a mobility slot raised a MOB flag). Only the open-question check reads the slots,
+    # it (a hint in a mobility slot raises no MOB flag). Only the open-question check reads the slots,
     # because a slot that quotes a question counts as handling it; Lena's filled-in words are checked as usual.
     text = re.sub(r"\[\[LENA(?:#[a-z_]+)?:.*?\]\]", " ", full, flags=re.S)
     _duplicate(flags, ctx)

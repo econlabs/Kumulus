@@ -1,4 +1,4 @@
-"""Plausibility checks between sources (SPEC P14): does the data contradict itself?
+"""Plausibility checks between sources: does the data contradict itself?
 
 Data from a voice agent, forms, customers, the claims team and the export can disagree. Every run compares
 sources that describe the same fact, for every work item, and records each comparison:

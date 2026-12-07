@@ -1,4 +1,4 @@
-/* Batch approval (12.1): read from the promise down to the one button. */
+/* Batch approval: read from the promise down to the one button. */
 .panel {
   display: grid;
   gap: var(--space-5);

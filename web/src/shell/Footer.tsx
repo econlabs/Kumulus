@@ -1,4 +1,4 @@
-/** The footer on every pane: what this is (H4). */
+/** The footer on every pane: what this is. */
 import styles from './Footer.module.css';
 
 export function Footer() {

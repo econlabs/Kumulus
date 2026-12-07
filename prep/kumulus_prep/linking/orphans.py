@@ -3,7 +3,7 @@
 Customers who reply to the noreply@ notification send messages without a claim. Two methods are always
 tried: a claim number in the subject or body, and the sender's e-mail or phone belonging to a policy
 holder whose claim was opened before the message (the latest such claim if there are several). The claim
-number wins; the link records both methods and whether they agree (P12). The message gets ``claim_ref``
+number wins; the link records both methods and whether they agree. The message gets ``claim_ref``
 and ``link_method``; any doubt goes into the link's notes.
 """
 
@@ -40,7 +40,7 @@ def link_orphan_messages(ds: Dataset, matches: dict[str, PolicyMatch]) -> list[d
         if msg.get("claim_id"):
             notes.append(f"The export names claim {msg['claim_id']}, which isn't in the data.")
 
-        # Both methods are always tried, so the link shows whether they agree (P12).
+        # Both methods are always tried, so the link shows whether they agree.
         # 1. A claim number the customer wrote.
         named = [c for c in CLAIM_ID_RX.findall(text) if c in ds.claims]
         by_number = named[0] if named else None

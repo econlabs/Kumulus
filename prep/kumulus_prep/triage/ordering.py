@@ -1,9 +1,9 @@
 """Sort the work items into Lena's order and number them (``rank``).
 
-The lanes follow ``rules.json -> lanes.order`` (D-2), review in the order of its sub-steps 5a-5e. Within a lane:
+The lanes follow ``rules.json -> lanes.order``, review in the order of its sub-steps 5a-5e. Within a lane:
 
     today      strictly by the clock of the hard deadline (12:00, 17:12, 23:59)
-    safety     the simple do-not-drive replies first, then those with more open (I13); then attention
+    safety     the simple do-not-drive replies first, then those with more open; then attention
     overdue,   by due day, then attention (injury, vulnerable, chasers ...), then due time
     review
     others     attention first, then due time

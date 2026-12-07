@@ -1,6 +1,6 @@
 name: Checks
 
-# Run by hand only (Actions -> Checks -> Run workflow), when Max asks for it (7 Dec): the pipeline's tests, the data
+# Run by hand (Actions -> Checks -> Run workflow): the pipeline's tests, the data
 # build with the check of the AI reading file, then the web app's typecheck, lint, tests (on that data), build and
 # end-to-end tests at 1440 x 900. The pipeline's tests run in a job of their own, side by side with the web checks.
 # Deploying is the workflow "Deploy" on every push to main; it doesn't wait for these checks.

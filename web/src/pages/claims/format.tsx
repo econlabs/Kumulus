@@ -12,7 +12,7 @@ import styles from './format.module.css';
 
 export const STATUS_ICON = { needs_you: TriangleAlert, ready: CircleCheck, blocked: OctagonAlert, done: Check } as const;
 
-/** Status with icon and label (never colour alone, 17.3). */
+/** Status with icon and label (never colour alone). */
 export function StatusLabel({ status, compact = false }: { status: RowStatus; compact?: boolean }) {
   const Icon = STATUS_ICON[status];
   return (
@@ -37,7 +37,7 @@ export function ChannelIcon({ channel }: { channel: ReplyChannel }) {
   );
 }
 
-/** "Export", "Tool, high 10", "Tool, medium 4", "No policy" (P12). */
+/** "Export", "Tool, high 10", "Tool, medium 4", "No policy". */
 export function linkLabel(it: WorkItem): { text: string; tone: 'plain' | 'attention' } {
   const m = it.policy_matches[it.master_claim_id];
   if (!m || m.method === 'unresolved' || !m.policy_id) return { text: 'No policy', tone: 'attention' };
@@ -56,7 +56,7 @@ export function replyLabel(reply: CurrentReply): string | null {
   return open ? `${label} · ${open} to fill` : label;
 }
 
-/** Rule ids named in a reason ("(R5)", "(D-11)", "(MOB)"), for badges. */
+/** Rule ids named in a reason ("(R5)", "", "(MOB)"), for badges. */
 export function rulesIn(text: string): string[] {
   return [...new Set([...text.matchAll(/\b(R[1-7]|MOB|D-\d+|I\d+)\b/g)].map((m) => m[1]!))];
 }

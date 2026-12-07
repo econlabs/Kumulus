@@ -1,9 +1,9 @@
 /**
- * The option of chart a, "Deadlines per hour" (SPEC 9.4): Lena's day from the start of work to the next morning.
+ * The option of chart a, "Deadlines per hour": Lena's day from the start of work to the next morning.
  *
  * One column per hour, each work item counted once at its earliest deadline, stacked into answered in time (good),
  * open (neutral) and missed (critical). Hard deadlines are diamonds with their name; a copper line marks "now".
- * Times are wall-clock minutes shown as UTC (useUTC), so no viewer's time zone moves a deadline (7.3).
+ * Times are wall-clock minutes shown as UTC (useUTC), so no viewer's time zone moves a deadline.
  */
 import type { EChartsCoreOption } from './echarts';
 import type { ChartTokens } from './tokens';
@@ -50,7 +50,7 @@ export function dayTimelineOption(
   // Three clean gridline steps with room above the tallest column for the hard-deadline band.
   const step = Math.max(1, Math.ceil((max * 1.35) / 3 / 5) * 5);
   const yMax = step * 3;
-  // The top part of each column gets the rounded data end (2 px, 17.6); the others stay square.
+  // The top part of each column gets the rounded data end (2 px); the others stay square.
   const topPart = counts.map((c) => (c.missed ? 'missed' : c.open ? 'open' : c.inTime ? 'inTime' : null));
   const markColor = { met: t.good, open: t.ink, missed: t.critical };
 

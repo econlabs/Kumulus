@@ -1,5 +1,5 @@
 /**
- * Buttons (17.2): primary filled in ink, secondary as text in ink. The label says what happens (17.7). A disabled
+ * Buttons: primary filled in ink, secondary as text in ink. The label says what happens. A disabled
  * button can carry the reason it is disabled, shown next to it.
  */
 import type { ButtonHTMLAttributes, ReactNode } from 'react';

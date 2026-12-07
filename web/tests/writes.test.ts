@@ -1,4 +1,4 @@
-/** Recording Lena's work (SPEC 14.1): one transaction per action, undo without deleting, derived state recomputed. */
+/** Recording Lena's work: one transaction per action, undo without deleting, derived state recomputed. */
 import { describe, expect, it } from 'vitest';
 import { saveText, undoAction, writeActions } from '../src/db/writes';
 import type { NewAction } from '../src/db/actions';
@@ -83,7 +83,7 @@ describe('texts', () => {
   });
 });
 
-describe('answers once (D6)', () => {
+describe('answers once', () => {
   const approve = (intent: string, text: string, atSim: string): NewAction => ({
     type: 'approve_answer', itemId: null, claimIds: [], intent, text, atSim, dataVersion: 'test',
   });

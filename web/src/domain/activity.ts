@@ -1,8 +1,8 @@
 /**
- * The record of the day (SPEC 14.6, decision I5): what each action was, which actions can still be undone, the
+ * The record of the day: what each action was, which actions can still be undone, the
  * filters of the Activity pane, and the CSV of the log.
  *
- * The record is append-only (14.1). An undo is a row of its own and marks the action it undid; nothing is ever
+ * The record is append-only. An undo is a row of its own and marks the action it undid; nothing is ever
  * deleted, so the log always shows the whole morning.
  */
 import type { KumulusData, WorkItem } from './types';
@@ -49,7 +49,7 @@ export function audienceOf(e: ActivityEntry): Audience {
 }
 
 /**
- * True while an action can be undone (14.6): it stands, it isn't an undo itself, and nothing later on the same case
+ * True while an action can be undone: it stands, it isn't an undo itself, and nothing later on the same case
  * depends on it (a later action that still stands). An approved answer can be undone while no later approval of the
  * same question type stands.
  */
@@ -61,7 +61,7 @@ export function canUndo(e: ActivityEntry, all: readonly ActivityEntry[]): boolea
   return !all.some((x) => x.id > e.id && !x.undone && x.type !== 'undo' && sameSubject(x));
 }
 
-/** The filters of the log (14.6), as the URL carries them (`#/activity?kind=handover&batch=B-…`). */
+/** The filters of the log, as the URL carries them (`#/activity?kind=handover&batch=B-…`). */
 export interface ActivityFilters {
   kind: ActivityKind | null;
   audience: Audience | null;
@@ -88,7 +88,7 @@ export function passesActivity(e: ActivityEntry, f: ActivityFilters, stepOf: (ca
 }
 
 /**
- * The case an action belongs to in this data (I18): its own work item if it still exists, else the case that now
+ * The case an action belongs to in this data: its own work item if it still exists, else the case that now
  * holds any of its claims (new data may have made another claim the kept one), else null: "not found".
  */
 export type CaseResolver = (itemId: string | null, claimIds: readonly string[]) => string | null;

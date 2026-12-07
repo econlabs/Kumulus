@@ -1,7 +1,7 @@
 /**
- * The numbers of the Overview pane (SPEC 9), computed for the simulated clock from the data and Lena's work.
+ * The numbers of the Overview pane, computed for the simulated clock from the data and Lena's work.
  *
- * Every count is in work items (I2). Nothing here decides a rule: lanes, deadlines and checks come from the
+ * Every count is in work items. Nothing here decides a rule: lanes, deadlines and checks come from the
  * pipeline; the clock and workspace.db only move items between "open", "done", "in time" and "missed".
  */
 import type { Cover, KumulusData, WorkItem } from './types';
@@ -39,7 +39,7 @@ export interface Tile {
   id: string;
   label: string;
   count: number;
-  /** The Claims filter this tile opens (I7). */
+  /** The Claims filter this tile opens. */
   filter: string;
   note?: string;
 }
@@ -65,7 +65,7 @@ export interface OverviewModel {
 const NEED_YOU: StepId[] = ['today', 'safety', 'overdue', 'confirm_link', 'questions', 'not_covered', 'call', 'lawyer'];
 const NOTHING_TODAY: StepId[] = ['follow_up', 'no_action'];
 
-/** The earliest deadline of an item as the pipeline found it (I14), with its kind. */
+/** The earliest deadline of an item as the pipeline found it, with its kind. */
 function earliest(it: WorkItem): { due: Minutes; kind: string } | null {
   return it.next_due ? { due: toMin(it.next_due.due_at), kind: it.next_due.kind } : null;
 }
@@ -102,7 +102,7 @@ function timeline(items: WorkItem[], metAt: MetAt, clock: Clock, from: Minutes, 
   return { from, to, hours, marks: marks.sort((a, b) => a.due - b.due) };
 }
 
-/** The tiles of "Don't miss" (9.4): where a mistake can hurt someone or escalate. */
+/** The tiles of "Don't miss": where a mistake can hurt someone or escalate. */
 function dontMiss(data: KumulusData): Tile[] {
   const W = data.work_items;
   const count = (f: (it: WorkItem) => boolean) => W.filter(f).length;

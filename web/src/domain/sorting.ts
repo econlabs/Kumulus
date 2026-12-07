@@ -1,5 +1,5 @@
 /**
- * Sorting the work items (SPEC 10.3, decision D3). The default is "urgency"; Lena can switch to due time,
+ * Sorting the work items. The default is "urgency"; Lena can switch to due time,
  * received or attention. Grouping and sorting are independent; done items always sink to the bottom.
  */
 import type { WorkItem } from './types';
@@ -31,11 +31,11 @@ function urgencyKey(it: WorkItem, clock: Clock, isMet?: MetCheck): Key {
   const dueMin = due ?? Number.MAX_SAFE_INTEGER;
   if (stepId === 'today') {
     // Step 1 by the Due column, whatever pulled the item in: the earliest open deadline first, so an overdue one
-    // leads (I33; it used to sort by the hard deadline while the column showed another one).
+    // leads, and the order is the one the column shows.
     return [step, dueMin, it.opened_at];
   }
   if (it.lane === 'safety') {
-    // Do-not-drive first: the simple ones before those with more open (review point 1).
+    // Do-not-drive first: the simple ones before those with more open.
     const more = it.reasons.some((r) => r.startsWith('Also open:')) ? 1 : 0;
     return [step, more, DUE_BUCKET_RANK[dueBucket(due, clock)], -it.attention, dueMin, it.opened_at];
   }

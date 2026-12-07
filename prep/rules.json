@@ -297,11 +297,11 @@
   },
 
   "districts": {
-    "note": "One place, one name: the voice agent and the intake form sometimes name the same district differently. Used for the Location tab and the call cross-check (P13).",
+    "note": "One place, one name: the voice agent and the intake form sometimes name the same district differently. Used for the district filter and the call cross-check.",
     "aliases": {"Messestadt Riem": "Riem"}
   },
   "glossary": {
-    "note": "German terms the screens keep in German (UI rule), with their meaning from the handbook. Every German term shown gets a tooltip from here (P7).",
+    "note": "German terms the screens keep in German (UI rule), with their meaning from the handbook. Every German term shown gets a tooltip from here.",
     "terms": [
     {"term": "Haftpflicht", "meaning": "Liability cover: pays for damage the policyholder causes to other people, their cars and their property. Pays nothing for the policyholder's own car.", "source": "handbook: What each cover pays"},
     {"term": "Teilkasko", "meaning": "Partial cover: pays for the own car after hail, storm, flood, fire, theft, broken glass, collisions with game and marten bites; not for accidents the driver causes or vandalism.", "source": "handbook: What each cover pays"},
@@ -326,10 +326,10 @@
     ]
   },
   "lanes": {
-    "note": "The work plan (SPEC section 3, D-2): consequence of delay first, then customers served per minute. Review is split into sub-steps (D5, D-10).",
+    "note": "The work plan: consequence of delay first, then customers served per minute. Review is split into sub-steps.",
     "order": ["today", "safety", "overdue", "batch", "review", "follow_up", "no_action"],
     "review_sub_lanes": {
-      "note": "order = the sequence of steps 5a-5e; precedence = which sub-step an item goes to when several apply (D-10). confirm_link is set only for a batch reply whose policy link needs confirming (D-11).",
+      "note": "order = the sequence of steps 5a-5e; precedence = which sub-step an item goes to when several apply. confirm_link is set only for a batch reply whose policy link needs confirming.",
       "order": ["confirm_link", "questions", "not_covered", "call", "lawyer"],
       "precedence": ["lawyer", "not_covered", "call", "questions"],
       "labels": {
@@ -341,7 +341,7 @@
       }
     },
     "batch_criteria": {
-      "note": "SPEC 12.1: what every reply in the batch has, as Lena reads it before she approves the batch. The tests behind each label are in kumulus_prep/build/batch.py; kind 'all' must hold for every batch item, kind 'info' counts something worth knowing.",
+      "note": "What every reply in the batch has, as Lena reads it before she approves the batch. The tests behind each label are in kumulus_prep/build/batch.py; kind 'all' must hold for every batch item, kind 'info' counts something worth knowing.",
       "criteria": [
         {"id": "policy_linked", "kind": "all", "label": "A policy from the export, or linked by at least two identifiers"},
         {"id": "covered", "kind": "all", "label": "Cover for hail: Teilkasko or Vollkasko"},
@@ -366,7 +366,7 @@
     }
   },
   "workspace": {
-    "note": "P18: how Lena's work from workspace.db counts in the next pipeline run. A reply to the customer (R7) is met by any reply she sent to the customer or a logged call. Every other deadline is met only by the action named here, to the party named here ('any' = any party); the app offers only these when Lena says which deadline an action answers. Anything else is reported, never counted.",
+    "note": "How Lena's work from workspace.db counts in the next pipeline run. A reply to the customer (R7) is met by any reply she sent to the customer or a logged call. Every other deadline is met only by the action named here, to the party named here ('any' = any party); the app offers only these when Lena says which deadline an action answers. Anything else is reported, never counted.",
     "deadline_met_by": {
       "personenschaden_handover": {"handover": "personenschaden"},
       "repair_approval": {"handover": "workshop"},

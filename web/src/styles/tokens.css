@@ -1,12 +1,12 @@
 /*
- * Design tokens (SPEC 17): colours, type, spacing and lines. Every component reads these custom properties;
+ * Design tokens: colours, type, spacing and lines. Every component reads these custom properties;
  * no component writes a colour or a font of its own.
  *
- * Direction (17.1): serious, calm, editorial. Midnight ink on an almost white page, copper as the only accent,
+ * Direction: serious, calm, editorial. Midnight ink on an almost white page, copper as the only accent,
  * square corners, no shadows. Structure comes from 1 px dividers and whitespace.
  */
 :root {
-  /* Surfaces and ink (17.2) */
+  /* Surfaces and ink */
   --page: #f7f7f8;
   --surface: #ffffff;
   --surface-muted: #f2f3f5;
@@ -22,7 +22,7 @@
   --accent-pressed: #3e1f07;
   --accent-weak: #faefe6;
 
-  /* Status (17.3): mark colour, text colour, background, border */
+  /* Status: mark colour, text colour, background, border */
   --critical: #a31104;
   --critical-text: #a31104;
   --critical-bg: #faf3f2;
@@ -40,7 +40,7 @@
   --neutral-bg: #f2f3f5;
   --neutral-border: #cdcfd6;
 
-  /* Charts (17.4) */
+  /* Charts */
   --chart-single: #37415b;
   --chart-axis: #cdcfd6;
   --chart-label: #37415b;
@@ -49,7 +49,7 @@
   --cat-email: #8a6fc2;
   --cat-whatsapp: #6e7f2a;
 
-  /* Type (17.5) */
+  /* Type */
   --font-serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
   --font-sans: 'Raleway Variable', 'Raleway', 'Helvetica Neue', Arial, sans-serif;
   --size-h1: 32px;
@@ -61,7 +61,7 @@
   --size-small: 12px;
   --size-section: 11px;
 
-  /* Space and lines (17.6) */
+  /* Space and lines */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;

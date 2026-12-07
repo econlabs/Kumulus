@@ -1,4 +1,4 @@
-"""Lena's work read back into the pipeline (SPEC P18): what she did in the app counts in the next run.
+"""Lena's work read back into the pipeline: what she did in the app counts in the next run.
 
 One workspace.db, built from the same schema the app uses, holds one example of every kind of row. The run at
 10:00 on Tuesday must count what was done by then, report what wasn't, and never change the export rows.
@@ -145,10 +145,10 @@ def test_lenas_work_counts_in_the_next_run():
     held = after[p["held"]]
     assert held["lane"] == "follow_up" and held["on_hold"]["lane_after"] == "batch"
     assert {it["id"]: it for it in later["work_items"]}[p["held"]]["lane"] == "batch"
-    # A hold never hides a deadline that is due within the window or overdue (I18, D-14).
+    # A hold never hides a deadline that is due within the window or overdue.
     assert after[p["held_due"]]["lane"] == "review" and not after[p["held_due"]]["on_hold"]
 
-    # Closed: nothing more to do, unless a message came in after the close (I18).
+    # Closed: nothing more to do, unless a message came in after the close.
     assert after[p["closed"]]["lane"] == "no_action" and after[p["closed"]]["closed"]
     assert after[p["reopened"]]["lane"] == "batch" and not after[p["reopened"]]["closed"]
 
@@ -177,7 +177,7 @@ def test_lenas_work_counts_in_the_next_run():
 
 
 def test_the_export_rows_stay_unchanged():
-    """The raw tables of a run with a workspace are identical to those of a run without one (I3)."""
+    """The raw tables of a run with a workspace are identical to those of a run without one."""
     with tempfile.TemporaryDirectory() as tmp:
         ws = WorkspaceFile(Path(tmp) / "workspace.db", {it["id"]: it for it in data()["work_items"]})
         ws.message(data()["work_items"][0]["id"], "2026-07-14T07:00")

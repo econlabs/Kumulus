@@ -1,4 +1,4 @@
-"""Deadlines only the AI reading found (SPEC I15, review point 3 of 6 Dec).
+"""Deadlines only the AI reading found.
 
 Stage A lists every deadline the reading found in a text (facts/reading.py). Here, a deadline that no rule
 recognised (not within an hour of a deadline the other detectors found, nor the same day at 23:59) becomes a hard

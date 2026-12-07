@@ -1,7 +1,7 @@
 /**
  * Data contract for kumulus_data.json, written by prep/kumulus_prep (schema_version 1).
  *
- * The app never changes this data. Lena's work lives in workspace.db (SPEC I3, 14.2; tables in
+ * The app never changes this data. Lena's work lives in workspace.db (tables in
  * prep/kumulus_prep/workspace/schema.sql); the domain modules combine both for the simulated clock.
  */
 
@@ -11,7 +11,7 @@ export type LocalDateTime = string;
 export type LocalDate = string;
 
 export type Lane = 'today' | 'overdue' | 'review' | 'safety' | 'batch' | 'follow_up' | 'no_action';
-/** Review is split in four (decision D5). Set by the pipeline (P3); derived in the app until then. */
+/** Review is split in four. Set by the pipeline; derived in the app until then. */
 export type SubLane = 'lawyer' | 'not_covered' | 'call' | 'questions' | 'confirm_link';
 export type Cover = 'Haftpflicht' | 'Teilkasko' | 'Vollkasko';
 export type Channel = 'app' | 'email' | 'whatsapp' | 'voice' | 'phone' | 'system' | 'sms';
@@ -27,7 +27,7 @@ export type MessageCategory =
 export type DeadlineKind =
   | 'reply_sla' | 'repair_approval' | 'personenschaden_handover'
   | 'rental_limit' | 'lawyer_response' | 'payout_promise'
-  | 'text_deadline';   // I15: a deadline only the AI reading found in a text ("check it")
+  | 'text_deadline';   // a deadline only the AI reading found in a text ("check it")
 export type ActionType =
   | 'replace_draft' | 'link_policy' | 'send' | 'call' | 'merge' | 'discard_draft' | 'reply'
   | 'link_message' | 'fix_plate' | 'before_reply' | 'lawyer' | 'close' | 'check_payout'
@@ -39,7 +39,7 @@ export interface Flag {
   rule: string;          // "R1" … "R7", "MOB", "Handbook", "Quality", "Autonomy"
   message: string;
   evidence: string | null;
-  /** A gate about the data, not the text (LINK_UNCONFIRMED, D-11): the app lifts it when Lena acts. */
+  /** A gate about the data, not the text (LINK_UNCONFIRMED): the app lifts it when Lena acts. */
   gate?: boolean;
 }
 
@@ -62,23 +62,23 @@ export interface Deadline {
   claim_id: string;
   message_id?: string;
   data?: Record<string, string | number | boolean>;
-  /** P11: where the due time comes from, and one line why. */
+  /** where the due time comes from, and one line why. */
   source: DeadlineSource;
   why: string;
 }
 
-/** P18: a deadline Lena met in the app (read back from workspace.db), and the action that met it. */
+/** a deadline Lena met in the app (read back from workspace.db), and the action that met it. */
 export interface MetDeadline extends Deadline {
   met_by: { id: string; at: LocalDateTime; how: string };   // "handover to personenschaden", "message to lawyer"
 }
 
-/** P18: a case Lena put on hold: it waits in follow-up until `until`, then goes back to `lane_after`. */
+/** a case Lena put on hold: it waits in follow-up until `until`, then goes back to `lane_after`. */
 export interface OnHold {
   until: LocalDateTime; reason: string; since: LocalDateTime;
   lane_after: Lane; sub_lane_after: SubLane | null;
 }
 
-/** P14: one comparison of two sources for the same fact. */
+/** one comparison of two sources for the same fact. */
 export interface ConsistencyEntry {
   check: number; name: string; sources: string; field: string;
   a: string | number | null; b: string | number | null;
@@ -89,15 +89,15 @@ export interface ConsistencySummaryRow {
   work_items: string[]; flagged_texts?: number;
 }
 
-/** P11: computed from timestamps and a rule, a date someone wrote, or a text that triggers a rule's period. */
+/** computed from timestamps and a rule, a date someone wrote, or a text that triggers a rule's period. */
 export interface DeadlineSource {
   type: 'computed' | 'text' | 'mixed';
   from: string;            // "claims.opened_at", "messages.MSG-10721", "claims.notes", "voice_calls.CALL-07"
   quote: string | null;
-  found_by?: 'ai_reading'; // a deadline only the AI reading found (I15)
+  found_by?: 'ai_reading'; // a deadline only the AI reading found
 }
 
-/** P11: a claim's next deadline (a merged duplicate shows its work item's, via_work_item). */
+/** a claim's next deadline (a merged duplicate shows its work item's, via_work_item). */
 export interface ClaimNextDue {
   due_at: LocalDateTime; kind: DeadlineKind; rule: string; hard: boolean; why: string;
   source: DeadlineSource; via_work_item: boolean;
@@ -171,10 +171,10 @@ export interface Signals {
   thanks_only: boolean;
   no_reply_needed: boolean;
   channels: Channel[];
-  reading?: SignalReading;   // P17: how the AI reading changed these signals
+  reading?: SignalReading;   // how the AI reading changed these signals
 }
 
-/** P17: AI reading of one inbound text (message or call transcript). Values per rules.json "reading". */
+/** AI reading of one inbound text (message or call transcript). Values per rules.json "reading". */
 export interface ReadingParam { value: string; quote: string }
 export interface Reading {
   status: 'read' | 'invalid' | 'unread';
@@ -238,12 +238,12 @@ export interface PolicyMatch {
   notes: string[];
   runner_up: { policy_id: string; score: number } | null;
   plate_discrepancy: { reported: string; policy: string } | null;
-  /** P12: points per identifier that matched, e.g. plate +4 ("M-JG 8991" vs "M-JK 8991", one character differs). */
+  /** points per identifier that matched, e.g. plate +4 ("M-JG 8991" vs "M-JK 8991", one character differs). */
   points: { identifier: string; on_claim: string; on_policy: string | null; points: number; note: string | null }[];
   rule: string;   // the confidence rule in words
 }
 
-/** P12, P13: every join of the run with its status. */
+/** every join of the run with its status. */
 export type JoinStatus = 'confirmed' | 'needs confirmation' | 'open';
 export interface Joins {
   policy_links: { kind: 'policy_link'; from: string; to: string | null; channel: string; method: PolicyMatch['method'];
@@ -278,10 +278,10 @@ export interface SuggestedMessage {
   channel: string;
   recipient: string;
   subject: string | null;
-  /** Contains [[LENA: …]] slots where Lena must decide; question slots carry their type: [[LENA#flat_amount: …]] (P4). */
+  /** Contains [[LENA: …]] slots where Lena must decide; question slots carry their type: [[LENA#flat_amount: …]]. */
   text: string;
   placeholders: string[];
-  /** P4: the slots of the text in order; key = question type, or null for any other decision. */
+  /** the slots of the text in order; key = question type, or null for any other decision. */
   slots: { key: string | null; prompt: string }[];
   before_sending: string[];
   needs_lena: boolean;
@@ -290,12 +290,12 @@ export interface SuggestedMessage {
   check: CheckResult | null;     // null for internal handover messages
   approval_mode?: ApprovalMode;  // missing for internal handover messages
   origin?: MessageOrigin;        // missing = template
-  handbook_gap?: boolean;        // P5: Claude text answers something the handbook does not settle
-  input_hash?: string;           // P5: hash of the context the Claude text was written from
-  template_text?: string;        // P5: the template a Claude text replaced
+  handbook_gap?: boolean;        // Claude text answers something the handbook does not settle
+  input_hash?: string;           // hash of the context the Claude text was written from
+  template_text?: string;        // the template a Claude text replaced
 }
 
-/** P15: one entry per handbook rule, for every work item. */
+/** one entry per handbook rule, for every work item. */
 export type RuleId = 'COVER' | 'DEDUCTIBLE' | 'ITEMS' | 'MOB' | 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7';
 export interface RuleCheck {
   rule: RuleId;
@@ -307,7 +307,7 @@ export interface RuleCheck {
   evidence: string | null;
   source: string | null;
   drafts_breaking: string[];   // pending AI drafts with a block flag against this rule
-  /** I31: the rule's own result for the case, without the AI drafts (the case view shows these). */
+  /** the rule's own result for the case, without the AI drafts (the case view shows these). */
   case_status: 'action' | 'ok' | 'not_applicable';
   case_why: string;
 }
@@ -337,7 +337,7 @@ export interface MessageEvent {
   linked_by_tool: boolean;
   link_method: string;
   attachments: Attachment[];
-  reading?: Reading;   // P17, inbound messages with text
+  reading?: Reading;   // inbound messages with text
 }
 
 export interface DraftEvent {
@@ -364,7 +364,7 @@ export interface CallEvent {
   caller_phone: string;
   captured: { name: string; plate: string; policy_id: string | null; location: string; damage: string };
   transcript: { t: number; speaker: string; text: string }[];
-  reading?: Reading;   // P17
+  reading?: Reading;
 }
 
 export type TimelineEvent = MessageEvent | DraftEvent | CallEvent;
@@ -376,7 +376,7 @@ export interface WorkItem {
   claim_ids: string[];
   duplicate_claim_ids: string[];
   duplicate_reason: string | null;
-  split_note: string | null;             // P18: Lena split this claim from a merged case ("not the same damage")
+  split_note: string | null;             // Lena split this claim from a merged case ("not the same damage")
   storm: boolean;
   event_type: string;
   event_date: LocalDate;
@@ -385,24 +385,24 @@ export interface WorkItem {
   statuses: Record<string, string>;      // claim_id -> status
   master_claim_status: string;
   location: string;                      // "Street, District"
-  district: string | null;               // P13: the district under its canonical name ("Messestadt Riem" -> "Riem")
+  district: string | null;               // the district under its canonical name ("Messestadt Riem" -> "Riem")
   coverage_check: CoverageCheck;
   reply_channel: ReplyChannel;
   signals: Signals;
   deadlines: Deadline[];
-  deadlines_met: MetDeadline[];     // P18: deadlines Lena met by a handover or a message (from workspace.db)
-  on_hold: OnHold | null;           // P18: the hold that applies at the snapshot
-  closed: { at: LocalDateTime; reason: string | null } | null;   // P18: closed by Lena, no message since
-  next_due: Deadline | null;        // earliest open deadline (review point 2: an overdue one is never hidden)
+  deadlines_met: MetDeadline[];     // deadlines Lena met by a handover or a message (from workspace.db)
+  on_hold: OnHold | null;           // the hold that applies at the snapshot
+  closed: { at: LocalDateTime; reason: string | null } | null;   // closed by Lena, no message since
+  next_due: Deadline | null;        // earliest open deadline (an overdue one is never hidden)
   next_hard_due?: Deadline | null;  // earliest hard deadline; step 1 is ordered by it
   lane: Lane;
   lane_label: string;
-  sub_lane: SubLane | null;              // P3: review sub-step 5a-5e, null outside review
-  /** P14: comparisons between sources that are not simply ok (info or conflict). */
+  sub_lane: SubLane | null;              // review sub-step 5a-5e, null outside review
+  /** comparisons between sources that are not simply ok (info or conflict). */
   consistency: ConsistencyEntry[];
   consistency_counts: Record<string, [number, number, number]>;   // check -> [ok, info, conflict]
   sub_lane_label: string | null;
-  unconfirmed_links: string[];           // P10: claims whose policy link Lena must confirm first (D-11)
+  unconfirmed_links: string[];           // claims whose policy link Lena must confirm first
   reasons: string[];
   open_questions: Quote[];
   customer: Customer;
@@ -412,16 +412,16 @@ export interface WorkItem {
   actions: WorkAction[];
   ai_drafts: AiDraft[];
   suggested_messages: SuggestedMessage[];
-  /** I18: for a case with a link to confirm, the reply if Lena rejects the link (asks for the policy number). */
+  /** for a case with a link to confirm, the reply if Lena rejects the link (asks for the policy number). */
   link_rejected_reply: SuggestedMessage | null;
   auto_send_eligible: boolean;
   attention: number;
   policy_matches: Record<string, PolicyMatch>; // claim_id -> match
   policy: Policy;
   timeline: TimelineEvent[];
-  /** I29: the case facts the pipeline decided on (Stage A), without the parts the item carries elsewhere. */
+  /** the case facts the pipeline decided on (Stage A), without the parts the item carries elsewhere. */
   facts: CaseFacts;
-  rule_checks: RuleCheck[];              // P15
+  rule_checks: RuleCheck[];
 }
 
 /** A statement found in a text: the message it is in and the words that state it. */
@@ -432,7 +432,7 @@ export interface Statement {
 }
 
 /**
- * I29: the case facts of one damage event, as the pipeline's Stage A structured them from the export. Every
+ * the case facts of one damage event, as the pipeline's Stage A structured them from the export. Every
  * decision of the pipeline (deadlines, lane, checks, handbook ledger) reads these facts and nothing else.
  * The customer section is the item's ``signals``, the policy its ``policy``, the records its ``timeline``.
  */
@@ -507,7 +507,7 @@ export interface Claim {
   work_item_id: string;
   duplicate_of: string | null;
   policy_match: PolicyMatch;
-  next_due: ClaimNextDue | null;   // P11
+  next_due: ClaimNextDue | null;
 }
 
 export interface QuestionCluster {
@@ -516,7 +516,7 @@ export interface QuestionCluster {
   count: number;
   hint: string;
   work_items: { work_item_id: string; evidence: string }[];
-  /** P5: Claude's answer-once text (a handbook gap is marked); "Please call me" also has a call guide. */
+  /** Claude's answer-once text (a handbook gap is marked); "Please call me" also has a call guide. */
   answer: { text: string; origin: MessageOrigin; handbook_gap: boolean; basis: string[]; guide: string | null;
             flags: string[] } | null;
   open_slots: number;                 // keyed slots in the current texts that answer once fills
@@ -524,10 +524,10 @@ export interface QuestionCluster {
 }
 
 export interface Summary {
-  consistency: ConsistencySummaryRow[];   // P14
+  consistency: ConsistencySummaryRow[];
   claude_answers: { file: string | null; written_with: string | null; prompt_version: string | null; used: number;
-                    dropped: { key: string; reason: string }[]; by_kind: Record<string, number> };   // P5
-  joins: Record<string, unknown>;          // P12: counts per kind and status; open, needs_confirmation
+                    dropped: { key: string; reason: string }[]; by_kind: Record<string, number> };
+  joins: Record<string, unknown>;          // counts per kind and status; open, needs_confirmation
   queue: {
     claims: number; storm_claims: number; pre_storm_claims: number; work_items: number;
     storm_damage_events: number; duplicate_groups: number; duplicate_claims_merged: number;
@@ -544,10 +544,10 @@ export interface Summary {
   suggested_customer_replies: {
     total: number; auto_send_eligible: number; need_lena: number;
     with_block_flags: number; resends_of_lena_text: number;
-    gated_until_link_confirmed: number;   // P10: replies waiting for Lena to confirm a policy link (D-11)
+    gated_until_link_confirmed: number;   // replies waiting for Lena to confirm a policy link
   };
   question_clusters: QuestionCluster[];
-  /** SPEC 12.1: what every reply in the batch has; kind 'all' holds for every batch item, 'info' is a count. */
+  /** what every reply in the batch has; kind 'all' holds for every batch item, 'info' is a count. */
   batch: {
     count: number;
     by_channel: Partial<Record<ReplyChannel, number>>;
@@ -556,7 +556,7 @@ export interface Summary {
     auto_send_allowed: boolean;
   };
   handbook_checks: Record<RuleId, { title: string; applies: number; violation: number; action: number; ok: number; not_applicable: number }>;
-  reading?: {   // P17
+  reading?: {
     version: string;
     readers: { file: string; kind?: string; model?: string | null; prompt_version?: string; read_at?: string; readings: number }[];
     texts: number; valid: number;
@@ -595,13 +595,13 @@ export interface Meta {
   timezone: string;
   storm: { name: string; event_type: string; event_date: LocalDate };
   language_note: string;
-  schema_version?: number;  // P1
-  data_version?: string;    // P1: hash of input + rules + Claude answers (+ workspace); keys the saved state
-  snapshot_from?: string;   // P19: where the snapshot came from (argument, file name, default)
-  workspace?: WorkspaceSummary | null;  // P18: Lena's work read back with --workspace, else null
+  schema_version?: number;
+  data_version?: string;    // hash of input + rules + Claude answers (+ workspace); keys the saved state
+  snapshot_from?: string;   // where the snapshot came from (argument, file name, default)
+  workspace?: WorkspaceSummary | null;  // Lena's work read back with --workspace, else null
   /** The imports into kumulus.db in this run: file, SHA-256, rows per sheet, issues. */
   imports?: ImportEntry[];
-  /** config.yaml (I12): which keys are the handbook's numbers and which are decisions, with a note on each. */
+  /** config.yaml: which keys are the handbook's numbers and which are decisions, with a note on each. */
   config?: { handbook: string[]; decisions: string[]; notes: Record<string, string> };
 }
 
@@ -616,7 +616,7 @@ export interface ImportEntry {
   issues: { kind: string; tab: string; row: number | null; detail: string }[];
 }
 
-/** P18: what the pipeline read back from a workspace.db downloaded from the app. */
+/** what the pipeline read back from a workspace.db downloaded from the app. */
 export interface WorkspaceSummary {
   file: string;
   data_version: string | null;   // the data the work was done on
@@ -628,11 +628,11 @@ export interface WorkspaceSummary {
   on_hold: number;               // cases on hold at the snapshot
   closed: number;                // cases closed by Lena with no message since
   later: string[];               // made after the snapshot: not counted yet
-  not_found: string[];           // rows whose claims are not in this data (I18)
+  not_found: string[];           // rows whose claims are not in this data
   not_applied: string[];         // a deadline named that this kind of action can't meet
 }
 
-/** P18: which action, to whom, meets which deadline (rules.json "workspace"); the app offers only these. */
+/** which action, to whom, meets which deadline (rules.json "workspace"); the app offers only these. */
 export interface WorkspaceRules {
   note: string;
   deadline_met_by: Record<string, { handover?: string; message?: string }>;   // party or "any"
@@ -641,7 +641,7 @@ export interface WorkspaceRules {
 }
 
 /**
- * Numbers and switches from config.yaml (I12), merged into the rules by the pipeline. The app reads every
+ * Numbers and switches from config.yaml, merged into the rules by the pipeline. The app reads every
  * threshold from here and never writes one into its code.
  */
 export interface Thresholds {
@@ -653,20 +653,20 @@ export interface Thresholds {
   rental_day_one_is_start_date: boolean;
   lawyer_deadline_days_default: number;
   payout_promise_working_days_default: number;
-  due_now_window_minutes: number;          // D-14: a deadline closer than this pulls its item into step 1
+  due_now_window_minutes: number;          // a deadline closer than this pulls its item into step 1
   stale_days_waiting_on_third_party: number;
   unread_app_message_days: number;
   remind_customer_after_days: number;
   stale_days_invoice_unpaid: number;
-  /** I32: a payout Lena promised that is late keeps the customer waiting too long (step 3), not a follow-up. */
+  /** a payout Lena promised that is late keeps the customer waiting too long (step 3), not a follow-up. */
   late_payout_waits_too_long: boolean;
   do_not_drive_first: boolean;
   partial_glass_out_of_batch: boolean;
   mirror_glass_counts_as_broken_glass: boolean;
   photos_complete_min: number;
   batch_min_link_confidence: string;
-  one_number_target_pct: number;           // SPEC 13: the target for the one number in production
-  on_site_assessment_min_cars: number;     // F11, I26: storm cars at one address that make an on-site visit worth proposing
+  one_number_target_pct: number;           // the target for the one number in production
+  on_site_assessment_min_cars: number;     // storm cars at one address that make an on-site visit worth proposing
 }
 
 export interface KumulusData {
@@ -677,24 +677,24 @@ export interface KumulusData {
     autonomy: { note: string; auto_send_lanes: Lane[]; allowed_categories: MessageCategory[]; never_auto: string[] };
     lanes: {
       order: Lane[]; labels: Record<Lane, string>;
-      review_sub_lanes: { order: SubLane[]; precedence: SubLane[]; labels: Record<SubLane, string> };  // P3
+      review_sub_lanes: { order: SubLane[]; precedence: SubLane[]; labels: Record<SubLane, string> };
     };
     coverage: Record<string, unknown>;
-    checks: CheckPatterns;             // P6: patterns for the live checks
-    intents: IntentSpec[];             // P6
+    checks: CheckPatterns;             // patterns for the live checks
+    intents: IntentSpec[];
     intent_handling: { auto_answerable: string[] };
     matching: Record<string, unknown>; // weights and confidence thresholds of the policy links
-    reading: Record<string, unknown>;  // P17: parameters and allowed values of the AI reading
-    glossary: { note: string; terms: { term: string; meaning: string; source: string }[] };  // P7
-    /** I12: which config keys come from the handbook and which are decisions, with the comment of each key. */
+    reading: Record<string, unknown>;  // parameters and allowed values of the AI reading
+    glossary: { note: string; terms: { term: string; meaning: string; source: string }[] };
+    /** which config keys come from the handbook and which are decisions, with the comment of each key. */
     config: { handbook: string[]; decisions: string[]; notes: Record<string, string> };
-    workspace: WorkspaceRules;         // P18
+    workspace: WorkspaceRules;
   };
   summary: Summary;
   deadlines: QueueDeadline[];
   work_items: WorkItem[];
   claims: Record<string, Claim>;
-  joins: Joins;                          // P12, P13
+  joins: Joins;
   policies: Record<string, Policy>;
   orphan_messages: {
     message_id: string; claim_id: string | null; method: string; sent_at: LocalDateTime;
@@ -709,7 +709,7 @@ export interface KumulusData {
   };
 }
 
-/** rules.json "checks" section (shipped in the JSON by P6). */
+/** rules.json "checks" section (shipped in the JSON). */
 export interface CheckPatterns {
   cover_statement: string[];
   negative_cover: string[];
@@ -745,6 +745,6 @@ export interface CheckPatterns {
 export interface IntentSpec {
   id: string;
   label: string;
-  patterns: string[];        // empty for status, next_steps, other: only the AI reading sets them (P17)
+  patterns: string[];        // empty for status, next_steps, other: only the AI reading sets them
   draft_answers: string[];
 }

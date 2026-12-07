@@ -1,6 +1,6 @@
 /**
- * Two small panels: the storm (I4: its cover split as a tall segmented bar, Haftpflicht opens step 5c "Not covered";
- * F11, I26: the place where many storm cars stood, one visit on site for all of them), and the pending AI drafts
+ * Two small panels: the storm (its cover split as a tall segmented bar, Haftpflicht opens step 5c "Not covered";
+ * the place where many storm cars stood, one visit on site for all of them), and the pending AI drafts
  * (none can be sent as written, with the three most common reasons).
  */
 import { Link } from 'react-router';
@@ -40,7 +40,7 @@ export function Coverage({ o, data }: { o: Overview; data: KumulusData }) {
 }
 
 /**
- * Many storm cars at one address (F11): one Dekra visit there could assess all of them. One line under the cover
+ * Many storm cars at one address: one Dekra visit there could assess all of them. One line under the cover
  * split, shown only when a place reaches the threshold of config.yaml; the link opens exactly the cases there.
  */
 function OnSite({ data }: { data: KumulusData }) {

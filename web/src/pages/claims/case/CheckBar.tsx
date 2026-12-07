@@ -1,6 +1,6 @@
 /**
- * The live check of the reply (14.4), in two groups with a sentence each (Max, 7 Dec: "Blocked (1)" with codes like
- * Quality and MOB said nothing): "Can't be sent yet" holds what must be fixed first, "Please check" what doesn't stop
+ * The live check of the reply, in two groups with a sentence each (codes like Quality or MOB alone
+ * say nothing): "Can't be sent yet" holds what must be fixed first, "Please check" what doesn't stop
  * the reply but should be read. Every line names its rule in words (copy/rules.ts), and an open slot points to the
  * box above instead of quoting [[LENA]].
  */

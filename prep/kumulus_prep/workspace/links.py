@@ -1,9 +1,9 @@
 """Lena's decisions that change links and groups, applied before the claims are grouped into cases.
 
-    confirmed link   the link she checked lifts the D-11 gate: the reply may go out in the batch again
-    rejected link    the claim has no policy: its case asks the customer for the policy (I18), and it is never
+    confirmed link   the link she checked lifts the link gate: the reply may go out in the batch again
+    rejected link    the claim has no policy: its case asks the customer for the policy, and it is never
                      merged with another claim by that policy
-    split            "not the same damage" on a merged case: the claim becomes a case of its own (R4, I18)
+    split            "not the same damage" on a merged case: the claim becomes a case of its own (R4)
 """
 
 from __future__ import annotations
@@ -21,13 +21,13 @@ def apply_link_decisions(matches: dict, ws: Workspace | None) -> int:
         m.notes.append(f"Lena rejected the link to {m.policy_id} on {row['at'].replace('T', ' ')}: "
                        f"policy not found, ask the customer.")
         m.policy_id, m.method, m.confidence = None, "unresolved", "low"
-        m.rule = "Lena rejected the link (I18): ask the customer for the policy."
+        m.rule = "Lena rejected the link: ask the customer for the policy."
         n += 1
     return n
 
 
 def confirmed_links(ws: Workspace | None) -> set[str]:
-    """Claim ids whose policy link Lena confirmed: they no longer need confirming (D-11)."""
+    """Claim ids whose policy link Lena confirmed: they no longer need confirming."""
     return {row["claim_id"] for row in (ws.links if ws else []) if row["decision"] == "confirmed"}
 
 

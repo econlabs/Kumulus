@@ -1,10 +1,10 @@
 /**
- * How the Claims list is grouped (SPEC 10.1, I30): one list, the work plan. Its steps already put first what goes
- * wrong if it waits and sort by the clock inside each step, so a second or third view of the same 249 cases (the
- * tabs Due and Questions until 7 Dec) only showed every case in another place. Deadlines are a filter and a sort
+ * How the Claims list is grouped: one list, the work plan. Its steps already put first what goes
+ * wrong if it waits and sort by the clock inside each step, so a second view of the same cases by due time or by
+ * question would only show every case in another place. Deadlines are a filter and a sort
  * (filters.ts, sorting.ts); channel, cover and district are filters.
  *
- * Answer once (12.2) groups the cases with an open question by question type, for that task only; there an item
+ * Answer once groups the cases with an open question by question type, for that task only; there an item
  * can sit in several groups.
  */
 import type { WorkItem } from './types';
@@ -22,10 +22,10 @@ export interface Group {
   items: WorkItem[];
 }
 
-/** The district as the pipeline names it (aliases merged, P13). */
+/** The district as the pipeline names it (aliases merged). */
 export const districtOf = (it: WorkItem): string => it.district || 'Unknown';
 
-/** The group of items Lena put on hold: last in the list, collapsed (10.2). */
+/** The group of items Lena put on hold: last in the list, collapsed. */
 export const ON_HOLD_GROUP = 'on_hold';
 
 /** The group keys an item belongs to. */

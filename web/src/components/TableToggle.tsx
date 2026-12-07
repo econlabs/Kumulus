@@ -1,5 +1,5 @@
 /**
- * "Show as table" for a chart (9.4, 17.8): every chart can be read as a table, so no value depends on hovering or
+ * "Show as table" for a chart: every chart can be read as a table, so no value depends on hovering or
  * on colour.
  */
 import { Table2, ChartColumn } from 'lucide-react';

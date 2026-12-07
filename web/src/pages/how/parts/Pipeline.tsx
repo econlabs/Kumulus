@@ -1,5 +1,5 @@
 /**
- * Part 4, what the tool does (SPEC 5.1): the pipeline's steps in their order, each with what it produced in this run.
+ * Part 4, what the tool does: the pipeline's steps in their order, each with what it produced in this run.
  * The steps are a sequence, so they are numbered.
  */
 import { useData } from '../../../data/context';

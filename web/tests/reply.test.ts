@@ -1,6 +1,6 @@
 /**
- * The reply of a case as it stands now (reply.ts): approved answers fill their slots (D6, P4), Lena's own text is
- * never overwritten, and the status follows the flags of the text that would go out (10.2, 14.4).
+ * The reply of a case as it stands now (reply.ts): approved answers fill their slots, Lena's own text is
+ * never overwritten, and the status follows the flags of the text that would go out.
  */
 import { describe, expect, it } from 'vitest';
 import { currentReply, makeLiveCheck, replyFlags, replyStatus, rowStatus } from '../src/domain/reply';
@@ -44,7 +44,7 @@ describe('the prepared reply', () => {
   });
 });
 
-describe('answer once (D6)', () => {
+describe('answer once', () => {
   it('fills the slot of its type in every prepared reply and lets the reply go when every check passes', () => {
     const ws = approved('flat_amount');
     const reply = currentReply(single, ws);

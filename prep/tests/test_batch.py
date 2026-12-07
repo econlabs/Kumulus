@@ -1,4 +1,4 @@
-"""The batch criteria (SPEC 12.1): every 'all' criterion holds for every reply in the batch, none of them is
+"""The batch criteria: every 'all' criterion holds for every reply in the batch, none of them is
 vacuous, and the counts the screen shows (replies per channel, merged reports) add up."""
 
 from __future__ import annotations

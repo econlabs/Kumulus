@@ -1,8 +1,8 @@
 /**
- * The handbook rules of a case (11.1, 2; P15, I31): every rule of the handbook, checked by the pipeline for this case,
+ * The handbook rules of a case: every rule of the handbook, checked by the pipeline for this case,
  * grouped by what it means for the case: to do (the rule asks Lena to act), fine (checked and in order) and doesn't
  * apply. The groups show the rule's own result for the case (case_status); a pending AI draft that breaks a rule is
- * named at the reply, where it would go out (Max, 7 Dec: a red "violated" above a reply that is ready was the draft's).
+ * named at the reply, where it would go out.
  * Evidence, so it folds under the work; folded it counts the groups.
  */
 import { CircleCheck, TriangleAlert } from 'lucide-react';

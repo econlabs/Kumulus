@@ -17,7 +17,7 @@ own module of this package):
     5. messages                       suggested messages, checked, with their approval mode (messages.py)
     6. actions and presentation       steps for Lena, tags, headline, timeline (actions.py, presentation.py)
 
-With ``--workspace`` (P18), Lena's own work counts too: deadlines she met (step 1), links she confirmed and
+With ``--workspace``, Lena's own work counts too: deadlines she met (step 1), links she confirmed and
 cases she closed (step 4), and a hold, which moves the finished item to follow-up until its date.
 
 Each item keeps its case facts (``case_facts``) for the steps after the triage (Claude's texts, the handbook
@@ -76,7 +76,7 @@ def judge_case(facts: dict, rules: dict, cal: WorkCalendar, now: datetime) -> di
     case, records, sig = facts["case"], facts["records"], facts["customer"]
     master, pol, links, ws = records["claims"][case["master"]], facts["policy"], records["links"], records["workspace"]
 
-    # 1. Every deadline, then what only the AI reading found. P18: a handover or message of Lena's that names a
+    # 1. Every deadline, then what only the AI reading found. A handover or message of Lena's that names a
     #    deadline meets it.
     deadlines = detect_deadlines(facts, rules, cal, now)
     deadlines = add_reading_findings(facts, deadlines, sig, now)
@@ -95,10 +95,10 @@ def judge_case(facts: dict, rules: dict, cal: WorkCalendar, now: datetime) -> di
     #    needs confirming keeps a reply out of the batch; review items get their sub-step (4a-4e).
     lane, reasons = decide_lane(f, rules, now)
     lane = apply_reading_to_lane(lane, reasons, sig, deadlines, f.hard_now, rules)
-    # P14: sources that contradict each other keep the item out of the batch.
+    # sources that contradict each other keep the item out of the batch.
     consistency = check_item(facts, sig, deadlines, cov, rules)
     lane = apply_conflicts_to_lane(lane, reasons, consistency)
-    # P18: links Lena confirmed need no confirming; a case she closed needs nothing more.
+    # links Lena confirmed need no confirming; a case she closed needs nothing more.
     unconfirmed = [c for c in unconfirmed_links(facts, rules) if c not in confirmed_links(ws)]
     lane, sub_lane = assign_sub_lane(lane, reasons, f, unconfirmed, links, rules)
     last_inbound = last_inbound_at(claim_messages(facts), now) if ws else None
@@ -120,7 +120,7 @@ def judge_case(facts: dict, rules: dict, cal: WorkCalendar, now: datetime) -> di
     item["customer"] = customer_contact(facts, pol, channel)
 
     # 5. Suggested messages, each checked like an AI draft. A case with a link to confirm also gets the reply
-    #    for the case that Lena rejects the link: ask for the policy number, to the contact the customer gave (I18).
+    #    for the case that Lena rejects the link: ask for the policy number, to the contact the customer gave.
     msgs = suggested_messages(facts, item, f, lane, rules)
     check_messages(facts, msgs, sig, deadlines, lane, rules, now,
                    gate=link_gate_flag(unconfirmed, links) if unconfirmed else None)
@@ -147,7 +147,7 @@ def judge_case(facts: dict, rules: dict, cal: WorkCalendar, now: datetime) -> di
         "timeline": timeline(facts, draft_results),
     })
 
-    # P18: on hold, the case leaves its step until the date; its messages stay prepared for that step.
+    # on hold, the case leaves its step until the date; its messages stay prepared for that step.
     hold = hold_overlay(ws, case["members"], lane, sub_lane, reasons, deadlines, last_inbound, now, rules)
     item["on_hold"] = hold
     if hold:

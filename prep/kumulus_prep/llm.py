@@ -6,8 +6,8 @@ Two providers, chosen by ``LLM_PROVIDER`` in .env (see .env.example):
     openai_compatible  any /chat/completions endpoint, e.g. a LiteLLM gateway (OPENAI_BASE_URL, OPENAI_MODEL,
                        OPENAI_API_KEY)
 
-Who uses it: ``python -m kumulus_prep.read`` (the AI reading, B1) and ``python -m kumulus_prep.answers
---generate`` (Claude's texts, B1). The pipeline, the CI and the app never call a model.
+Who uses it: ``python -m kumulus_prep.read`` (the AI reading) and ``python -m kumulus_prep.answers
+--generate`` (Claude's texts). The pipeline, the CI and the app never call a model.
 """
 
 from __future__ import annotations

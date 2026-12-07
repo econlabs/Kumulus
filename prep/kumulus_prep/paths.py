@@ -1,6 +1,6 @@
 """Where the pipeline finds its files, in one place.
 
-The repository layout (SPEC 5.3):
+The repository layout:
 
     <repo>/data/            the claims export as received, and data/extra/ for rows added onsite
     <repo>/prep/            this pipeline: rules.json, config.yaml, claude/, output/

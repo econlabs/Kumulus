@@ -1,7 +1,7 @@
 /**
- * How far Lena is (SPEC 14.5, I6): which deadlines her work met, the work status of each item, and "done today".
+ * How far Lena is: which deadlines her work met, the work status of each item, and "done today".
  *
- * The same rules as the pipeline's read-back (P18), from the same place: a reply to the customer or a logged call
+ * The same rules as the pipeline's read-back, from the same place: a reply to the customer or a logged call
  * meets R7; a handover or a message to someone else meets the deadline it names only where rules.json
  * `workspace.deadline_met_by` allows that action to that party. Only work done by the clock's time counts.
  */
@@ -48,12 +48,12 @@ export function deadlinesMet(ws: WorkspaceView, rules: WorkspaceRules, clock: Cl
   return (itemId, kind) => metAt(itemId, kind) !== null;
 }
 
-/** The earliest deadline of the item that is still open at the clock's time (I14), or null: the one the list sorts by. */
+/** The earliest deadline of the item that is still open at the clock's time, or null: the one the list sorts by. */
 export function nextOpenDue(it: WorkItem, isMet: IsMet): number | null {
   return dueOf(it, isMet);
 }
 
-/** The work status of an item: exactly one of open, handled, handed over, on hold, closed (14.5). */
+/** The work status of an item: exactly one of open, handled, handed over, on hold, closed. */
 export function workStatus(it: WorkItem, ws: WorkspaceView, clock: Clock, isMet: IsMet): ItemStateName {
   const st = ws.states.get(it.id);
   if (st && st.at <= clock.now) {

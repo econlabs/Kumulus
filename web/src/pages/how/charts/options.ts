@@ -1,5 +1,5 @@
 /**
- * The options of the evidence charts on How it works (SPEC 16.1, 17.4): chart b, storm intake per hour (stacked
+ * The options of the evidence charts on How it works: chart b, storm intake per hour (stacked
  * columns, the four channel colours in fixed order, with a legend); chart c, where the claims go (Sankey, neutral
  * links, step nodes in one colour); chart d, why the AI drafts are blocked (ranked bars, one hue).
  */

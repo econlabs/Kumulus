@@ -1,4 +1,4 @@
-# Kumulus pipeline settings (SPEC I12).
+# Kumulus pipeline settings.
 #
 # Every value here is a decision that can be changed without touching code: edit, re-run the pipeline
 # (or push, and CI rebuilds the site). The pipeline reads this file on every run and passes the values to the
@@ -9,10 +9,10 @@
 #   rules.json   the rules themselves: phrase lists, intents, checks, handbook texts, matching weights
 #
 # Each value says where it comes from: "handbook" (change only if the handbook changes) or "decision"
-# (where the handbook is silent; the SPEC section that decided it is named).
+# (where the handbook is silent).
 
 case:
-  snapshot: "2026-07-14 07:45"      # export time; new data can move it (I11, P19)
+  snapshot: "2026-07-14 07:45"      # export time; new data can move it
   workday_start: "08:00"
   handler: "Lena Huber"
   timezone: "Europe/Berlin"
@@ -30,32 +30,32 @@ handbook:
 
 decisions:
   # --- deadlines --------------------------------------------------------------------------------------------
-  rental_day_one_is_start_date: true       # day 1 of the rental is the pick-up day (assumption, SPEC 16.1)
+  rental_day_one_is_start_date: true       # day 1 of the rental is the pick-up day (assumption)
   lawyer_deadline_days_default: 14         # if a lawyer's letter names no period
   payout_promise_working_days_default: 5   # if Lena promised a transfer without naming a period
-  due_now_window_minutes: 120              # D-14: a deadline closer than this pulls the item into step 1
+  due_now_window_minutes: 120              # a deadline closer than this pulls the item into step 1
 
-  # --- follow-up of older claims (review of 6 Dec) ------------------------------------------------------------
+  # --- follow-up of older claims ------------------------------------------------------------------------------
   stale_days_waiting_on_third_party: 14    # no news from Dekra, a workshop or Klarsicht for this many days
   unread_app_message_days: 5               # Lena's app message unread this long: resend it by e-mail
   remind_customer_after_days: 7            # the customer hasn't answered Lena's question for this long: remind
   stale_days_invoice_unpaid: 7             # an invoice arrived and the claim is still not paid and closed
   late_payout_waits_too_long: true         # a payout Lena promised that is late keeps the customer waiting too
-                                           # long: step 3, not follow-up (Max, 7 Dec, I32)
+                                           # long: step 3, not follow-up
 
-  # --- what may go out in the batch (I-decisions of 6 Dec) ---------------------------------------------------
+  # --- what may go out in the batch -----------------------------------------------------------------------
   do_not_drive_first: true                 # every storm car that must not be driven is handled in step 2,
-                                           # whatever else is open (review point 1)
+                                           # whatever else is open
   partial_glass_out_of_batch: true         # a broken mirror or light keeps the item out of the batch until
-                                           # it is clear whether R5 applies (review point 4)
+                                           # it is clear whether R5 applies
   mirror_glass_counts_as_broken_glass: false  # if true, a broken mirror or light means "do not drive" (R5)
   photos_complete_min: 4                   # wording of the photo paragraph only ("that is all we need")
-  batch_min_link_confidence: high          # D-11: a policy link below this confidence (found by one identifier
+  batch_min_link_confidence: high          # a policy link below this confidence (found by one identifier
                                            # only) needs Lena's confirmation before any reply; never in the batch
 
-  # --- measuring the tool (SPEC 13) -----------------------------------------------------------------------------
+  # --- measuring the tool -----------------------------------------------------------------------------
   one_number_target_pct: 95                # the target for the one number in production, named in the memo
 
-  # --- the storm's places (F11, I26) ----------------------------------------------------------------------------
+  # --- the storm's places ----------------------------------------------------------------------------
   on_site_assessment_min_cars: 10          # this many storm cars at one address: the Overview proposes one Dekra
                                            # visit on site for all of them (a proposal for the team lead, not a step)

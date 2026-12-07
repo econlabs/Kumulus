@@ -1,9 +1,9 @@
 /**
- * The work plan (SPEC section 3, D-2): the order in which Lena works through the day, and which step each work
+ * The work plan: the order in which Lena works through the day, and which step each work
  * item is in at the simulated time.
  *
- * The pipeline decides the lane and the review sub-step of every item (P2, P3, P10). The app only re-evaluates
- * what depends on the clock (D-12, D-14): a hard deadline due on the simulated day, or any deadline within the
+ * The pipeline decides the lane and the review sub-step of every item. The app only re-evaluates
+ * what depends on the clock: a hard deadline due on the simulated day, or any deadline within the
  * due-now window, pulls an item into step 1 "Due now". Numbers in the step texts come from config.yaml.
  */
 import type { ApprovalMode, Lane, SubLane, Thresholds, WorkItem } from './types';
@@ -36,7 +36,7 @@ export interface Step {
   mode: ApprovalMode | 'call' | 'answer' | 'none';
 }
 
-/** The steps in their order (decision D-2): consequence of delay first, then customers served per minute. */
+/** The steps in their order: consequence of delay first, then customers served per minute. */
 export const STEP_ORDER: StepId[] = [
   'today',
   'safety',
@@ -60,24 +60,24 @@ const sentence = (parts: string[]): string => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
-/** The steps with their texts; numbers in the texts come from config.yaml (I12). */
+/** The steps with their texts; numbers in the texts come from config.yaml. */
 export function workPlan(t: Thresholds): Step[] {
   const window = formatWindow(t.due_now_window_minutes);
   return [
     {
       id: 'today', n: '1', lane: 'today', title: 'Due now', mode: 'check_and_send',
-      why: `Hard deadlines of the day (repair slot, 24-hour injury handover, rental limit) and every item whose deadline falls within the next ${window} or has passed today (D-12, D-14).`,
+      why: `Hard deadlines of the day (repair slot, 24-hour injury handover, rental limit) and every item whose deadline falls within the next ${window} or has passed today.`,
       how: 'Check and send the prepared messages: internal handover first, then the customer.',
     },
     {
       id: 'safety', n: '2', lane: 'safety', title: 'Do-not-drive messages', mode: 'check_and_send',
-      why: 'Broken glass or water inside: the car must not be driven (R5), whatever else is open (I13). Customers may drive to work this morning.',
+      why: 'Broken glass or water inside: the car must not be driven (R5), whatever else is open. Customers may drive to work this morning.',
       how: 'One glance per simple message, then send; where something else is open, fill it in or call. Each offers Klarsicht Autoglas.',
     },
     {
       id: 'overdue', n: '3', lane: 'overdue', title: 'Customers waiting too long', mode: 'fill_in',
       why: t.late_payout_waits_too_long
-        ? 'Already past the one-working-day reply rule (R7), most of them answered weeks ago via the noreply address, or a payout Lena promised is late (I32).'
+        ? 'Already past the one-working-day reply rule (R7), most of them answered weeks ago via the noreply address, or a payout Lena promised is late.'
         : 'Already past the one-working-day reply rule (R7). Most answered weeks ago via the noreply address.',
       how: 'Fill in the next step, then send.',
     },
@@ -88,12 +88,12 @@ export function workPlan(t: Thresholds): Step[] {
     },
     {
       id: 'confirm_link', n: '5a', lane: 'review', subLane: 'confirm_link', title: 'Confirm the policy link', mode: 'fill_in',
-      why: "Standard reply, but the policy was found by one identifier only (medium confidence). The reply names car and plate, so a wrong link would show a customer someone else's data (D-11).",
+      why: "Standard reply, but the policy was found by one identifier only (medium confidence). The reply names car and plate, so a wrong link would show a customer someone else's data.",
       how: 'Check the evidence, confirm the link, then send.',
     },
     {
       id: 'questions', n: '5b', lane: 'review', subLane: 'questions', title: 'Open questions and decisions', mode: 'answer',
-      why: "Questions the handbook doesn't answer, and broken mirrors or lights where Lena decides whether R5 applies (I16). The same few questions repeat across customers.",
+      why: "Questions the handbook doesn't answer, and broken mirrors or lights where Lena decides whether R5 applies. The same few questions repeat across customers.",
       how: 'Answer each question type once, then check and send each reply.',
     },
     {
@@ -119,7 +119,7 @@ export function workPlan(t: Thresholds): Step[] {
         `no news from a third party for ${t.stale_days_waiting_on_third_party} days`,
         `an invoice unpaid for ${t.stale_days_invoice_unpaid} days`,
         `a customer silent for ${t.remind_customer_after_days} days`,
-      ])} (I17).`,
+      ])}.`,
       how: 'Check and nudge.',
     },
     {
@@ -141,12 +141,12 @@ export function stepById(plan: Step[], id: StepId): Step {
 export type MetCheck = (itemId: string, kind: string) => boolean;
 const NOTHING_MET: MetCheck = () => false;
 
-/** D-12: an open hard deadline that falls due on the (simulated) day pulls its item into step 1, whatever its lane. */
+/** an open hard deadline that falls due on the (simulated) day pulls its item into step 1, whatever its lane. */
 export function hasHardDeadlineToday(it: WorkItem, clock: Clock, isMet: MetCheck = NOTHING_MET): boolean {
   return it.deadlines.some((d) => d.hard && !isMet(it.id, d.kind) && toMin(d.due_at) < endOfDay(clock.now));
 }
 
-/** D-14: an open deadline that falls due within the due-now window, or passed earlier today, pulls its item into step 1. */
+/** an open deadline that falls due within the due-now window, or passed earlier today, pulls its item into step 1. */
 export function isDueNow(it: WorkItem, clock: Clock, isMet: MetCheck = NOTHING_MET): boolean {
   const dayStart = startOfDay(clock.now);
   return it.deadlines.some((d) => {
@@ -156,7 +156,7 @@ export function isDueNow(it: WorkItem, clock: Clock, isMet: MetCheck = NOTHING_M
   });
 }
 
-/** The step the pipeline put the item in (lane, or the review sub-step it set, P3). */
+/** The step the pipeline put the item in (lane, or the review sub-step it set). */
 export function plannedStep(it: WorkItem): StepId {
   if (it.lane === 'review') {
     if (!it.sub_lane) throw new Error(`Review item ${it.id} has no sub-step`);
@@ -174,11 +174,11 @@ export function stepOf(it: WorkItem, clock?: Clock, isMet: MetCheck = NOTHING_ME
   return plannedStep(it);
 }
 
-/** D-11: the pipeline lists the claims whose policy link Lena must confirm before any reply goes out (P10). */
+/** the pipeline lists the claims whose policy link Lena must confirm before any reply goes out. */
 export const hasUnconfirmedLink = (it: WorkItem): boolean => it.unconfirmed_links.length > 0;
 
 /**
- * The deadline the item is sorted by and the Due column shows: its earliest deadline Lena hasn't met (I14, I33).
+ * The deadline the item is sorted by and the Due column shows: its earliest deadline Lena hasn't met.
  * Without a check of her work it is the pipeline's next deadline.
  */
 export function dueOf(it: WorkItem, isMet: MetCheck = NOTHING_MET): number | null {

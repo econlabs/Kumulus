@@ -1,4 +1,4 @@
-"""The reply for a rejected policy link (SPEC I18): every case with a link to confirm has one, and it reveals nothing
+"""The reply for a rejected policy link: every case with a link to confirm has one, and it reveals nothing
 from the policy the tool found."""
 
 from __future__ import annotations
@@ -7,7 +7,7 @@ from support import data  # noqa: E402  (support puts prep/ on the path)
 
 
 def test_every_gated_case_has_a_policy_request_reply():
-    """11 cases with a link to confirm (D-11), each with a checked reply that asks for the policy number."""
+    """11 cases with a link to confirm, each with a checked reply that asks for the policy number."""
     gated = [it for it in data()["work_items"] if it["unconfirmed_links"]]
     assert len(gated) == 11
     assert all(it["link_rejected_reply"] and it["link_rejected_reply"]["check"]["verdict"] != "block" for it in gated)

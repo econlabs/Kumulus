@@ -1,4 +1,4 @@
-/** The handover for a colleague taking over (14.6, E4), as plain text to copy into a mail or a chat. */
+/** The handover for a colleague taking over, as plain text to copy into a mail or a chat. */
 import { Copy } from 'lucide-react';
 import { useToast } from '../../components/Toast';
 import { Button } from '../../components/Button';

@@ -1,5 +1,5 @@
 /**
- * Vite configuration of the Kumulus web app (SPEC 6.1, 6.3, appendix B2).
+ * Vite configuration of the Kumulus web app.
  *
  * - `base` comes from BASE_PATH, so GitHub Pages can serve the site under "/<repo>/" and a renamed repository
  *   doesn't break it. Data files are fetched relative to `import.meta.env.BASE_URL`.

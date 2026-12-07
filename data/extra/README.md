@@ -21,7 +21,7 @@ the readings go next to the file as `<same name>.readings.json` (e.g. `2026-07-1
 used automatically, also in CI.
 
 **The clock.** The pipeline works as of the snapshot: by default Tue 07:45 (config.yaml), but the latest time in
-these files' names moves it (P19): with `2026-07-14 1100 new claims.xlsx` here, every run, locally and in CI,
+these files' names moves it: with `2026-07-14 1100 new claims.xlsx` here, every run, locally and in CI,
 works as of 11:00 and prints where the snapshot came from. `--snapshot "2026-07-14 12:30"` always wins. Rows later
 than the snapshot are stored but not used, and `report.md`, the CI summary and the command line say so.
 

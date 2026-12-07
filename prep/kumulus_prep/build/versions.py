@@ -1,4 +1,4 @@
-"""Schema and data version of the JSON (SPEC P1).
+"""Schema and data version of the JSON.
 
 ``schema_version`` is the version of the data contract (web/src/domain/types.ts); the app refuses a
 document with a schema it doesn't know. ``data_version`` identifies the data the app shows: the first 12 hex

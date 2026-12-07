@@ -1,5 +1,5 @@
 /**
- * Actions whose case is not in this data (14.2, I18): after new data, an action finds its case by its claims; where
+ * Actions whose case is not in this data: after new data, an action finds its case by its claims; where
  * none of them exists any more, it is listed here, never dropped silently.
  */
 import type { ActivityEntry } from '../../domain/workspace';

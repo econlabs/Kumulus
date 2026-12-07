@@ -1,5 +1,5 @@
 /**
- * Part 5, the rules (SPEC 16.1, 16.4): the handbook's covers, R1–R7 and mobility, each with the checks that enforce it
+ * Part 5, the rules: the handbook's covers, R1–R7 and mobility, each with the checks that enforce it
  * on every outgoing text and what the handbook check per claim found in this run.
  */
 import { useMemo } from 'react';
@@ -10,7 +10,7 @@ import { WithTerms } from '../../../components/WithTerms';
 import type { RuleId } from '../../../domain/types';
 import styles from './parts.module.css';
 
-/** The rule each part of the handbook check is listed under (16.4), in the handbook's order. */
+/** The rule each part of the handbook check is listed under, in the handbook's order. */
 const ORDER: RuleId[] = ['COVER', 'DEDUCTIBLE', 'ITEMS', 'MOB', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7'];
 
 export function Rules() {

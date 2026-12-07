@@ -1,5 +1,5 @@
 /**
- * The parts of How it works in reading order (SPEC 16.1) and the pages of their own (16.2–16.5). The route of a part
+ * The parts of How it works in reading order and the pages of their own (16.2–16.5). The route of a part
  * is its id (`#/how/units`); a page's route is its id too (`#/how/joins`, `#/how/data/claims`).
  */
 import type { ComponentType } from 'react';

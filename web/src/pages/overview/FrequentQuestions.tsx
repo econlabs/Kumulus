@@ -1,5 +1,5 @@
 /**
- * Frequent questions (chart e, SPEC 9.4): which answer saves the most time. Ranked bars in one hue; a bar opens
+ * Frequent questions (chart e): which answer saves the most time. Ranked bars in one hue; a bar opens
  * answer-once mode for that question type. Types Lena has answered once get a check mark.
  */
 import { Link } from 'react-router';

@@ -25,7 +25,7 @@ const FLAG_NAMES: Record<string, string> = {
   INTAKE_CONFLICT: 'Contradicts the intake form',
   ITEMS_COVERED: 'Says items inside the car are covered',
   KLARSICHT_MISSING: "Doesn't offer Klarsicht Autoglas (R5)",
-  LINK_UNCONFIRMED: 'Policy link not confirmed yet (D-11)',
+  LINK_UNCONFIRMED: 'Policy link not confirmed yet',
   MOBILITY_STATEMENT: 'Talks about a rental car',
   NOT_COVERED_STATEMENT: 'Says something is not covered',
   NO_COST_WITHOUT_POLICY: 'Promises no cost without a policy (R1)',

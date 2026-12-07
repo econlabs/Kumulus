@@ -1,11 +1,11 @@
 /**
- * The open case (SPEC 11), sticky on the right with its own scroll. It is ordered like the work, not like a report
- * (I8, I31): the head with the status, then what goes out, numbered in the order to do it (the required actions, then
+ * The open case, sticky on the right with its own scroll. It is ordered like the work, not like a report
+ * : the head with the status, then what goes out, numbered in the order to do it (the required actions, then
  * the reply to the customer), then "If needed"; and the evidence: why the case is here, the handbook rules, the history
- * and the policy. Each part is a card of its own (Max, 7 Dec: keep the boxes).
+ * and the policy. Each part is a card of its own.
  *
- * The case uses the pane's whole width (Max, 7 Dec: "use the space") and reads top to bottom, one card under the other
- * (Max, 7 Dec: easier to read than side by side). From WIDE_CASE_PX why-it's-here and the handbook rules start open;
+ * The case uses the pane's whole width and reads top to bottom, one card under the other
+ * . From WIDE_CASE_PX why-it's-here and the handbook rules start open;
  * narrower, they are folded to one line each like the rest of the evidence.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -50,7 +50,7 @@ interface CaseViewProps {
   it: WorkItem;
   row: RowInfo;
   actions: Actions;
-  /** Open the next case of the group (after an action that finishes this one, I8). */
+  /** Open the next case of the group (after an action that finishes this one). */
   onDone(): void;
 }
 
@@ -84,7 +84,7 @@ export function CaseView({ it, row, actions, onDone }: CaseViewProps) {
     total: counted.length + (hasReply ? 1 : 0),
   };
 
-  // I18: a message that came in after Lena's last action on the case opens it again.
+  // a message that came in after Lena's last action on the case opens it again.
   const lastAction = Math.max(-Infinity, ...workspace.log.filter((a) => a.itemId === it.id).map((a) => a.at));
   const lastInbound = Math.max(-Infinity, ...it.timeline.filter((e) => e.kind === 'message' && e.direction === 'inbound').map((e) => toMin(e.at)));
   const newMessage = Number.isFinite(lastAction) && lastInbound > lastAction;

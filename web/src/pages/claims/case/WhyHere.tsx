@@ -1,5 +1,5 @@
 /**
- * Why the case is here (11.1, 2; I31): the pipeline's reasons with their rule badges and the customer's open questions
+ * Why the case is here: the pipeline's reasons with their rule badges and the customer's open questions
  * in their own words. Evidence, so it folds under the work; folded it names the step of the work plan.
  */
 import type { WorkItem } from '../../../domain/types';

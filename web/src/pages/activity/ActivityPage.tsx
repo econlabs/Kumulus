@@ -1,5 +1,5 @@
 /**
- * The Activity pane (SPEC 14.6, decision I5), `#/activity`: the record of the day, read from workspace.db. The log
+ * The Activity pane, `#/activity`: the record of the day, read from workspace.db. The log
  * takes the width on the left; the summary, the handover for a colleague and the actions whose case is gone after
  * new data stand on the right. Both downloads are here too: Lena's work as workspace.db and the log as CSV.
  */

@@ -1,6 +1,6 @@
--- workspace.db (SPEC I3, appendix A6): everything Lena does in the app, written only by the app.
+-- workspace.db: everything Lena does in the app, written only by the app.
 -- This file is the contract between the app (which creates and writes the file) and the pipeline (which reads
--- it back with --workspace, P18). The app imports this file as it is, so both always use the same tables.
+-- it back with --workspace). The app imports this file as it is, so both always use the same tables.
 -- Never written by the app: the Excel files, kumulus.db, raw_*, tool_*.
 --
 -- Times: at_sim / sent_at_sim / updated_at_sim / hold_until are simulated wall-clock times ('2026-07-14T09:30',
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS app_actions (
                  'confirm_link','reject_link','split','hold','close','reopen','checked','discard_ai_draft',
                  'edit_text','undo')),
   work_item_id TEXT, claim_id TEXT, batch_id TEXT,
-  claim_ids    TEXT NOT NULL DEFAULT '[]',       -- every claim of the case (I18): re-attaches after new data
+  claim_ids    TEXT NOT NULL DEFAULT '[]',       -- every claim of the case: re-attaches after new data
   undoes       INTEGER REFERENCES app_actions(id),
   undone       INTEGER NOT NULL DEFAULT 0,
   data_version TEXT NOT NULL,
@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS app_actions (
 );
 
 -- What Lena sent (simulated) and the calls she logged. A message to the customer answers the customer (R7);
--- a message to anyone else (the lawyer, I10) counts only for the deadline it names (rules.json "workspace").
+-- a message to anyone else (the lawyer) counts only for the deadline it names (rules.json "workspace").
 CREATE TABLE IF NOT EXISTS app_messages (
   id TEXT PRIMARY KEY,                           -- APP-MSG-0001
   action_id INTEGER NOT NULL REFERENCES app_actions(id),
@@ -58,18 +58,18 @@ CREATE TABLE IF NOT EXISTS app_item_state (
   state TEXT NOT NULL CHECK (state IN ('open','handled','handed_over','on_hold','closed')),
   hold_until TEXT, reason TEXT,
   action_id INTEGER REFERENCES app_actions(id), updated_at_sim TEXT NOT NULL,
-  -- a hold always has a date and a reason (I18): nothing disappears silently
+  -- a hold always has a date and a reason: nothing disappears silently
   CHECK (state <> 'on_hold' OR (hold_until IS NOT NULL AND reason IS NOT NULL))
 );
 
--- Lena's decision on a policy link the tool found by one identifier only (D-11).
+-- Lena's decision on a policy link the tool found by one identifier only.
 CREATE TABLE IF NOT EXISTS app_link_decisions (
   claim_id TEXT PRIMARY KEY, policy_id TEXT,
   decision TEXT NOT NULL CHECK (decision IN ('confirmed','rejected')),
   action_id INTEGER REFERENCES app_actions(id)
 );
 
--- Answers Lena approved once for a question type (answer once, D6).
+-- Answers Lena approved once for a question type (answer once).
 CREATE TABLE IF NOT EXISTS app_answers (
   intent TEXT PRIMARY KEY, text TEXT NOT NULL, action_id INTEGER REFERENCES app_actions(id)
 );

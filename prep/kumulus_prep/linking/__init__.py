@@ -4,7 +4,7 @@ claims report the same damage twice.
     claim -> policy      the export links 201 claims; for the others the tool scores every policy by the
                          identifiers the customer gave (plate, phone, e-mail, name, a stated policy number,
                          a plate the voice agent misheard by one character) and links the best one if it is
-                         clearly ahead (confidence high or medium; medium needs Lena's confirmation, D-11)
+                         clearly ahead (confidence high or medium; medium needs Lena's confirmation)
     message -> claim     messages without a claim (replies to noreply@) are linked by a claim number in the
                          subject, or by the sender's address belonging to the policy holder
     claim -> work item   claims with the same policy and event date are one damage event (R4); the older
@@ -16,7 +16,7 @@ Submodules:
     policies.py     scoring and linking claims to policies
     orphans.py      linking messages without a claim
     duplicates.py   grouping claims of the same damage event (R4)
-    joins.py        every join with score, confidence and status, and the voice-call cross-check (P12, P13)
+    joins.py        every join with score, confidence and status, and the voice-call cross-check
 """
 
 from .duplicates import group_claims

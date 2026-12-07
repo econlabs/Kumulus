@@ -1,4 +1,4 @@
-"""Load the two configuration files and merge them into the ``rules`` dict every module reads (SPEC I12).
+"""Load the two configuration files and merge them into the ``rules`` dict every module reads.
 
 Two files, two kinds of content:
 
@@ -9,7 +9,7 @@ Two files, two kinds of content:
                       ("remind after 7 days" ...), each commented with its source.
 
 The pipeline code keeps reading ``rules["snapshot"]``, ``rules["calendar"]`` and ``rules["thresholds"]``;
-since I12 their values come only from config.yaml. ``load_rules`` refuses a rules.json that still carries
+their values come only from config.yaml. ``load_rules`` refuses a rules.json that still carries
 them, so a number can never live in two places.
 """
 

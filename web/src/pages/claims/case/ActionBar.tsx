@@ -1,5 +1,5 @@
 /**
- * The action buttons of a case (11.2): the steps the handbook fixes, so Lena clicks instead of writing. Only the
+ * The action buttons of a case: the steps the handbook fixes, so Lena clicks instead of writing. Only the
  * buttons that apply are shown (caseButtons.ts); each writes one action into workspace.db. Actions that need words
  * or a date open a dialog first. Two cards: "Required actions" right under the head, numbered in the order to do
  * them, each with who it goes to, why and a dark button that opens only once the steps before it are done (the reply
@@ -75,7 +75,7 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
   const lawyer = buttons.find((b): b is Extract<CaseButton, { id: 'lawyer' }> => b.id === 'lawyer');
   const has = (id: CaseButton['id']) => buttons.some((b) => b.id === id);
   // Required: what the handbook or the pipeline asks for on this case (handovers, Dekra, the lawyer, a link decision,
-  // a requested call, "checked" in step 7). Optional: hold, close, split, reopen, a call nobody asked for (Max, 7 Dec).
+  // a requested call, "checked" in step 7). Optional: hold, close, split, reopen, a call nobody asked for.
   const callAsked = buttons.some((b) => b.id === 'log_call' && b.suggested);
   const holdUntil = until ? toMin(until) : null;
   const holdWarnings = holdUntil ? deadlinesBefore(it, holdUntil, isMet) : [];
@@ -115,7 +115,7 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
     rows.push({
       key: `link-${b.claimId}`,
       who: `Policy link of ${b.claimId}`,
-      why: m ? `${m.policy_id ?? 'No policy'}, found by ${[...new Set(m.evidence)].join(', ')} (${m.confidence} confidence, D-11). The reply names car and plate.` : null,
+      why: m ? `${m.policy_id ?? 'No policy'}, found by ${[...new Set(m.evidence)].join(', ')} (${m.confidence} confidence). The reply names car and plate.` : null,
       control: (locked) => b.decision ? (
         <span className={styles.sent}>
           <Link2 size={14} aria-hidden="true" /> Link {b.decision}
@@ -280,7 +280,7 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
           open
           onOpenChange={(o) => !o && setOpen(null)}
           title="Log call"
-          description={`A call with ${it.customer.name} (${it.customer.phone || 'no phone on file'}) counts as the reply (D-9). Note what you agreed.`}
+          description={`A call with ${it.customer.name} (${it.customer.phone || 'no phone on file'}) counts as the reply. Note what you agreed.`}
           confirm="Log call"
           blocked={text.trim() ? null : 'Note what you agreed on the call.'}
           onConfirm={() => void finish(() => actions.logCall(it, text.trim()), true)}
@@ -299,7 +299,7 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
           title="Send to the lawyer"
           description={
             <>
-              The handbook names no team for an <Term term="Anspruchsschreiben" />, so you decide (I10). Check who the claimant is before confirming anything (R1).
+              The handbook names no team for an <Term term="Anspruchsschreiben" />, so you decide. Check who the claimant is before confirming anything (R1).
             </>
           }
           confirm="Send to the lawyer (simulated)"
@@ -317,7 +317,7 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
           open
           onOpenChange={(o) => !o && setOpen(null)}
           title="Not this policy"
-          description="The case then has no policy: its reply asks the customer for the policy number and names neither car nor plate (I18)."
+          description="The case then has no policy: its reply asks the customer for the policy number and names neither car nor plate."
           confirm="Reject the link"
           onConfirm={() => void finish(() => actions.rejectLink(it, open.claimId!))}
         />
@@ -327,7 +327,7 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
           open
           onOpenChange={(o) => !o && setOpen(null)}
           title="Not the same damage"
-          description="The merged claim becomes a case of its own on the next pipeline run (R4, P18). Say why."
+          description="The merged claim becomes a case of its own on the next pipeline run (R4). Say why."
           confirm="Record: not the same damage"
           blocked={text.trim() ? null : 'Say why it is not the same damage.'}
           onConfirm={() => void finish(() => actions.split(it, open.claimId!, text.trim()))}
@@ -369,7 +369,7 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
           {holdWarnings.length > 0 && (
             <div className={styles.warning} role="note">
               A hold never hides a deadline. These fall due before that date, and the case comes back to step 1 when they are
-              near (D-12, D-14):
+              near:
               <ul>
                 {holdWarnings.map((d) => (
                   <li key={d.kind}>
@@ -386,7 +386,7 @@ export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actio
           open
           onOpenChange={(o) => !o && setOpen(null)}
           title="Close the case"
-          description="The case needs nothing more. A new message from the customer opens it again (I18)."
+          description="The case needs nothing more. A new message from the customer opens it again."
           confirm="Close"
           onConfirm={() => void finish(() => actions.close(it, text.trim() || null), true)}
         >

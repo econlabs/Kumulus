@@ -1,7 +1,7 @@
 """Lena's sent replies and logged calls, added to the run's messages as outbound messages on their claims.
 
 Only messages to the customer are added: they answer the customer, so R7 is met, the reply deadline goes and
-"waiting for a reply" ends, exactly as for a reply in the export. A message to anyone else (the lawyer, I10)
+"waiting for a reply" ends, exactly as for a reply in the export. A message to anyone else (the lawyer)
 does not answer the customer; it counts only for the deadline it names (``case.py``).
 
 The messages are added to the run's ``Dataset`` in memory; the raw tables are never written.

@@ -1,5 +1,5 @@
 /**
- * Batch approval (SPEC 12.1, decision D7), the right side of `#/claims/batch`: the standard hail replies, what every
+ * Batch approval, the right side of `#/claims/batch`: the standard hail replies, what every
  * one of them has (from the pipeline's batch criteria), a few samples to read in full, and one approval for all.
  *
  * Lena unticks a reply in the list to read it on its own; it waits in its step as "Needs you". The replies go out in

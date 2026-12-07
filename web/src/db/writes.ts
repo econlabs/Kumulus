@@ -1,5 +1,5 @@
 /**
- * Recording Lena's work in workspace.db (SPEC 14.1, A6): every action is one app_actions row plus its own rows,
+ * Recording Lena's work in workspace.db: every action is one app_actions row plus its own rows,
  * written in one transaction. Undo never deletes the log: it marks the action and its rows undone, appends an
  * 'undo' action, and recomputes the derived state (app_item_state, app_link_decisions) from what still stands.
  *

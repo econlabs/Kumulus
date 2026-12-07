@@ -1,11 +1,11 @@
-"""Every join of the run, made transparent (SPEC P12, P13): how each record is connected, with what score
+"""Every join of the run, made transparent: how each record is connected, with what score
 and confidence, and whether anything is still open.
 
     policy links   claim -> policy: method (export / matched / unresolved), score with the points per
                    identifier, confidence, runner-up; export links are scored too, as a cross-check
     message links  message without a claim -> claim: both methods and whether they agree
     merges         duplicate claim -> kept claim (R4): channels, times, shared policy and event date
-    call links     voice call -> claim (direct, via claim_id), cross-checked field by field (P13)
+    call links     voice call -> claim (direct, via claim_id), cross-checked field by field
 
 Every join gets a status: ``confirmed``, ``needs confirmation`` (a medium policy link, or two methods that
 disagree) or ``open`` (nothing found). ``summary`` counts them; "open" must stay 0, and anything open goes
@@ -100,7 +100,7 @@ def call_checks(call: dict, claim: dict, matches: dict[str, PolicyMatch], rules:
 
 
 def call_links(ds: Dataset, matches: dict[str, PolicyMatch], rules: dict) -> list[dict]:
-    """P13: every call joins its claim directly (claim_id); what the voice agent captured is checked against it."""
+    """Every call joins its claim directly (claim_id); what the voice agent captured is checked against it."""
     rows = []
     for call in ds.calls.values():
         c = ds.claims.get(call["claim_id"])

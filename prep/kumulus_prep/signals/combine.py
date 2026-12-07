@@ -1,4 +1,4 @@
-"""Combine the rule signals with the AI reading (SPEC P17): OR to raise attention, AND to lower it.
+"""Combine the rule signals with the AI reading: OR to raise attention, AND to lower it.
 
 Raising attention needs one source: if the reading says "broken glass" and the rules missed it, the item
 gets "broken glass" (and the finding is listed in ``reading.added_by_ai``). Lowering attention needs both:

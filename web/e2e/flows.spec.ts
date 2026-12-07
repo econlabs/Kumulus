@@ -1,5 +1,5 @@
 /**
- * The flows of the morning (SPEC 18): approve the batch and watch the one number; reload and keep the work (OPFS);
+ * The flows of the morning: approve the batch and watch the one number; reload and keep the work (OPFS);
  * a hold that ends returns its case; download the work and load it in another browser; a second tab is read-only;
  * the line between list and case can be dragged, and the width stays after a reload.
  * Every test starts in a fresh browser context, so with an empty workspace.
@@ -104,7 +104,7 @@ test('the line between list and case can be dragged, moved with the keyboard and
 test('one list; the overdue count filters it; the Overview opens the cases at the storm place', async ({ page }) => {
   const errors = consoleErrors(page);
   await open(page, 'claims');
-  // One list, the work plan: no grouping tabs (I30).
+  // One list, the work plan: no grouping tabs.
   await expect(page.getByRole('tablist', { name: 'Group by' })).toHaveCount(0);
   await expect(page.getByRole('rowgroup', { name: '1 Due now' })).toBeVisible();
   // The column names stand once above the groups and stay in view while the list scrolls.

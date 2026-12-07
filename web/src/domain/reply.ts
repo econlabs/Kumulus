@@ -1,14 +1,14 @@
 /**
- * The reply of a case as it stands now (SPEC 11.1, 12.2, 14.4). Three things can change the pipeline's prepared
+ * The reply of a case as it stands now. Three things can change the pipeline's prepared
  * text before it goes out:
  *
- *   answers   an answer Lena approved once for a question type fills every open slot with that key (D6, P4)
+ *   answers   an answer Lena approved once for a question type fills every open slot with that key
  *   Lena      her own text, autosaved while she edits (app_texts); approved answers never overwrite it, the case
  *             says "An approved answer is available" instead
- *   link      a rejected policy link replaces the reply with the request for the policy number (I18)
+ *   link      a rejected policy link replaces the reply with the request for the policy number
  *
  * The flags of the reply are the pipeline's while its text is the one the pipeline checked, and a live check of
- * the text otherwise (checks.ts, the same rules). Its status is what the list shows (10.2).
+ * the text otherwise (checks.ts, the same rules). Its status is what the list shows.
  */
 import type { Flag, KumulusData, SuggestedMessage, WorkItem } from './types';
 import type { WorkspaceView } from './workspace';
@@ -75,14 +75,14 @@ export function makeLiveCheck(data: KumulusData, now: Minutes): TextCheck {
 
 /**
  * The flags that apply to the reply now: the pipeline's while the text is the one it checked, a live check of any
- * other text. A data gate (LINK_UNCONFIRMED) stays on any text until Lena lifts it (D-11).
+ * other text. A data gate (LINK_UNCONFIRMED) stays on any text until Lena lifts it.
  */
 export function replyFlags(reply: CurrentReply, it: WorkItem, ws: WorkspaceView, live: TextCheck): Flag[] {
   if (reply.msg && reply.text === reply.msg.text) return applyingFlags(reply.msg.check?.flags ?? [], it, ws);
   return liveFlags(it, reply.msg, reply.text, ws, live);
 }
 
-/** A live check of a text for the case, with the data gates of its prepared message that still apply (D-11). */
+/** A live check of a text for the case, with the data gates of its prepared message that still apply. */
 export function liveFlags(it: WorkItem, msg: SuggestedMessage | null, text: string, ws: WorkspaceView, live: TextCheck): Flag[] {
   const gates = applyingFlags((msg?.check?.flags ?? []).filter((f) => f.gate), it, ws);
   if (!text.trim()) return gates;
@@ -93,12 +93,12 @@ export function liveFlags(it: WorkItem, msg: SuggestedMessage | null, text: stri
 }
 
 /**
- * The status of a case that isn't done (10.2): blocked by a flag, needing Lena (open parts, a warning, a step
+ * The status of a case that isn't done: blocked by a flag, needing Lena (open parts, a warning, a step
  * before sending, a rejected link), or ready to approve as it is. Open [[LENA]] parts mean "Needs you": they are
  * Lena's to fill in, not a fault of the text, so the live check's OPEN_SLOT doesn't count here.
  */
 /**
- * The status of a reply and, in Lena's words, every reason for it (7 Dec). The list shows the status, the case
+ * The status of a reply and, in Lena's words, every reason for it. The list shows the status, the case
  * shows the reasons under it; both come from this one function, so the banner can't say something the list doesn't.
  * Before, each branch returned a bare status and the case showed one fixed sentence per status, whatever the reason.
  */
@@ -133,7 +133,7 @@ export function replyStatus(it: WorkItem, reply: CurrentReply, flags: Flag[], ke
 }
 
 /**
- * The row status of an item (10.2). Done comes from Lena's work; otherwise the reply as it stands now decides:
+ * The row status of an item. Done comes from Lena's work; otherwise the reply as it stands now decides:
  * the prepared text, with approved answers filled in, or Lena's own, each with the flags that apply.
  */
 export function rowStatus(it: WorkItem, ws: WorkspaceView, done: boolean, live: TextCheck): RowStatus {

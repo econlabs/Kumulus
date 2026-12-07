@@ -1,4 +1,4 @@
-/** The numbers behind How it works (SPEC 16.1): findings, the evidence charts and the flag filter of chart d. */
+/** The numbers behind How it works: findings, the evidence charts and the flag filter of chart d. */
 import { describe, expect, it } from 'vitest';
 import { findings } from '../src/domain/findings';
 import { draftFlagRanking, INTAKE_CHANNELS, intakePerHour, queueFlow } from '../src/domain/evidence';

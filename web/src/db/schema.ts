@@ -1,5 +1,5 @@
 /**
- * The workspace schema: the same file the pipeline reads back with --workspace (P18), imported as text so app and
+ * The workspace schema: the same file the pipeline reads back with --workspace, imported as text so app and
  * pipeline can never disagree on a table.
  */
 import schemaSql from '../../../prep/kumulus_prep/workspace/schema.sql?raw';

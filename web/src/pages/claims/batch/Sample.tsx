@@ -1,5 +1,5 @@
 /**
- * One sample of the batch (12.1): who and where, why the reply is standard, the opening of the text; opened, the
+ * One sample of the batch: who and where, why the reply is standard, the opening of the text; opened, the
  * whole text as it would go out, with its check, and the way to take it out of the batch.
  */
 import { CircleCheck } from 'lucide-react';

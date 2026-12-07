@@ -1,5 +1,5 @@
 /**
- * Everything the Activity pane shows (SPEC 14.6), derived from Lena's record, the work plan and the clock: the log
+ * Everything the Activity pane shows, derived from Lena's record, the work plan and the clock: the log
  * newest first with the case each action belongs to and whether it can still be undone, the summary of the day,
  * the holds, the handover text and the actions whose case is gone after new data.
  */
@@ -49,7 +49,7 @@ export interface Activity {
   summary: DaySummary;
   holds: { it: WorkItem; until: Minutes; reason: string }[];
   handover: string;
-  /** Actions whose case isn't in this data any more (14.2). */
+  /** Actions whose case isn't in this data any more. */
   notFound: ActivityEntry[];
   /** The step of a case now, for the step filter. */
   stepOf(caseId: string): StepId | null;
@@ -81,7 +81,7 @@ export function useActivity(): Activity {
         undoneBy: undoneBy.get(e.id) ?? null,
       }));
 
-    // The summary of the day at the clock (14.6): the same numbers the Overview shows, and what went out.
+    // The summary of the day at the clock: the same numbers the Overview shows, and what went out.
     const sent = workspace.messages.filter((m) => m.at <= clock.now);
     const summary: DaySummary = {
       doneToday: overview.doneToday,
@@ -104,7 +104,7 @@ export function useActivity(): Activity {
       })
       .sort((a, b) => a.until - b.until);
 
-    // The handover (E4): open work per step, hard deadlines left today, holds, Lena's notes.
+    // The handover: open work per step, hard deadlines left today, holds, Lena's notes.
     const open = plan
       .map((step) => ({
         step,

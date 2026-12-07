@@ -16,7 +16,7 @@ def all_messages(facts: dict) -> list[dict]:
 
 
 def outbound_messages(facts: dict) -> list[dict]:
-    """Lena's messages (and the app's replies she sent, P18) in time order."""
+    """Lena's messages (and the app's replies she sent) in time order."""
     return [m for m in all_messages(facts) if m["direction"] == "outbound"]
 
 

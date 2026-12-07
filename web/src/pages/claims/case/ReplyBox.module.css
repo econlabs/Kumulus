@@ -17,7 +17,7 @@
   font-size: 18px;
 }
 
-/* The reply's number after the required actions, like their numbered rows (I31). */
+/* The reply's number after the required actions, like their numbered rows. */
 .n {
   display: inline-flex;
   align-items: center;
@@ -32,7 +32,7 @@
   color: var(--ink-2);
 }
 
-/* A pending AI draft that breaks handbook rules, named where it would go out (I31). */
+/* A pending AI draft that breaks handbook rules, named where it would go out. */
 .draftNote {
   font-size: var(--size-label);
   color: var(--ink-2);

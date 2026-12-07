@@ -1,6 +1,6 @@
 /**
- * Above the list: the search (10.4), the filters, the sort (10.3) and "Show done". The search box takes focus with
- * "/". One list, the work plan (I30), so there are no tabs; in batch approval and answer once (12) the task's title
+ * Above the list: the search, the filters, the sort and "Show done". The search box takes focus with
+ * "/". One list, the work plan, so there are no tabs; in batch approval and answer once (12) the task's title
  * and the way back stand above the row.
  */
 import { Search } from 'lucide-react';

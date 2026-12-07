@@ -1,4 +1,4 @@
-"""Merge Claude's texts into the work items (SPEC 15.4): stale guard, checks, provenance, never auto-sent.
+"""Merge Claude's texts into the work items: stale guard, checks, provenance, never auto-sent.
 
 ``merge_answers`` replaces a template message with Claude's text when the text's input hash matches the
 current context and the text passes every check (no block flag). ``attach_answers`` puts the answer-once
@@ -69,7 +69,7 @@ def _apply(item: dict, to: str, answer: dict, flags: list[dict], p, rules: dict)
     if item.get("unconfirmed_links"):
         flags = [link_gate_flag(item["unconfirmed_links"], item["case_facts"]["records"]["links"])] + flags
     msg["check"] = {"flags": flags, **verdict(flags, classify(answer["text"], rules), rules, item["lane"])}
-    # A Claude text never goes out without Lena (15.4, rule 4).
+    # A Claude text never goes out without Lena (rule 4).
     msg["check"]["auto_send_eligible"] = False
     msg["approval_mode"] = "fill_in" if slots else "check_and_send"
 

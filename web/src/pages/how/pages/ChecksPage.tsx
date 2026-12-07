@@ -1,5 +1,5 @@
 /**
- * Plausibility checks (SPEC 16.3, P14): every run compares sources that describe the same fact. Per check, how often
+ * Plausibility checks: every run compares sources that describe the same fact. Per check, how often
  * the sources agree, where they differ in a harmless way (info) and where they contradict (conflict); open a check to
  * see each case with the two values and why.
  */

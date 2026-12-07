@@ -1,6 +1,6 @@
 /**
- * Short confirmations after an action ("Sent", "Morning reset to 07:45"): the toast repeats the button's verb (17.7)
- * and is announced to screen readers. One at a time. With an "Undo", it stays 10 seconds (I8); otherwise 4.
+ * Short confirmations after an action ("Sent", "Morning reset to 07:45"): the toast repeats the button's verb
+ * and is announced to screen readers. One at a time. With an "Undo", it stays 10 seconds; otherwise 4.
  */
 import { create } from 'zustand';
 import { useEffect } from 'react';

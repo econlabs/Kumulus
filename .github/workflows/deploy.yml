@@ -1,8 +1,8 @@
 name: Deploy
 
 # On every push to main: build the data, build the app and publish it on GitHub Pages, in one job and without the
-# checks, so the site is live about a minute after the push (Max, 7 Dec). The checks run only when asked for
-# (workflow "Checks", started by hand). Deploys only while the repository is public (D-7, SPEC.md section 6.4).
+# checks, so the site is live about a minute after the push. The checks run only when asked for
+# (workflow "Checks", started by hand). Deploys only while the repository is public.
 
 on:
   push:

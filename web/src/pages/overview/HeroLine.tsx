@@ -1,5 +1,5 @@
 /**
- * The one number (SPEC 13): storm customers with a rule-compliant first reply in time. The only hero figure on the
+ * The one number: storm customers with a rule-compliant first reply in time. The only hero figure on the
  * screen, with a meter in three parts (in time, open, missed) and the next due time.
  */
 import { Link } from 'react-router';

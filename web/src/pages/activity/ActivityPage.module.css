@@ -1,4 +1,4 @@
-/* The Activity pane (14.6): the log on the left, the summary and handover on the right. */
+/* The Activity pane: the log on the left, the summary and handover on the right. */
 .page {
   display: grid;
   gap: var(--space-4);

@@ -1,4 +1,4 @@
-"""Plausibility checks between sources (SPEC P14): the counts of section 16.3, and what a conflict does."""
+"""Plausibility checks between sources: the counts of section 16.3, and what a conflict does."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def test_counts_per_check():
 
 
 def test_a_conflict_is_explained_and_never_in_the_batch():
-    """P14: every item with a conflict says "Sources contradict: ..." and is not in the batch."""
+    """Every item with a conflict says "Sources contradict: ..." and is not in the batch."""
     items = data()["work_items"]
     with_conflict = [it for it in items if any(e["result"] == "conflict" for e in it["consistency"])]
     assert len(with_conflict) == 22                        # 2 + 11 + 3 + 4 + 1 + 1, one conflict each

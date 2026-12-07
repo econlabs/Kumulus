@@ -1,11 +1,11 @@
-"""Lena's work read back into the pipeline (SPEC P18, I3, I18): new data onsite must not undo the morning.
+"""Lena's work read back into the pipeline: new data onsite must not undo the morning.
 
 The app records everything Lena does in ``workspace.db`` (tables in ``schema.sql``, the contract between app
 and pipeline). ``python -m kumulus_prep --workspace workspace.db`` reads it, read-only, and lets it count:
 
     replies and logged calls    a reply to the customer counts as an outbound message on its claim (R7 met)
     handovers, other messages   meet the deadline they name, where rules.json "workspace" allows it
-    link decisions              a confirmed link lifts the D-11 gate; a rejected one leaves the claim without
+    link decisions              a confirmed link lifts the link gate; a rejected one leaves the claim without
                                 a policy, so its case asks the customer
     "not the same damage"       the claim Lena split from a merged case becomes a case of its own
     closed                      the case needs nothing more, until a new message arrives

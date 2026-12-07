@@ -1,5 +1,5 @@
 /**
- * The split of the Claims pane (SPEC 11): the list's share stays within its bounds whether Lena drags the line,
+ * The split of the Claims pane: the list's share stays within its bounds whether Lena drags the line,
  * moves it with the keyboard or an old preference holds a value out of range.
  */
 import { describe, expect, it } from 'vitest';

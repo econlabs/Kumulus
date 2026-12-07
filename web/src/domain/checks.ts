@@ -1,8 +1,8 @@
 /**
- * Live checks (SPEC 14.4, decision E3): a TypeScript port of the pipeline's text checks
+ * Live checks: a TypeScript port of the pipeline's text checks
  * (prep/kumulus_prep/checks/rules.py, `check_draft`), run while Lena edits a reply.
  *
- * The patterns are not copied: they come from rules.json via the JSON (P6), so Python and the app read the same
+ * The patterns are not copied: they come from rules.json via the JSON, so Python and the app read the same
  * phrase lists. The parity test (tests/domain.test.ts) runs this port on every text the pipeline checked.
  */
 import type { CheckPatterns, Cover, Flag, IntentSpec, KumulusData, MessageCategory, Severity, Signals, Verdict, WorkItem } from './types';
@@ -56,7 +56,7 @@ export interface CheckContext {
   mobilityCover: 'yes' | 'no' | null;
   signals: Signals;
   hardDeadlinesToday: { rule: string; title: string; due_at: string }[];
-  weekday: number;  // 0 = Monday … 6 = Sunday (Python's weekday())
+  weekday: number;  // 0 = Monday … 6 = Sunday (Python's weekday)
 }
 
 /** Same as checks/context.py (draft_context + coverage_context), for a claim of this work item. */
@@ -106,7 +106,7 @@ export function checkText(text: string, ctx: CheckContext, C: CheckPatterns, int
   const sig = ctx.signals;
   const docs = sig.docs;
   // A [[LENA: …]] slot is an instruction to Lena, not text the customer reads: the rules check the text around it
-  // (7 Dec, as in the pipeline). Only the open-question check and the open-slot count read the full text.
+  // (as in the pipeline). Only the open-question check and the open-slot count read the full text.
   const full = text ?? '';
   text = full.replace(/\[\[LENA(?:#[a-z_]+)?:[\s\S]*?\]\]/g, ' ');
 
@@ -149,7 +149,7 @@ export function checkText(text: string, ctx: CheckContext, C: CheckPatterns, int
     const m = rx(spec.pattern).exec(text);
     if (m) add(spec.id, 'block', 'Handbook', spec.label, snippet(text, m));
   }
-  // MOB (7 Dec): only an offer the facts don't back, sentence by sentence; a refusal or a correct offer is fine.
+  // MOB: only an offer the facts don't back, sentence by sentence; a refusal or a correct offer is fine.
   for (const sentence of text.split(/(?<=[.!?])\s+/)) {
     const mob = firstMatch(C.mobility_statement, sentence);
     if (!mob || firstMatch(C.rental_refused, sentence)) continue;
@@ -186,7 +186,7 @@ export function checkText(text: string, ctx: CheckContext, C: CheckPatterns, int
     ['asks_game_certificate', 'ASKS_CERTIFICATE_AGAIN', Boolean(docs.game_certificate), 'the customer already sent the game certificate'],
     ['asks_sketch', 'ASKS_SKETCH_AGAIN', Boolean(docs.sketch), 'the customer already sent the sketch'],
   ];
-  // A clause that thanks for or confirms what arrived ("Thank you for the sketch") asks for nothing (7 Dec); only the
+  // A clause that thanks for or confirms what arrived ("Thank you for the sketch") asks for nothing; only the
   // clause goes, up to the next comma or end of sentence, so "Thank you for reporting it, please send photos" asks.
   const asking = C.acknowledges_receipt.reduce((t, p) => t.replace(new RegExp(`(?:${p})[^,;.!?\\n]*`, 'gi'), ' '), text);
   for (const [key, id, provided, why] of asks) {

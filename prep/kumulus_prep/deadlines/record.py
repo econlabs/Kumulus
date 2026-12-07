@@ -1,6 +1,6 @@
 """The deadline record: kind, rule, due time, hard or soft, state and countdown as of now, and where it comes from.
 
-Every deadline says where its due time comes from (SPEC P11), so anyone can check it:
+Every deadline says where its due time comes from, so anyone can check it:
 
     source = {type, from, quote}   type: "computed" (from timestamps and a handbook rule only), "text" (a date
                                    someone wrote) or "mixed" (a text triggers it, a rule sets the time);

@@ -3,7 +3,7 @@
     python -m kumulus_prep.answers --export-context contexts.json    # what Claude writes from (one per target)
     python -m kumulus_prep.answers --from-notes notes.json            # build claude/claude_answers.json
     python -m kumulus_prep.answers --check                            # are the committed texts current and clean?
-    python -m kumulus_prep.answers --generate                         # optional (B1): via the API, needs .env
+    python -m kumulus_prep.answers --generate                         # optional: via the API, needs .env
 
 Claude writes the texts in the chat session from the exported contexts (no API call) and keeps them in a notes
 file: {"answers": [{"key", "text", "handbook_gap", "basis"}]}. ``--from-notes`` adds the current input hash of
@@ -37,7 +37,7 @@ def _parser() -> argparse.ArgumentParser:
     mode.add_argument("--from-notes", metavar="FILE", help="build the answers file from Claude's notes")
     mode.add_argument("--check", action="store_true", help="check the answers file against the current data")
     mode.add_argument("--generate", action="store_true",
-                      help="optional (B1): let a model write the texts through the API (needs .env)")
+                      help="optional: let a model write the texts through the API (needs .env)")
     ap.add_argument("--out", default=str(ANSWERS_FILE), help="answers file (default: the committed one)")
     ap.add_argument("--written-with", default="Claude Opus 5.5 (claude.ai development session)")
     return ap

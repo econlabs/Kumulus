@@ -11,7 +11,7 @@ Submodules:
     deadlines.py   the messages of step 1: repair approval, injury handover, rental extension
     older.py       replies on older claims: the overdue reply, the late payout and the resend of an unopened app
                    message
-    policy_request.py  the reply when Lena rejects a policy link: ask for the policy number (I18)
+    policy_request.py  the reply when Lena rejects a policy link: ask for the policy number
 """
 
 from .compose import greeting, open_questions

@@ -1,4 +1,4 @@
-"""CSV files next to the JSON, so anyone can check a deadline or a join in a spreadsheet (SPEC P11, P12).
+"""CSV files next to the JSON, so anyone can check a deadline or a join in a spreadsheet.
 
     output/deadlines.csv   one row per deadline: work item, claim, kind, rule, due time, hard, source type,
                            source, quote, why

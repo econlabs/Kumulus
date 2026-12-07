@@ -12,9 +12,9 @@ Submodules:
     assemble.py  the JSON document: meta, rules, summary, deadlines, work items, claims, policies
     summary.py   the counts in ``summary`` (queue, lanes, drafts, replies, question clusters)
     report.py    the Markdown report for humans (``output/report.md``)
-    versions.py  schema version and data version of the JSON (P1)
-    csv_exports.py  deadlines.csv (P11) and joins.csv (P12) next to the JSON
-    snapshot.py  which moment the run works as of: --snapshot, the appended files' names (P19), config.yaml
+    versions.py  schema version and data version of the JSON
+    csv_exports.py  deadlines.csv and joins.csv next to the JSON
+    snapshot.py  which moment the run works as of: --snapshot, the appended files' names, config.yaml
 """
 
 from .run import run

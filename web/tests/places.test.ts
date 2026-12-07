@@ -1,5 +1,5 @@
 /**
- * Where the storm cars stood (SPEC F11, I26): the counts come from the pipeline's work items, the threshold for an
+ * Where the storm cars stood: the counts come from the pipeline's work items, the threshold for an
  * on-site visit from config.yaml, and the Overview's link opens exactly the cases at that address.
  */
 import { describe, expect, it } from 'vitest';

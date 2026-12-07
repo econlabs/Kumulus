@@ -1,4 +1,4 @@
-# Writing the Claude texts (SPEC P5, section 15)
+# Writing the Claude texts
 
 You write messages for Lena Huber, motor claims handler at Kumulus Versicherung, on the morning after the
 Munich hailstorm of Monday 13 July 2026 (now: Tuesday 14 July, 07:45). Each target comes with its context:

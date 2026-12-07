@@ -1,5 +1,5 @@
 /**
- * The database worker: runs SQLite off the main thread, so no query ever blocks the screen (SPEC 14.2).
+ * The database worker: runs SQLite off the main thread, so no query ever blocks the screen.
  * It answers each request of the protocol (protocol.ts) with a result or an error message.
  */
 import { WorkspaceEngine } from './engine';

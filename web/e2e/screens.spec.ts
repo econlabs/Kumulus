@@ -1,5 +1,5 @@
 /**
- * Every pane at 1440 × 900 (SPEC 18): it renders without console errors, and a screenshot is kept in
+ * Every pane at 1440 × 900: it renders without console errors, and a screenshot is kept in
  * test-results/screens for the review.
  */
 import { expect, test } from '@playwright/test';

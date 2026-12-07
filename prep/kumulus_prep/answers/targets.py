@@ -1,8 +1,8 @@
-"""Which texts Claude writes (SPEC 15.1), found from the work items after triage.
+"""Which texts Claude writes, found from the work items after triage.
 
     question     one per question type that customers asked (the clusters of "answer once")
     today        every message of a step-1 item (customer and internal: workshop, Personenschaden team, team lead)
-    overdue      the reply to a customer who has waited too long (R7); a late payout's reply (I32) stays the template,
+    overdue      the reply to a customer who has waited too long (R7); a late payout's reply stays the template,
                  because its one open point, what happened to the transfer, is Lena's to say
     not_covered  the reply to a storm customer whose policy doesn't cover the damage (Haftpflicht only)
 """
@@ -43,7 +43,7 @@ def find_targets(items: list[dict]) -> list[Target]:
 
 def _owed_reply(m: dict) -> bool:
     """True for the R7 reply (its basis names R7 first, replies.follow_up_reply); false for a late payout's reply,
-    which rests on Lena's promise instead (replies.late_payout_reply, I32)."""
+    which rests on Lena's promise instead (replies.late_payout_reply)."""
     return bool(m["basis"]) and m["basis"][0].startswith("R7")
 
 

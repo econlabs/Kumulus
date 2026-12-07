@@ -1,5 +1,5 @@
 /**
- * Part 6, the AI reading of the inbound texts (SPEC P17, I15): what the reading is, how Python checks it, how it is
+ * Part 6, the AI reading of the inbound texts: what the reading is, how Python checks it, how it is
  * combined with the rules, and where the two agree. An unread text never goes out in the batch.
  */
 import { useData } from '../../../data/context';
@@ -38,7 +38,7 @@ export function Reading() {
         </li>
         <li>
           <strong>Never unread in the batch:</strong> a text without a valid reading keeps its case out of the batch, and a
-          deadline only the AI found becomes a hard deadline a person checks (I15). Unread now: {r.texts_unread.length}.
+          deadline only the AI found becomes a hard deadline a person checks. Unread now: {r.texts_unread.length}.
         </li>
       </ul>
       <table className={styles.table}>

@@ -1,5 +1,5 @@
 /**
- * Part 3, where the data comes from and where Lena's work goes (SPEC 14.2, I3): the export is imported unchanged, the
+ * Part 3, where the data comes from and where Lena's work goes: the export is imported unchanged, the
  * pipeline writes its results next to it, Lena's work goes into her own database, and nothing writes back to the
  * Excel. With the import log of this run.
  */

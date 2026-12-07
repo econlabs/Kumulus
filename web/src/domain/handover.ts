@@ -1,5 +1,5 @@
 /**
- * The handover for a colleague taking over (SPEC 14.6, decision E4): what is still open by step, what is on hold
+ * The handover for a colleague taking over: what is still open by step, what is on hold
  * until when, which hard deadlines are left today, and the notes Lena wrote (calls, holds, closes, splits). Plain
  * text, so it can be copied into a mail or a chat.
  *
@@ -23,7 +23,7 @@ export interface HandoverInput {
   holds: { it: WorkItem; until: Minutes; reason: string }[];
   /** The actions that still stand, oldest first (calls, holds, closes, splits carry Lena's notes). */
   record: readonly ActivityEntry[];
-  /** The case an action belongs to now (I18). */
+  /** The case an action belongs to now. */
   caseOf(e: ActivityEntry): WorkItem | null;
 }
 

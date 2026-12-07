@@ -1,5 +1,5 @@
 /**
- * Chart a, "Deadlines per hour" (SPEC 9.4): the most important chart. The morning looks calm, the evening isn't.
+ * Chart a, "Deadlines per hour": the most important chart. The morning looks calm, the evening isn't.
  * A column opens Claims filtered to the items due in that hour; a diamond opens its case. The table view lists
  * every hour with its counts.
  */

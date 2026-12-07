@@ -1,4 +1,4 @@
-"""The optional API reader (B1): send the texts to a language model and get readings back.
+"""The optional API reader: send the texts to a language model and get readings back.
 
 Never used by the pipeline, the CI or the app; only by ``python -m kumulus_prep.read`` when someone runs it
 with a key in .env. The provider (Anthropic or an OpenAI-compatible endpoint) is chosen in .env; the request

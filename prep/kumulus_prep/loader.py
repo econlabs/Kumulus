@@ -1,6 +1,6 @@
 """Load the raw tables of kumulus.db into typed rows with the indexes the pipeline needs.
 
-The export reaches the pipeline only through the SQLite store (SPEC P16): ``store`` imports the Excel file
+The export reaches the pipeline only through the SQLite store: ``store`` imports the Excel file
 or CSV folder unchanged into raw_* tables, and this module reads them back. Here, and only here, values get
 their Python types: timestamps become datetimes, dates become dates, counts become ints. The raw tables
 keep the sheet's text.
@@ -58,12 +58,12 @@ class Dataset:
     drafts_by_claim: dict[str, list[dict]] = field(default_factory=dict)
     call_by_claim: dict[str, dict] = field(default_factory=dict)
     msgs_by_claim: dict[str, list[dict]] = field(default_factory=dict)
-    # AI reading of the inbound texts (P17): valid readings keyed (source, id), the texts, rules vs reading.
+    # AI reading of the inbound texts: valid readings keyed (source, id), the texts, rules vs reading.
     readings: dict = field(default_factory=dict)
     reading_units: dict = field(default_factory=dict)
     reading_comparison: dict = field(default_factory=dict)
     reading_mode: str = "combined"      # "rules_only" only to show what the reading changed
-    # Lena's work read back from workspace.db (P18), or None.
+    # Lena's work read back from workspace.db, or None.
     workspace: "Workspace | None" = None
 
     def reindex_messages(self) -> None:

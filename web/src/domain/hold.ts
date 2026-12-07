@@ -1,7 +1,7 @@
 /**
- * Putting a case on hold (SPEC 10.2, I18): a hold needs a reason and a date, and it never hides a deadline. The
+ * Putting a case on hold: a hold needs a reason and a date, and it never hides a deadline. The
  * dialog names every open deadline that falls before the date, because each one pulls the case back into step 1
- * when it comes near (D-12, D-14).
+ * when it comes near.
  */
 import type { Deadline, WorkItem } from './types';
 import { toMin, type Clock, type Minutes } from './time';

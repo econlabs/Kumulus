@@ -1,5 +1,5 @@
 /**
- * The numbered parts of How it works, one after the other (16.1). A part's route scrolls it to the top, so a link
+ * The numbered parts of How it works, one after the other. A part's route scrolls it to the top, so a link
  * from the Overview ("How this is counted") lands on the part it promises.
  */
 import { useEffect } from 'react';

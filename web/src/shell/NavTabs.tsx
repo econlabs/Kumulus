@@ -1,5 +1,5 @@
 /**
- * The four panes as tabs (I1): Overview, Claims, Activity, How it works. The Claims tab carries the number of work
+ * The four panes as tabs: Overview, Claims, Activity, How it works. The Claims tab carries the number of work
  * items that need Lena and are not done yet.
  */
 import { NavLink } from 'react-router';

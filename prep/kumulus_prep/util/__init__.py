@@ -3,7 +3,7 @@
 The pipeline modules import from here (``from .util import rx, parse_ts``), so a helper can move between
 the submodules without touching its callers. Each submodule holds one kind of helper:
 
-    config.py     load rules.json and config.yaml and merge them into one ``rules`` dict (SPEC I12)
+    config.py     load rules.json and config.yaml and merge them into one ``rules`` dict
     text.py       regex matching on free text, context snippets, accent folding, empty-cell cleanup
     normalise.py  identifiers as the matcher compares them (plates, phones, e-mails, names), string
                   distance, and euro amounts

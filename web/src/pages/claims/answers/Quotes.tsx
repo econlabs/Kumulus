@@ -1,4 +1,4 @@
-/** What the customers wrote (12.2): every quote of the question type, with the case it comes from. */
+/** What the customers wrote: every quote of the question type, with the case it comes from. */
 import { Link } from 'react-router';
 import type { QuestionCluster } from '../../../domain/types';
 import { useData } from '../../../data/context';

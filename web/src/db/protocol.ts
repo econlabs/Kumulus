@@ -1,5 +1,5 @@
 /**
- * The messages between the screen (main thread) and the database worker (SPEC 14.2, A6).
+ * The messages between the screen (main thread) and the database worker.
  *
  * Every request carries an id; the worker answers each one exactly once, with a result or an error message.
  * Only plain data crosses the boundary (structured clone): rows as objects, files as bytes.

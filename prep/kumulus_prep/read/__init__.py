@@ -1,4 +1,4 @@
-"""Reading inbound texts (SPEC P17): what a language model reads from each text, checked by Python.
+"""Reading inbound texts: what a language model reads from each text, checked by Python.
 
 One reading per text unit: every inbound message with text and every voice-call transcript. A reading
 holds the raw text, its SHA-256 and the parameters the text states (glass, injury, drivable, questions,
@@ -7,9 +7,9 @@ in rules.json ("reading"); the instructions are in prep/claude/reading_prompt.md
 every reader.
 
 Who reads:
-  * For the case (B2): Claude read the texts in the chat session and wrote the readings; they are
+  * For the case: Claude read the texts in the chat session and wrote the readings; they are
     committed in prep/claude/message_readings.json. No API call anywhere.
-  * Later (B1): ``api.py`` calls a model with the same prompt and writes the same file:
+  * Later: ``api.py`` calls a model with the same prompt and writes the same file:
         python -m kumulus_prep.read --db output/kumulus.db --missing-only
     It needs .env (see .env.example). The pipeline, the CI and the app never call a model; they only
     read the file.

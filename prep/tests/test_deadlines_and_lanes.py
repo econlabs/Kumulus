@@ -1,4 +1,4 @@
-"""Deadlines and the work plan: hard deadlines, lane decisions and their order, the review rules of 6 Dec (I13-I17), the clock."""
+"""Deadlines and the work plan: hard deadlines, lane decisions and their order, the review rules, the clock."""
 
 from __future__ import annotations
 
@@ -33,13 +33,13 @@ def test_today_lane_is_first_and_ordered_by_time():
 
 
 def test_not_covered_storm_cars_go_to_review():
-    """Never in the batch; review, or safety first when the car must not be driven (review point 1)."""
+    """Never in the batch; review, or safety first when the car must not be driven."""
     lanes = []
     for it in data()["work_items"]:
         if it["storm"] and it["coverage_check"]["covers_event"] is False:
             expected = "safety" if it["signals"]["must_not_drive"] else "review"
             assert it["lane"] == expected, it["id"]
-            # The template says "cannot", Claude's text (P5) "can't"; both state the same.
+            # The template says "cannot", Claude's text "can't"; both state the same.
             assert re.search(r"can(no|')t pay for the hail damage", it["suggested_messages"][0]["text"])
             lanes.append(it["lane"])
     assert (lanes.count("review"), lanes.count("safety")) == (20, 8)
@@ -73,7 +73,7 @@ def test_partial_glass_never_goes_out_in_the_batch():
     items = data()["work_items"]
     partial = [w for w in items if w["storm"] and w["signals"]["glass_partial"] and not w["signals"]["must_not_drive"]]
     assert len(partial) == 16 and all(w["lane"] != "batch" for w in partial)
-    # 58 = 61 without the 3 replies whose policy link Lena confirms first (P10).
+    # 58 = 61 without the 3 replies whose policy link Lena confirms first.
     assert sum(1 for w in items if w["lane"] == "batch") == 58
 
 
@@ -104,7 +104,7 @@ LATE_PAYOUTS = ("KS-26-108613", "KS-26-108637", "KS-26-108874")
 
 
 def test_late_payouts_keep_the_customer_waiting_too_long():
-    """I32: a payout Lena promised that is late is step 3, with a reply about the transfer, not a follow-up."""
+    """A payout Lena promised that is late is step 3, with a reply about the transfer, not a follow-up."""
     by_id = {w["id"]: w for w in data()["work_items"]}
     for wid in LATE_PAYOUTS:
         item = by_id[wid]

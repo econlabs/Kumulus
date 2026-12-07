@@ -1,5 +1,5 @@
 /**
- * Text from the data with every German term of the handbook glossary marked and explained (G2): "Haftpflicht,
+ * Text from the data with every German term of the handbook glossary marked and explained: "Haftpflicht,
  * mobility no" shows "Haftpflicht" with its meaning on hover and focus.
  */
 import { Fragment, useMemo } from 'react';

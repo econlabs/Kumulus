@@ -1,5 +1,5 @@
 /**
- * The grouped list (10.1, 10.2): one table, one section per group with its header (title, "x of n done", the
+ * The grouped list: one table, one section per group with its header (title, "x of n done", the
  * group's action). The "On hold" group is collapsed until opened. A click on a row opens its case.
  */
 import { ChevronDown, ChevronRight } from 'lucide-react';
@@ -27,7 +27,7 @@ interface ClaimTableProps {
   canSelect?(row: RowInfo): boolean;
   /** What a ticked box means, for the group's box ("Select all 12 ready"). */
   selectNoun?: string;
-  /** A group to scroll to the top of the list (the question type being answered, 12.2). */
+  /** A group to scroll to the top of the list (the question type being answered). */
   focusGroup?: string | null;
   /** Shows each row's work-plan step: on where the list isn't grouped by the work plan (answer once). */
   showStep?: boolean;
@@ -38,8 +38,8 @@ interface ClaimTableProps {
 const readyOnly = (row: RowInfo) => row.status === 'ready';
 
 /**
- * The columns of a row (10.2) with the class that hides a header cell when the list is narrow (container query).
- * The policy link and the reply's origin are small marks (I30): the link only where the tool made it, the reply as
+ * The columns of a row with the class that hides a header cell when the list is narrow (container query).
+ * The policy link and the reply's origin are small marks: the link only where the tool made it, the reply as
  * icons next to its channel, so "Why here" gets the room.
  */
 const COLUMNS: [name: string, cls?: string][] = [

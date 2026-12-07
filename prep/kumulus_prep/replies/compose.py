@@ -2,7 +2,7 @@
 
 A message record is a dict: {to, channel, recipient, subject, text, placeholders, slots, before_sending,
 needs_lena, basis, internal}. ``slots`` are the [[LENA]] parts in order, each with its key: the question type
-for a customer question ([[LENA#flat_amount: ...]], SPEC P4), None for any other decision. ``basis`` lists the handbook rules the text rests on (shown next to the message);
+for a customer question ([[LENA#flat_amount: ...]]), None for any other decision. ``basis`` lists the handbook rules the text rests on (shown next to the message);
 ``needs_lena`` is true when there is a [[LENA]] part to fill in or a step to do before sending.
 """
 
@@ -12,13 +12,13 @@ import re
 
 from .texts import CHANNEL_WORDS, FOUR_SIDES, INTENT_ANSWERS, MOBILITY_HINTS, SIGN_OFF
 
-# A slot: [[LENA: prompt]] or, for a customer question, [[LENA#<question type>: prompt]] (SPEC P4).
+# A slot: [[LENA: prompt]] or, for a customer question, [[LENA#<question type>: prompt]].
 SLOT_RX = re.compile(r"\[\[LENA(?:#([a-z_]+))?:\s*(.*?)\]\]", re.S)
 
 
 def slot(prompt: str, key: str | None = None) -> str:
     """A slot for Lena in a message text; ``key`` is the question type, so "answer once" can fill every
-    slot of that type with the same approved answer (D6)."""
+    slot of that type with the same approved answer."""
     return f"[[LENA#{key}: {prompt}]]" if key else f"[[LENA: {prompt}]]"
 
 

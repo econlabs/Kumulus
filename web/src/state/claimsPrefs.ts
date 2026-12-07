@@ -1,7 +1,7 @@
 /**
- * Preferences of the Claims list: sort, whether done rows show (SPEC 10), how wide the list is next to the open case
- * and which evidence cards of a case Lena keeps open (11). Only UI preferences are kept in localStorage (14.2);
- * losing them costs nothing. Case data never lives here (I3).
+ * Preferences of the Claims list: sort, whether done rows show, how wide the list is next to the open case
+ * and which evidence cards of a case Lena keeps open (11). Only UI preferences are kept in localStorage;
+ * losing them costs nothing. Case data never lives here.
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -17,7 +17,7 @@ interface ClaimsPrefs {
   listShare: number;
   /**
    * Evidence cards of the case Lena opened or closed herself ("why", "rules", "history", "policy" -> open). A card she
-   * never touched follows the layout's default (I31): next to the work in a wide case view, folded below it in a narrow one.
+   * never touched follows the layout's default: next to the work in a wide case view, folded below it in a narrow one.
    */
   folds: Record<string, boolean>;
   setSort(sort: SortBy): void;
@@ -44,7 +44,7 @@ export const useClaimsPrefs = create<ClaimsPrefs>()(
     }),
     {
       name: 'kumulus.claims.prefs',
-      // Version 3 (I30, I31): one list, so the stored tab is dropped; the evidence cards follow the layout until Lena
+      // Version 3: one list, so the stored tab is dropped; the evidence cards follow the layout until Lena
       // opens or closes one (a list of open cards from a development build becomes the record).
       version: 3,
       migrate: (stored) => {

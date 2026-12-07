@@ -16,7 +16,7 @@ def actions_for(facts: dict, f: Situation, lane: str, msgs: list[dict], draft_re
 
     Args:
         facts: the case facts (claims, policy links and orphan replies of the case).
-        unconfirmed: claims whose policy link Lena must confirm before any reply (D-11).
+        unconfirmed: claims whose policy link Lena must confirm before any reply.
     """
     case, records = facts["case"], facts["records"]
     master = case["master"]
@@ -36,7 +36,7 @@ def actions_for(facts: dict, f: Situation, lane: str, msgs: list[dict], draft_re
                             "text": f"Link policy {pm.policy_id} to {cid} "
                                     f"({pm.confidence} confidence: {', '.join(sorted(set(pm.evidence)))})."})
         if cid in (unconfirmed or []):
-            actions.append({"type": "confirm_link", "rule": "D-11",
+            actions.append({"type": "confirm_link", "rule": "LINK",
                             "text": f"Confirm the policy link {pm.policy_id} for {cid} before any reply: it was found "
                                     f"by {', '.join(sorted(set(pm.evidence)))} only."})
         if pm.plate_discrepancy:

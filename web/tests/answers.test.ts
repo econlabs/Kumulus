@@ -1,4 +1,4 @@
-/** Answer once (SPEC 12.2, D6) on the real data: which replies an answer reaches and what it does to each. */
+/** Answer once on the real data: which replies an answer reaches and what it does to each. */
 import { describe, expect, it } from 'vitest';
 import { answerProblem, answerTargets, previewAnswer } from '../src/domain/answers';
 import { makeLiveCheck } from '../src/domain/reply';

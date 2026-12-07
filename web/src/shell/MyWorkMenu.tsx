@@ -1,5 +1,5 @@
 /**
- * "My work" (SPEC 14.2): download workspace.db, load a saved one, or start the morning again. Starting again offers
+ * "My work": download workspace.db, load a saved one, or start the morning again. Starting again offers
  * the download first and asks for confirmation, because it removes Lena's work from this browser.
  */
 import { AlertDialog, DropdownMenu } from 'radix-ui';

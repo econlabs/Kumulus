@@ -1,4 +1,4 @@
-"""The SQLite store (SPEC P16): every cell unchanged, integrity, xlsx = CSV = database, append never overwrites, late data."""
+"""The SQLite store: every cell unchanged, integrity, xlsx = CSV = database, append never overwrites, late data."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def test_store_integrity_and_views():
         assert one("SELECT COUNT(*) FROM v_unlinked_messages") == 0
         assert one("SELECT COUNT(*) FROM v_policies_with_several_events") == 0
         assert one("SELECT COUNT(*) FROM tool_rule_checks") == 249 * 11
-        assert one("SELECT COUNT(*) FROM tool_case_facts") == 249 * 8            # I29: eight sections per case
+        assert one("SELECT COUNT(*) FROM tool_case_facts") == 249 * 8            # eight sections per case
         assert one("SELECT COUNT(*) FROM tool_work_item_claims WHERE role = 'merged'") == 21
         con.close()
 
@@ -157,7 +157,7 @@ def test_late_data_is_reported_and_used_with_a_later_snapshot():
 
 
 def test_snapshot_comes_from_the_file_name_of_new_data():
-    """P19: a file named '2026-07-14 1100 ...' moves the clock to 11:00; --snapshot wins; no time, no change."""
+    """A file named '2026-07-14 1100 ...' moves the clock to 11:00; --snapshot wins; no time, no change."""
     import shutil
     from kumulus_prep.build.snapshot import choose_snapshot, time_in_name
     assert time_in_name("2026-07-14 1100 new claims.xlsx") == "2026-07-14 11:00"

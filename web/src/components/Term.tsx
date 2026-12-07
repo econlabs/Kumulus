@@ -1,5 +1,5 @@
 /**
- * A German insurance term with its meaning from the handbook glossary (G2, P7): marked `lang="de"`, with a tooltip
+ * A German insurance term with its meaning from the handbook glossary: marked `lang="de"`, with a tooltip
  * on hover and on keyboard focus. Terms the glossary doesn't know render as plain German text.
  */
 import { Tooltip } from 'radix-ui';

@@ -1,6 +1,6 @@
 """Stage A of the triage: the case file. The only step that reads the export; every decision reads its result.
 
-The pipeline works in two stages (SPEC I29):
+The pipeline works in two stages:
 
     Stage A, structure   ``build_case_facts`` turns the rows of one damage event (claims, policy, messages with
                          their files, calls, AI drafts, the AI reading, Lena's work) into one structured record,

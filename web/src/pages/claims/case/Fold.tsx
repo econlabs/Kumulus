@@ -1,5 +1,5 @@
 /**
- * A card of the case whose content folds away (I31): the evidence (why the case is here, the handbook rules, the
+ * A card of the case whose content folds away: the evidence (why the case is here, the handbook rules, the
  * history) sits under the work, one click away. The card's head names it and says in one line what it holds ("2 to do
  * · 1 fine · 6 don't apply"), so a folded card still answers its question. A card Lena opened or closed stays so on the
  * next case (claimsPrefs.folds); one she never touched follows the layout (`defaultOpen`): open next to the work in a

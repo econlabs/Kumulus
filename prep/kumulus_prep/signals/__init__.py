@@ -4,7 +4,7 @@ From every customer text (the intake form, messages in the app, e-mail and Whats
 a voice call, what the voice agent captured) the phrase rules in rules.json ("signals", "intents") find
 damage and safety facts (broken glass, water inside, drivable, injury), documents, questions, people and
 tone (vulnerable, wants a call, frustrated, needs the car), dates the customer named, and what is still
-unanswered. Then the AI reading (SPEC P17) is combined with them: rules OR reading for everything that
+unanswered. Then the AI reading is combined with them: rules OR reading for everything that
 raises attention, rules AND reading for what lowers it.
 
 Everything can be computed "as of" a point in time, so the same code evaluates a historic draft (what did

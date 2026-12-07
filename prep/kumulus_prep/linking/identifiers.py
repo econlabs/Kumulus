@@ -20,7 +20,7 @@ POLICY_NO_RX = re.compile(r"KV-\d{7}")
 def claim_identifiers(ds: Dataset, claim_id: str) -> dict[str, dict[str, str]]:
     """{plate, phone, email, name, policy_no: {normalised value: the value as written}} for one claim.
 
-    The normalised value is compared; the written one is shown in the points breakdown (P12).
+    The normalised value is compared; the written one is shown in the points breakdown.
     """
     c = ds.claims[claim_id]
     ids = {"plate": {}, "phone": {}, "email": {}, "name": {}, "policy_no": {}}

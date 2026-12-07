@@ -1,10 +1,10 @@
-"""Review sub-steps (SPEC P3, D5, D-10) and the policy-link gate (P10, D-11).
+"""Review sub-steps and the policy-link gate.
 
 Review is not one kind of work, so it is split into the sub-steps of the work plan (order and labels in
 rules.json ``lanes.review_sub_lanes``):
 
     5a confirm_link  a standard reply whose policy was found by one identifier only: Lena confirms the link
-    5b questions     questions the handbook doesn't answer, and decisions (a broken mirror or light, I16)
+    5b questions     questions the handbook doesn't answer, and decisions (a broken mirror or light)
     5c not_covered   Haftpflicht only: the own car is not covered
     5d call          the customer asked for a call, or is vulnerable
     5e lawyer        a lawyer's claim letter (Anspruchsschreiben)
@@ -39,7 +39,7 @@ def link_gate_reason(unconfirmed: list[str], links: dict) -> str:
     """
     parts = [f"{links[c].policy_id} for {c} ({', '.join(sorted(set(links[c].evidence)))})" for c in unconfirmed]
     return ("Policy link found by one identifier only (medium confidence): " + "; ".join(parts) +
-            ". The reply names car and plate, so Lena confirms the link before it goes out (D-11).")
+            ". The reply names car and plate, so Lena confirms the link before it goes out.")
 
 
 def assign_sub_lane(lane: str, reasons: list[str], f: Situation, unconfirmed: list[str], links: dict,
@@ -50,7 +50,7 @@ def assign_sub_lane(lane: str, reasons: list[str], f: Situation, unconfirmed: li
         return "review", "confirm_link"
     if lane != "review":
         return lane, None
-    # D-10: the sub-step whose work dominates.
+    # the sub-step whose work dominates.
     applies = {
         "lawyer": any(d["kind"] == "lawyer_response" for d in f.deadlines),
         "not_covered": not f.cov["covers_event"],
@@ -62,6 +62,6 @@ def assign_sub_lane(lane: str, reasons: list[str], f: Situation, unconfirmed: li
 
 def link_gate_flag(unconfirmed: list[str], links: dict) -> dict:
     """The block flag on every customer message of an item with an unconfirmed link (lifted in the app)."""
-    return {"id": "LINK_UNCONFIRMED", "severity": "block", "rule": "D-11",
+    return {"id": "LINK_UNCONFIRMED", "severity": "block", "rule": "LINK",
             "message": "Confirm the policy link first: " + link_gate_reason(unconfirmed, links),
             "evidence": None, "gate": True}

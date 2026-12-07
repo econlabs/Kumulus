@@ -14,7 +14,7 @@ Where they come from:
                         lawyer's period, Lena's own payout promise
     from_rules.py       a date a handbook rule computes: the injury handover (R2, 24 h), rental day 14 (MOB),
                         the reply within one working day (R7)
-    from_reading.py     a date only the AI reading found in a text (I15): a hard "check it" deadline
+    from_reading.py     a date only the AI reading found in a text: a hard "check it" deadline
     record.py           the deadline record itself (state and countdown as of now)
     detect.py           ``detect_deadlines``: all detectors for one case, by due time
 """

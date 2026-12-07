@@ -1,5 +1,5 @@
 /**
- * Entry point: fonts (self-hosted, 17.5), the design tokens and global styles, then the app.
+ * Entry point: fonts (self-hosted), the design tokens and global styles, then the app.
  */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

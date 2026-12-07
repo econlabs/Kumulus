@@ -1,5 +1,5 @@
 /**
- * Which action buttons a case shows (SPEC 11.2): only the ones that apply, taken from the pipeline's prepared
+ * Which action buttons a case shows: only the ones that apply, taken from the pipeline's prepared
  * messages, deadlines, handbook check and actions, and from what Lena already did. The app decides no rule here:
  * the Reparaturfreigabe button, for example, is enabled only where the pipeline found the estimate within the
  * tolerance (R3), and a handover names the deadline rules.json says it meets.
@@ -22,7 +22,7 @@ export const TEAM_NAME: Record<Team, string> = {
   dekra: 'Dekra',
 };
 
-/** Every prepared message to another party reads "Send to …" (Max, 7 Dec); the dialog shows what goes out. */
+/** Every prepared message to another party reads "Send to …"; the dialog shows what goes out. */
 const HANDOVER_LABEL: Record<Team, string> = {
   personenschaden: `Send to ${TEAM_NAME.personenschaden}`,
   workshop: `Send to ${TEAM_NAME.workshop}`,
@@ -79,7 +79,7 @@ export interface ButtonContext {
   thresholds: Thresholds;
 }
 
-/** A required action of a case and whether Lena has done it (Max, 7 Dec: "are these optional?"). */
+/** A required action of a case and whether Lena has done it. */
 export interface RequiredAction {
   /** Stable per case: the key of its row in the case view. */
   key: string;
@@ -177,19 +177,19 @@ export function caseButtons({ it, ws, step, hasOpenDeadline, rules, thresholds }
   // R6: the handbook check says the car goes to Dekra.
   if (it.rule_checks.some((r) => r.rule === 'R6' && r.status === 'action'))
     out.push({ id: 'handover', team: 'dekra', label: HANDOVER_LABEL.dekra, message: null, deadlineKind: null, disabled: null, sentAt: sentTo('dekra') });
-  // I10: an Anspruchsschreiben is answered by Lena herself.
+  // an Anspruchsschreiben is answered by Lena herself.
   const lawyer = it.deadlines.find((d) => d.kind === 'lawyer_response');
   if (lawyer) {
     // The reply goes to the sender of the letter the pipeline found the deadline in.
     const letter = it.timeline.find((e) => e.kind === 'message' && e.id === lawyer.message_id);
     out.push({ id: 'lawyer', recipient: letter?.kind === 'message' ? letter.sender : null });
   }
-  // D-11: links found by one identifier.
+  // links found by one identifier.
   for (const claimId of it.unconfirmed_links) out.push({ id: 'link', claimId, decision: ws.links.get(claimId) ?? null });
   // R4: a merged case can be split when it is not the same damage.
   const split = ws.log.some((a) => a.type === 'split' && a.itemId === it.id);
   if (it.duplicate_claim_ids.length && !split) out.push({ id: 'split', claims: it.duplicate_claim_ids });
-  // A call counts as the reply (D-9); suggested where the customer asked for one or is vulnerable.
+  // A call counts as the reply; suggested where the customer asked for one or is vulnerable.
   out.push({ id: 'log_call', suggested: it.signals.callback_requested || Boolean(it.signals.vulnerable) });
 
   const state = ws.states.get(it.id)?.state ?? 'open';

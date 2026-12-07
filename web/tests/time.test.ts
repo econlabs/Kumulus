@@ -1,4 +1,4 @@
-/** Time handling (SPEC 7.3): wall-clock minutes, formatting and countdowns. */
+/** Time handling: wall-clock minutes, formatting and countdowns. */
 import { describe, expect, it } from 'vitest';
 import { countdown, dueBucket, dueBuckets, formatDue, formatTime, toMin } from '../src/domain/time';
 import { clockAt, loadData } from './support/data';

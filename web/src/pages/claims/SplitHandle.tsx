@@ -1,5 +1,5 @@
 /**
- * The line between the Claims list and the open case, which Lena drags to give the list more or less room (SPEC 11).
+ * The line between the Claims list and the open case, which Lena drags to give the list more or less room.
  *
  * An ARIA separator: drag it with the mouse, move it with the arrow keys (Shift for bigger steps, Home and End for the
  * bounds), double-click it to go back to the start. While dragging, only a CSS variable on the pane changes, so the

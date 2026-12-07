@@ -1,5 +1,5 @@
 /*
- * The grouped list (10.2). Rows are CSS grid rows with ARIA table roles, so columns can be dropped when the list sits
+ * The grouped list. Rows are CSS grid rows with ARIA table roles, so columns can be dropped when the list sits
  * next to an open case (container query on the list): status, due, customer and channel always stay.
  */
 .table {
@@ -122,7 +122,7 @@
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
-/* Done rows fade (17.6) and sink to the end of their group (sorting). */
+/* Done rows fade and sink to the end of their group (sorting). */
 .done > * {
   opacity: 0.55;
   transition: opacity var(--motion);
@@ -195,7 +195,7 @@
   gap: 4px;
 }
 
-/* The reply: channel, origin and the number of parts left to fill in, as marks (I30). */
+/* The reply: channel, origin and the number of parts left to fill in, as marks. */
 .replyCell {
   display: flex;
   align-items: center;

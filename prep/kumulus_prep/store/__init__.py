@@ -1,4 +1,4 @@
-"""SQLite store (SPEC P16): the export goes into SQLite unchanged, the pipeline's results go next to it.
+"""SQLite store: the export goes into SQLite unchanged, the pipeline's results go next to it.
 
 Two layers in one database file (``output/kumulus.db``):
 

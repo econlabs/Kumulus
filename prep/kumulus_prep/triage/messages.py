@@ -2,10 +2,10 @@
 
 Which messages depend on the lane: step 1 gets the messages its hard deadline needs (internal handovers
 first, then the customer), an overdue item gets a reply to what the customer sent (or, for a payout Lena
-promised that is late, a reply about the transfer, I32), a storm item gets the storm reply (or the "not
+promised that is late, a reply about the transfer), a storm item gets the storm reply (or the "not
 covered" reply), and an unopened app message gets a resend by e-mail.
 
-One rule holds for every lane (R7, 7 Dec): a customer who is owed a reply gets one prepared. Before, the lanes
+One rule holds for every lane (R7): a customer who is owed a reply gets one prepared. Before, the lanes
 alone decided, so a case whose lane has no reply of its own (a lawyer letter in step 5e, for example) showed an
 overdue R7 deadline and "nothing to send".
 
@@ -36,7 +36,7 @@ def suggested_messages(facts: dict, item: dict, f: Situation, lane: str, rules: 
             elif d["kind"] == "rental_limit":
                 msgs += replies.rental_messages(item, d)
     elif lane == "overdue" and f.payout and not f.orphans:
-        # I32: the transfer Lena promised is late: say what was promised and let Lena fill in what happened.
+        # the transfer Lena promised is late: say what was promised and let Lena fill in what happened.
         msgs.append(replies.late_payout_reply(item, facts["lena"]["payout_promises"]))
     elif lane == "overdue":
         # Reply to everything the customer sent after Lena's last message (or to the orphan replies).
@@ -75,7 +75,7 @@ def suggested_messages(facts: dict, item: dict, f: Situation, lane: str, rules: 
 
 
 def _reply_owed(item: dict) -> bool:
-    """True if an R7 reply deadline is still open on the item (deadlines Lena met are already removed, P18)."""
+    """True if an R7 reply deadline is still open on the item (deadlines Lena met are already removed)."""
     return any(d["kind"] == "reply_sla" for d in item["deadlines"])
 
 
@@ -95,8 +95,8 @@ def check_messages(facts: dict, msgs: list[dict], sig: dict, deadlines: list[dic
     Internal messages and messages to third parties carry no customer-facing promise, so they have no check.
 
     Args:
-        gate: a block flag every customer message of this item carries until Lena acts (LINK_UNCONFIRMED,
-            D-11). It is not about the text, so the app lifts it when Lena confirms the link.
+        gate: a block flag every customer message of this item carries until Lena acts (LINK_UNCONFIRMED).
+            It is not about the text, so the app lifts it when Lena confirms the link.
     """
     for m in msgs:
         if m["internal"] or m["to"] != "customer":

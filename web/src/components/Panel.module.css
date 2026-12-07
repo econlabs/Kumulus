@@ -15,7 +15,7 @@
   margin-bottom: var(--space-2);
 }
 
-/* Section label (17.5): the only upper-case text in the app, copper 700. */
+/* Section label: the only upper-case text in the app, copper 700. */
 .label {
   font-family: var(--font-sans);
   font-size: var(--size-section);

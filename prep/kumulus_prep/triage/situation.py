@@ -2,7 +2,7 @@
 
 ``Situation`` bundles what the lane decision, the messages and the actions all need: the customer's facts, the
 deadlines sorted by kind, the statuses of the claims, orphan replies, cover and the open questions, plus the ages
-that the follow-up rules compare with config.yaml (I17):
+that the follow-up rules compare with config.yaml:
 
     unread_days   Lena's last app message was never opened by the customer
     silent_days   the customer hasn't answered Lena's (read or e-mailed) question
@@ -69,7 +69,7 @@ def assess_situation(facts: dict, deadlines: list[dict], cov: dict, rules: dict,
     # Days since anything happened on any claim of the case.
     stale_days = (now - case["last_activity_at"]).days
 
-    # Review points 5-7 (6 Dec, I17): older claims that would otherwise sit in "nothing to do".
+    # Review points 5-7: older claims that would otherwise sit in "nothing to do".
     # An invoice that nobody acted on: received, no message from Lena after it, claim not closed.
     invoice_at = sig["docs"].get("invoice")
     lena_after_invoice = bool(invoice_at and last_out.get("at") and last_out["at"] > invoice_at)

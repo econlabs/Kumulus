@@ -1,6 +1,6 @@
 /**
  * Starts the database worker, opens kumulus.db (read-only) and workspace.db (OPFS), and keeps Lena's work
- * available to every screen (SPEC 5.4, 14.2). Shows what went wrong if the databases can't be opened.
+ * available to every screen. Shows what went wrong if the databases can't be opened.
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createWorkspaceClient, type WorkspaceClient } from './client';
@@ -21,7 +21,7 @@ export function DbProvider({ children }: { children: ReactNode }) {
   const { data, itemById } = useData();
   const [phase, setPhase] = useState<Phase>({ status: 'opening' });
   const dataVersion = data.meta.data_version ?? 'unknown';
-  // Lena's rows find their case by its claims, also after new data (I18).
+  // Lena's rows find their case by its claims, also after new data.
   const resolve = useMemo(() => caseResolver(data, itemById), [data, itemById]);
 
   useEffect(() => {

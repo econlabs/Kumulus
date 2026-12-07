@@ -1,4 +1,4 @@
-"""Which moment the run works as of (SPEC P19, I11).
+"""Which moment the run works as of.
 
 By default the snapshot is ``case.snapshot`` in config.yaml (Tue 14 July, 07:45: when the export was taken).
 New data brought onsite is named with its time, ``YYYY-MM-DD HHMM <anything>.xlsx`` (e.g.

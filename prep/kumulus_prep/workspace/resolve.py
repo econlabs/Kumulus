@@ -6,7 +6,7 @@ Two rules, applied once before anything else uses the workspace:
             is listed as "made after the snapshot" and counts when the pipeline runs with a later snapshot
             (the same rule as for export rows, which are never used before their time).
     place   every row gets a ``home``: the claim it was written on. A case is then found by the claims it
-            holds, so a row still finds its case when new data makes another claim the kept one (I18). If that
+            holds, so a row still finds its case when new data makes another claim the kept one. If that
             claim is not in the data at all, any other claim of the case will do; with none, the row is listed
             as "not found", never dropped silently.
 """

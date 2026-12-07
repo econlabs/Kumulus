@@ -1,4 +1,4 @@
-/** The one number (SPEC 13) and how far Lena is (14.5): deadlines met, work status, done today. */
+/** The one number and how far Lena is: deadlines met, work status, done today. */
 import { describe, expect, it } from 'vitest';
 import { heroMetric } from '../src/domain/metric';
 import { deadlinesMet, isDoneToday, workStatus } from '../src/domain/progress';

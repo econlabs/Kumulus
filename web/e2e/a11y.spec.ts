@@ -1,5 +1,5 @@
 /**
- * Accessibility (SPEC 17.8): an axe scan of every pane finds no serious or critical violation (WCAG 2.2 A and AA).
+ * Accessibility: an axe scan of every pane finds no serious or critical violation (WCAG 2.2 A and AA).
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';

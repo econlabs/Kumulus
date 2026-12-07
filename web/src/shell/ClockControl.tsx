@@ -1,5 +1,5 @@
 /**
- * The simulated clock in the top bar (SPEC 14.3): the time it shows, and a popover "Simulate the day" with a
+ * The simulated clock in the top bar: the time it shows, and a popover "Simulate the day" with a
  * slider in 5-minute steps and quick jumps to the moments that matter (all taken from the data).
  */
 import { Popover, Slider } from 'radix-ui';

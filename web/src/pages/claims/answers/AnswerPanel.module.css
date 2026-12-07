@@ -1,4 +1,4 @@
-/* Answer once (12.2): one column, read from the question down to the button. */
+/* Answer once: one column, read from the question down to the button. */
 .panel {
   display: grid;
   gap: var(--space-5);

@@ -181,7 +181,7 @@ def attention(sig: dict, now: datetime) -> int:
 def next_deadlines(deadlines: list[dict]) -> tuple[dict | None, dict | None]:
     """(earliest open deadline, earliest hard deadline).
 
-    Review point 2 (6 Dec, I14): ``next_due`` is the earliest open deadline, so an overdue reply is never hidden
+    Review point 2: ``next_due`` is the earliest open deadline, so an overdue reply is never hidden
     behind a later hard deadline; the next hard deadline is kept separately (step 1 is ordered by it).
     """
     next_due = min(deadlines, key=lambda d: d["due_at"]) if deadlines else None

@@ -1,6 +1,6 @@
 /**
- * The KPI strip (SPEC 9.3): work items, done today, overdue, due within 24 hours, and the hard deadlines of the day.
- * Each tile is a link to where Lena acts on it (I7). No delta arrows: there is no previous period.
+ * The KPI strip: work items, done today, overdue, due within 24 hours, and the hard deadlines of the day.
+ * Each tile is a link to where Lena acts on it. No delta arrows: there is no previous period.
  */
 import { Link } from 'react-router';
 import type { ReactNode } from 'react';

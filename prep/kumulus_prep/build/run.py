@@ -3,12 +3,12 @@
     1. store      import the export into SQLite unchanged (raw layer), append extra rows (never overwrite)
     2. load       read the raw tables into a Dataset; load and check the AI readings
     3. link       claims -> policies (with points), orphan messages -> claims, duplicates -> groups (R4);
-                  with --workspace, Lena's link decisions and sent messages count first (P18)
+                  with --workspace, Lena's link decisions and sent messages count first
     4. triage     work items, once with the rules only (to show what the reading changes) and once combined;
-                  then Claude's texts replace templates where they are current and pass the checks (P5)
+                  then Claude's texts replace templates where they are current and pass the checks
     5. history    Lena's pre-storm handling of AI drafts, compared with the checks
-    6. assemble   kumulus_data.json; readings next to every text of the timelines; every join (P12)
-    7. write      tool_* tables in kumulus.db; schema and data version (P1); kumulus_data.json, report.md and
+    6. assemble   kumulus_data.json; readings next to every text of the timelines; every join
+    7. write      tool_* tables in kumulus.db; schema and data version; kumulus_data.json, report.md and
                   the CSV files (deadlines.csv, joins.csv)
 """
 
@@ -77,7 +77,7 @@ class Prepared:
     groups: list
     items: list
     lanes_rules_only: dict
-    workspace: dict | None = None     # what was read back from workspace.db (P18)
+    workspace: dict | None = None     # what was read back from workspace.db
 
 
 def prepare(input_path: str | Path, rules_path: str | Path | None = None, snapshot: str | None = None,
@@ -87,21 +87,21 @@ def prepare(input_path: str | Path, rules_path: str | Path | None = None, snapsh
     """Steps 1-4: store, load, link and triage. Used by ``run`` and by the Claude-answers tool, which needs the
     work items with their template texts. See ``run`` for the arguments."""
     rules = load_rules(rules_path, config)
-    # P19: --snapshot, else the latest time in the names of appended files, else config.yaml.
+    # --snapshot, else the latest time in the names of appended files, else config.yaml.
     snapshot, snapshot_from = choose_snapshot(snapshot, append, rules["snapshot"]["at"])
     now = parse_ts(snapshot)
     cal = WorkCalendar.from_rules(rules)
 
-    # 1-2. Every run goes through the SQLite store (P16); the pipeline reads only the raw tables.
+    # 1-2. Every run goes through the SQLite store; the pipeline reads only the raw tables.
     db_path, tmp = _open_store(input_path, out_dir, append)
     ds = load_dataset(db_path)
-    # The AI reading of the inbound texts (P17): read from files, checked here, never fetched from a model.
+    # The AI reading of the inbound texts: read from files, checked here, never fetched from a model.
     files = reading_files(append, readings)
     ds.reading_units = read.text_units(db_path)
     ds.readings, reading_issues, readers = read.load_readings(files, ds.reading_units, rules)
     ds.reading_comparison = reading_comparison(ds.reading_units, ds.readings, rules)
 
-    # 3. Links and groups. With --workspace, Lena's work counts first where it changes them (P18): her link
+    # 3. Links and groups. With --workspace, Lena's work counts first where it changes them: her link
     #    decisions, her replies to customers, the claims she split from a merged case.
     ws = resolve(read_workspace(workspace), ds.claims, now) if workspace else None
     check_named_deadlines(ws, rules)
@@ -134,12 +134,12 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
         input_path: the export (.xlsx or a folder of CSVs) or an existing kumulus.db.
         rules_path: another rules.json; config: another config.yaml (or a loaded dict).
         snapshot: "now" as 'YYYY-MM-DD HH:MM'; defaults to the latest time in the appended files' names
-            (P19), else config.yaml's case.snapshot.
+            , else config.yaml's case.snapshot.
         out_dir: where kumulus.db, kumulus_data.json and report.md go; None keeps the database temporary.
         append: extra export files to add to the database, in order.
         readings: extra readings files, loaded after the committed one.
-        answers: the Claude-written texts (P5); None runs with the template texts only.
-        workspace: a workspace.db downloaded from the app: Lena's work counts in this run (P18).
+        answers: the Claude-written texts; None runs with the template texts only.
+        workspace: a workspace.db downloaded from the app: Lena's work counts in this run.
     """
     p = prepare(input_path, rules_path, snapshot, out_dir, append, readings, config, workspace)
     rules, now, ds, matches, orphan_links, groups, items = (p.rules, p.now, p.ds, p.matches, p.orphan_links,
@@ -147,13 +147,13 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
     db_path, tmp, readers, reading_issues, lanes_rules_only = p.db_path, p.tmp, p.readers, p.reading_issues, \
         p.lanes_rules_only
 
-    # 4b. Claude's texts replace templates where they are current and pass every check (P5, never auto-sent).
+    # 4b. Claude's texts replace templates where they are current and pass every check (never auto-sent).
     merged = merge_answers(p, answers)
 
     # 5-6. Lena's baseline, then the document.
     history = evaluate_history(ds, matches, rules)
     data = assemble(ds, rules, now, matches, orphan_links, groups, items, history)
-    # P12, P13: every join with its score, confidence and status.
+    # every join with its score, confidence and status.
     joins = build_joins(ds, matches, orphan_links, groups, rules)
     data["summary"]["joins"] = joins.pop("summary")
     data["joins"] = joins
@@ -169,7 +169,7 @@ def run(input_path: str | Path, rules_path: str | Path | None = None, snapshot: 
     data["meta"]["after_snapshot"] = store.rows_after(db_path, now.strftime("%Y-%m-%d %H:%M"))
     data["meta"]["snapshot_from"] = p.snapshot_from
     data["meta"]["workspace"] = p.workspace
-    # P1: the app checks the schema, and keys Lena's saved work by the data version.
+    # the app checks the schema, and keys Lena's saved work by the data version.
     data["meta"]["schema_version"] = SCHEMA_VERSION
     data["meta"]["data_version"] = data_version(data["meta"]["imports"], rules,
                                                 p.readings_files + ([Path(answers)] if answers else []) +

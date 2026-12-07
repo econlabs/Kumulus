@@ -17,7 +17,7 @@ def group_claims(ds: Dataset, matches: dict[str, PolicyMatch], split: dict[str, 
     """One group per real damage event, sorted by the opening time of the kept claim.
 
     Args:
-        split: claims Lena split from their case ("not the same damage", P18) with the note to show; each
+        split: claims Lena split from their case ("not the same damage") with the note to show; each
             becomes a group of its own, whatever its policy and event date say.
     """
     split = split or {}

@@ -1,5 +1,5 @@
 /**
- * Handbook check per claim (SPEC 16.4, P15): first all facts of a damage event are collected with their source, then
+ * Handbook check per claim: first all facts of a damage event are collected with their source, then
  * each handbook rule is judged against them. The totals per rule, and per rule every case where a draft breaks it
  * (violation) or Lena has something to do (action).
  */

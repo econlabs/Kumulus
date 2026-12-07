@@ -31,7 +31,7 @@ def _parser() -> argparse.ArgumentParser:
                              "--append file are always used.")
     parser.add_argument("--workspace", default=None, metavar="FILE",
                         help="workspace.db downloaded from the app ('Download my work'): Lena's sent replies, "
-                             "handovers, holds, closed cases and link decisions count in this run (P18)")
+                             "handovers, holds, closed cases and link decisions count in this run")
     parser.add_argument("--config", default=None, help="config.yaml (default: the one next to the package)")
     parser.add_argument("--rules", default=None, help="rules.json (default: the one next to the package)")
     parser.add_argument("--snapshot", default=None,
@@ -47,9 +47,9 @@ def main(argv: list[str] | None = None) -> int:
 
     data = run(args.input, rules_path=args.rules, snapshot=args.snapshot, out_dir=args.out, append=args.append,
                readings=args.readings, config=args.config, workspace=args.workspace)
-    # The moment the run works as of, and where it came from (P19).
+    # The moment the run works as of, and where it came from.
     print(f"Snapshot {data['meta']['snapshot_at'].replace('T', ' ')} (from {data['meta']['snapshot_from']})")
-    # Lena's work read back from the app (P18).
+    # Lena's work read back from the app.
     w = data["meta"].get("workspace")
     if w:
         print(f"Workspace {w['file']} ({w['actions']} actions, made on data {w['data_version']}): "

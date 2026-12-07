@@ -1,8 +1,8 @@
 /**
- * One work item in the list (10.2): selection, status, due countdown, customer, damage, why it is here and the reply.
+ * One work item in the list: selection, status, due countdown, customer, damage, why it is here and the reply.
  * The policy link is a mark next to the claim id only where the tool made it (from the export it is the normal case);
  * the reply shows its channel, where it comes from (Claude, a template, Lena) and how many parts are left to fill in,
- * as icons with the words on hover (I30). Columns that don't fit next to an open case are hidden (container query);
+ * as icons with the words on hover. Columns that don't fit next to an open case are hidden (container query);
  * the row keeps status, due, customer and reply. Done rows fade.
  */
 import { Link } from 'react-router';
@@ -34,7 +34,7 @@ interface ClaimRowProps {
   selectable: boolean;
   /** The list's filters, kept when the case opens. */
   search: string;
-  /** The row's work-plan step, shown as "Step 3" outside the work-plan tab (I26). */
+  /** The row's work-plan step, shown as "Step 3" outside the work-plan tab. */
   step?: Step;
 }
 

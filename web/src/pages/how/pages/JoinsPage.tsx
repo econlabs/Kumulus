@@ -1,5 +1,5 @@
 /**
- * Joins (SPEC 16.2, P12): how every record is connected, from the run that built the app. Policy links with the points
+ * Joins: how every record is connected, from the run that built the app. Policy links with the points
  * behind each one, the replies to the noreply address, the merged second reports, and the calls against their claims.
  */
 import { useMemo, useState } from 'react';
@@ -36,7 +36,7 @@ export function JoinsPage() {
         How every record is connected, from the run that built this site. {byTool.length} claims came without a policy (
         {Object.entries(channels).map(([c, n]) => `${n} ${c}`).join(', ')}); the tool linked each of them, and{' '}
         {byTool.filter((l) => merged.has(l.from)).length} of them turned out to be one of the {j.merges.length} second reports of a
-        damage already in the queue. A link found by one identifier only waits for Lena's confirmation (D-11).
+        damage already in the queue. A link found by one identifier only waits for Lena's confirmation.
       </p>
 
       <section className={styles.section} aria-labelledby="joins-policy">

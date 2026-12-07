@@ -1,5 +1,5 @@
 /**
- * Part 1, the morning in numbers (SPEC section 1): what the pipeline found in the export, and what each finding means
+ * Part 1, the morning in numbers: what the pipeline found in the export, and what each finding means
  * for the tool. Every number is computed from the pipeline's output (domain/findings.ts).
  */
 import { useMemo } from 'react';
@@ -23,7 +23,7 @@ export function Findings() {
     [
       'F2',
       `${f.linkedByTool} claims arrived without a policy. The pipeline links all of them: ${f.linkConfidence.high ?? 0} with high and ${f.linkConfidence.medium ?? 0} with medium confidence. In ${f.platesCorrected} cases the voice agent misheard the plate.`,
-      'Checking the policy first (R1) is only possible after linking. Each link shows its evidence; a link found by one identifier only waits for Lena (D-11).',
+      'Checking the policy first (R1) is only possible after linking. Each link shows its evidence; a link found by one identifier only waits for Lena.',
     ],
     [
       'F3',
@@ -48,7 +48,7 @@ export function Findings() {
     [
       'F7',
       `${f.mustNotDriveStorm} storm cars must not be driven (broken glass or water inside, R5): ${f.safetySimple} with nothing else open, ${f.safetyWithMore} with something else open as well.`,
-      'All of them are in step 2, whatever else is open (I13): the do-not-drive message with the Klarsicht offer goes out before people drive to work.',
+      'All of them are in step 2, whatever else is open: the do-not-drive message with the Klarsicht offer goes out before people drive to work.',
     ],
     [
       'F8',
@@ -70,7 +70,7 @@ export function Findings() {
       f.biggestPlace
         ? `${f.biggestPlace.count} storm cars stood at one place: ${f.biggestPlace.place}. ${f.biggestPlace.mustNotDrive} of them must not be driven, so they can't come to an assessment point.`
         : 'No place with several storm cars.',
-      'One Dekra visit there could assess all of them instead of one appointment each. A decision for the team lead, made once: the Overview names the place and links to its cases; the list has a district filter, not a tab (I26).',
+      'One Dekra visit there could assess all of them instead of one appointment each. A decision for the team lead, made once: the Overview names the place and links to its cases; the list has a district filter.',
     ],
   ];
   return (

@@ -1,6 +1,6 @@
 /**
- * The app: data first, then the databases, then the four panes under one shell (SPEC 8, A7). Hash routes, so deep
- * links work on GitHub Pages (D-5).
+ * The app: data first, then the databases, then the four panes under one shell. Hash routes, so deep
+ * links work on GitHub Pages.
  *
  * The Overview is where Lena starts, so it comes with the app; the other panes load when first opened (code-split),
  * which keeps the first load small.

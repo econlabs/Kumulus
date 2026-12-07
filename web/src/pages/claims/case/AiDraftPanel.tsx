@@ -1,5 +1,5 @@
 /**
- * The Kumulus AI draft next to the reply (11.1, D4): read-only, with every problem the check found and its rule.
+ * The Kumulus AI draft next to the reply: read-only, with every problem the check found and its rule.
  * "Discard AI draft" records Lena's decision.
  */
 import type { WorkItem } from '../../../domain/types';

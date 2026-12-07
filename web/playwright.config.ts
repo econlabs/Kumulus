@@ -1,5 +1,5 @@
 /**
- * End-to-end tests (SPEC 18) at 1440 × 900, against the built app (`npm run build`, then `vite preview`): the panes,
+ * End-to-end tests at 1440 × 900, against the built app (`npm run build`, then `vite preview`): the panes,
  * the flows of the morning, and an accessibility scan. Chrome comes from Playwright, or from CHROME_PATH.
  */
 import { defineConfig } from '@playwright/test';

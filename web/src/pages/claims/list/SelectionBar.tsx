@@ -1,5 +1,5 @@
 /**
- * The bar under the list while rows are selected (I8): one approval for many ready replies instead of opening each.
+ * The bar under the list while rows are selected: one approval for many ready replies instead of opening each.
  * Only ready rows can be selected (no block flag, nothing to fill in).
  */
 import styles from './SelectionBar.module.css';

@@ -1,7 +1,6 @@
 /**
- * The filter menu (10.4): status, reply channel, cover, district and tags, each a set of checkboxes. Channel, cover
- * and district were grouping tabs until I26; they describe a case but don't change what Lena does, so they narrow
- * the list here instead. Filters live in the URL, so
+ * The filter menu: status, reply channel, cover, district and tags, each a set of checkboxes. Channel, cover
+ * and district describe a case but don't change what Lena does, so they narrow the list instead of grouping it. Filters live in the URL, so
  * a filtered list can be linked and the browser's back button undoes a filter.
  */
 import { Popover } from 'radix-ui';

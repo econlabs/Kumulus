@@ -1,6 +1,6 @@
 /**
- * The parts of a reply only Lena can write ([[LENA: …]] slots, SPEC 11.1, P4), one card each (Max, 7 Dec: "make it
- * clear what to do"). A card shows the customer's question in their words, a note on what to decide, and the
+ * The parts of a reply only Lena can write ([[LENA: …]] slots), one card each, so it is clear
+ * what to do. A card shows the customer's question in their words, a note on what to decide, and the
  * pipeline's suggested answer already in the field: Lena takes it over with one click or writes her own. Her words
  * replace the slot in the reply and are checked like the rest of it.
  */

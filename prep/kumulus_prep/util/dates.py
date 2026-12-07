@@ -1,7 +1,7 @@
 """Time helpers: the sheet's timestamps, dates named in customer texts, working days and countdowns.
 
 All timestamps are Europe/Berlin wall-clock values without an offset ('2026-07-14 08:00'), exactly as in the
-sheet; the pipeline never converts time zones (SPEC 7.3). ``WorkCalendar`` implements "one working day"
+sheet; the pipeline never converts time zones. ``WorkCalendar`` implements "one working day"
 for R7 with the weekends and holidays from config.yaml.
 """
 

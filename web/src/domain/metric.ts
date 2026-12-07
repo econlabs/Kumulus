@@ -1,9 +1,9 @@
 /**
- * The one number (SPEC 13, decision C3): the share of storm damage events whose first response was
+ * The one number: the share of storm damage events whose first response was
  * rule-compliant and arrived in time.
  *
  * - Rule-compliant: a reply to the customer sent without any block flag and without an open [[LENA]] slot at the
- *   moment of sending, or a logged call (R7 says "reply", and a call is a reply, D-9).
+ *   moment of sending, or a logged call (R7 says "reply", and a call is a reply).
  * - In time: at or before the item's R7 due time.
  * Internal messages don't count; neither does a message to anyone but the customer.
  */

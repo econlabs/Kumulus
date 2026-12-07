@@ -1,13 +1,13 @@
 /**
- * Loading kumulus_data.json (SPEC 5.4): fetch it next to the app, check the schema version, build the indexes.
+ * Loading kumulus_data.json: fetch it next to the app, check the schema version, build the indexes.
  *
- * The app refuses data of another schema version (P1) and says which command fixes a missing file, rather than
+ * The app refuses data of another schema version and says which command fixes a missing file, rather than
  * rendering something half right.
  */
 import type { KumulusData, WorkItem } from '../domain/types';
 import { workPlan, type Step } from '../domain/steps';
 
-/** The data contract version this app reads (meta.schema_version, P1). */
+/** The data contract version this app reads (meta.schema_version). */
 export const SCHEMA_VERSION = 1;
 
 /** Where the data files are: next to the app, under its base path (GitHub Pages serves under /<repo>/). */
@@ -22,7 +22,7 @@ export interface LoadedData {
   itemByClaim: ReadonlyMap<string, string>;
   /** The work plan with texts from config.yaml. */
   plan: Step[];
-  /** German terms of the handbook glossary, by term (tooltips, G2). */
+  /** German terms of the handbook glossary, by term (tooltips). */
   glossary: ReadonlyMap<string, { meaning: string; source: string }>;
 }
 

@@ -1,4 +1,4 @@
-/* The answer's check in every reply (12.2): counts first, then each flag with its replies. */
+/* The answer's check in every reply: counts first, then each flag with its replies. */
 .check {
   display: grid;
   gap: var(--space-2);

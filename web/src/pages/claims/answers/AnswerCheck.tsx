@@ -1,5 +1,5 @@
 /**
- * The live check of a draft answer in every reply it fills (12.2, 14.4): how many replies would be ready, still
+ * The live check of a draft answer in every reply it fills: how many replies would be ready, still
  * need Lena, or be blocked, and each flag with the replies it is raised on (open them from the list).
  */
 import { CircleCheck, OctagonAlert, TriangleAlert } from 'lucide-react';

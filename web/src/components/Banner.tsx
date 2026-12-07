@@ -1,6 +1,6 @@
 /**
  * A one-line notice under the deadline bar (storage, another tab, other data). It says what is going on and what to
- * do, with the status colour, an icon and words (never colour alone, 17.3).
+ * do, with the status colour, an icon and words (never colour alone).
  */
 import { CircleAlert, Info } from 'lucide-react';
 import type { ReactNode } from 'react';

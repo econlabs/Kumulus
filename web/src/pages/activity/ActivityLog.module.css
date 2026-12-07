@@ -1,4 +1,4 @@
-/* The log (14.6): a white surface, one row per action, newest first. */
+/* The log: a white surface, one row per action, newest first. */
 .log {
   border: 1px solid var(--line);
   background: var(--surface);

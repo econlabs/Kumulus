@@ -1,6 +1,6 @@
 /**
- * Filters and search of the Claims list (SPEC 10.4). They live in the URL (`#/claims?step=batch&tag=injury`), so
- * every Overview tile opens exactly its work items (I7) and a filtered list can be linked.
+ * Filters and search of the Claims list. They live in the URL (`#/claims?step=batch&tag=injury`), so
+ * every Overview tile opens exactly its work items and a filtered list can be linked.
  *
  * A filter only narrows the list; the steps, statuses and deadlines it tests come from the pipeline and the clock.
  */
@@ -29,13 +29,13 @@ export interface ClaimFilters {
   status: RowStatus[];
   channel: string[];
   coverage: string[];
-  /** Districts of the claim location (aliases merged by the pipeline, P13): a filter since I26, no longer a tab. */
+  /** Districts of the claim location (aliases merged by the pipeline). */
   district: string[];
-  /** One address exactly ("P+R Messestadt Ost, Riem"), from the Overview's on-site proposal (F11). */
+  /** One address exactly ("P+R Messestadt Ost, Riem"), from the Overview's on-site proposal. */
   place: string | null;
   /**
-   * Items whose earliest open deadline has passed (`due=overdue`, the deadline bar's count and the Overview tile,
-   * I30), falls due within 24 hours (`due=next_24h`) or falls in [from, to) (a column of the day timeline).
+   * Items whose earliest open deadline has passed (`due=overdue`, the deadline bar's count and the Overview tile),
+   * falls due within 24 hours (`due=next_24h`) or falls in [from, to) (a column of the day timeline).
    */
   due: DueFilter | null;
   /** Items with a pending AI draft that raises this flag (chart d on How it works). */
@@ -79,7 +79,7 @@ export function parseFilters(params: URLSearchParams): ClaimFilters {
 export const hasFilters = (f: ClaimFilters): boolean =>
   Boolean(f.step || f.tags.length || f.status.length || f.channel.length || f.coverage.length || f.district.length || f.place || f.due || f.flag || f.search.trim());
 
-/** The words a search looks in: name, plate, claim ids, policy id, e-mail and phone (10.4). */
+/** The words a search looks in: name, plate, claim ids, policy id, e-mail and phone. */
 function searchable(it: WorkItem): string {
   return [
     it.customer.name, ...it.customer.reported_names, it.customer.email, it.customer.phone, it.policy?.plate,

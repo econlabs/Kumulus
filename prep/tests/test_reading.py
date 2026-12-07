@@ -1,4 +1,4 @@
-"""The AI reading of the inbound texts (SPEC P17, I15): validation, combination with the rules, the API path, AI-only deadlines."""
+"""The AI reading of the inbound texts: validation, combination with the rules, the API path, AI-only deadlines."""
 
 from __future__ import annotations
 
@@ -116,7 +116,7 @@ def test_reading_catches_what_the_rules_miss_and_unread_never_batches():
 
 
 def test_api_reader_writes_the_same_file_format():
-    """B1: the API path, with the HTTP call replaced; no network, no key needed."""
+    """The API path, with the HTTP call replaced; no network, no key needed."""
     from kumulus_prep import read
     rules = load_rules(None)
     calls = []

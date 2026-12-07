@@ -1,10 +1,10 @@
 /**
- * The Claims pane (SPEC 10-12): the list on the left (40 % next to an open case to start with, all of the width without
+ * The Claims pane (-12): the list on the left (40 % next to an open case to start with, all of the width without
  * one) and the case on the right, each with its own scroll. Lena drags the line between them to give the list more or
  * less room (SplitHandle); the width is kept as a preference. The URL carries the open case and the filters, so every case
  * and every filtered list can be linked.
  *
- * Keyboard (10.2): j / k next and previous case, x select the open case, / search, Esc close the case.
+ * Keyboard: j / k next and previous case, x select the open case, / search, Esc close the case.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -51,7 +51,7 @@ export function ClaimsPage() {
   /** Open a case, keeping the list's filters. */
   const open = useCallback((id: string | null) => navigate({ pathname: id ? `/claims/${id}` : '/claims', search }), [navigate, search]);
 
-  /** After an action, the next case of the same group opens (I8). */
+  /** After an action, the next case of the same group opens. */
   const openNext = useCallback(
     (fromId: string) => {
       const i = list.order.indexOf(fromId);
@@ -85,7 +85,7 @@ export function ClaimsPage() {
     [actions, itemById],
   );
 
-  /** The action in a group's header (10.1): approve the batch, answer a question type once, check off step 7. */
+  /** The action in a group's header: approve the batch, answer a question type once, check off step 7. */
   const groupAction = useCallback(
     (g: Group) => {
       const intents = new Set(clusters.map((c) => c.intent));
@@ -160,7 +160,7 @@ export function ClaimsPage() {
     setParams(next, { replace: true });
   };
 
-  // Batch approval: the replies in the batch now, and taking one out (12.1).
+  // Batch approval: the replies in the batch now, and taking one out.
   const exclude = useBatchExclusions((st) => st.exclude);
   const inBatch = useMemo(() => new Set(splitBatch(list.rows.values()).included.map((r) => r.it.id)), [list.rows]);
 
@@ -205,7 +205,7 @@ export function ClaimsPage() {
             showStep={mode === 'answers'}
             collapseScope={mode === 'answers' ? 'question' : 'plan'}
             {...(mode === 'batch'
-              ? // In batch approval a ticked box means "in the batch"; unticking takes the reply out (12.1).
+              ? // In batch approval a ticked box means "in the batch"; unticking takes the reply out.
                 { selection: inBatch, onSelect: (ids: string[], on: boolean) => exclude(ids, !on), canSelect: batchSelectable, selectNoun: 'in the batch' }
               : { selection, onSelect: select })}
           />
@@ -214,7 +214,7 @@ export function ClaimsPage() {
           <SelectionBar count={selection.size} readOnly={info.readOnly} onSend={() => void sendSelected()} onClear={() => setSelection(new Set())} />
         )}
       </section>
-      {/* Keyed by the case, so a new case starts at its top (what to do first, I8). */}
+      {/* Keyed by the case, so a new case starts at its top (what to do first). */}
       {right && <SplitHandle share={listShare} onChange={setListShare} controls="claims-list" />}
       {right && (
         <section key={openId ?? mode ?? 'none'} className={styles.case}>

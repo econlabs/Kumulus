@@ -1,6 +1,6 @@
-"""Claude-written texts (SPEC P5, section 15): better wording where a template can only leave slots.
+"""Claude-written texts (section 15): better wording where a template can only leave slots.
 
-Claude wrote, in the development session (B2, no API call), the texts where a template is weakest:
+Claude wrote, in the development session (no API call), the texts where a template is weakest:
 
     question:<type>        one answer per question type for "answer once" (13); a handbook gap is marked
     item:<id>:<recipient>  the messages of step 1 (customer and internal, 6), the replies to customers who
@@ -18,7 +18,7 @@ Submodules:
     targets.py   which texts Claude writes
     context.py   the context of each target and its hash (what Claude saw)
     merge.py     the merge with stale guard and checks; the answers for the question clusters
-    generate.py  optional (B1): the same texts written by a model through the API
+    generate.py  optional: the same texts written by a model through the API
     __main__.py  command line: export the contexts, build the file from Claude's notes, check, generate
 """
 

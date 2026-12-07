@@ -1,4 +1,4 @@
-"""Handbook ledger (SPEC P15): every rule of the Claims Handbook, evaluated for every work item.
+"""Handbook ledger: every rule of the Claims Handbook, evaluated for every work item.
 
 Runs after everything about a damage event has been collected (joins, signals, deadlines, cover, checked
 drafts and suggestions) and records one entry per rule. Stage B: it reads the work item and its case facts

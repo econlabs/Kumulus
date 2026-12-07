@@ -1,11 +1,11 @@
 """The lane decision: which step of Lena's work plan an item belongs to, and why (in plain words).
 
-Lanes (labels and order in rules.json, decisions in SPEC sections 3 and 4):
+Lanes (labels and order in rules.json):
 
     today      a hard deadline is due today or overdue (repair approval, injury handover, rental day 14)
     overdue    the customer has been waiting longer than the handbook allows (R7) or than Lena promised (a
-               payout that is late, I32)
-    safety     the car must not be driven (broken glass or water inside, R5): first, whatever else is open (I13)
+               payout that is late)
+    safety     the car must not be driven (broken glass or water inside, R5): first, whatever else is open
     batch      a standard hail reply that every check passes: Lena approves all of them at once
     review     needs a person: not covered, injury, a call, a question the handbook doesn't answer, a lawyer ...
     follow_up  nothing to send today, but something stalls (unpaid invoice, silent customer, no news from Dekra)
@@ -31,7 +31,7 @@ def decide_lane(f: Situation, rules: dict, now: datetime) -> tuple[str, list[str
                     for d in f.hard_now]
         return "today", reasons
     T = rules["thresholds"]
-    # Physical risk first for storm and older claims (I13): before orphan overdue and follow-up stalls.
+    # Physical risk first for storm and older claims: before orphan overdue and follow-up stalls.
     if f.sig["must_not_drive"] and T.get("do_not_drive_first"):
         return _do_not_drive_first(f, T, now)
     if f.orphans:
@@ -132,7 +132,7 @@ def _also_open_while_safety(f: Situation, T: dict, now: datetime) -> list[str]:
 def _storm_lane(f: Situation, T: dict, reasons: list[str]) -> tuple[str, list[str]]:
     """A hailstorm claim: safety, review or batch. Every point that needs a person becomes a reason."""
     sig, cov = f.sig, f.cov
-    # Lena has replied and the customer hasn't written since (read back from her workspace, P18): nothing new.
+    # Lena has replied and the customer hasn't written since (read back from her workspace): nothing new.
     if f.last_out and not sig["unanswered_count"]:
         reasons.append(f"Lena replied on {f.last_out['at'].replace('T', ' ')}; nothing new from the customer since.")
         return "no_action", reasons
@@ -151,7 +151,7 @@ def _storm_lane(f: Situation, T: dict, reasons: list[str]) -> tuple[str, list[st
         reasons.append("Questions the handbook doesn't answer: " +
                        "; ".join(i["label"] for i in f.lena_intents))
     if sig["glass_partial"] and not sig["must_not_drive"] and T.get("partial_glass_out_of_batch"):
-        # Review point 4 (6 Dec, I16): in doubt, a person decides; never in the batch.
+        # Review point 4: in doubt, a person decides; never in the batch.
         reasons.append(f"Mirror or light broken (\"{sig['glass_partial_evidence']}\"). The handbook doesn't "
                        f"say whether that counts as broken glass (R5), so this reply isn't sent in the "
                        f"batch: Lena decides whether to tell the customer not to drive "
@@ -192,9 +192,9 @@ def _older_claim_lane(f: Situation, T: dict, reasons: list[str]) -> tuple[str, l
         return "overdue", reasons
     if f.payout:
         reasons += [d["detail"] for d in f.payout]
-        # I32: a payout Lena promised that is late keeps the customer waiting too long (config.yaml switch).
+        # a payout Lena promised that is late keeps the customer waiting too long (config.yaml switch).
         return ("overdue" if T.get("late_payout_waits_too_long") else "follow_up"), reasons
-    # I17: older claims that stall. Each threshold is in config.yaml.
+    # older claims that stall. Each threshold is in config.yaml.
     if f.invoice_days is not None and f.invoice_days >= T["stale_days_invoice_unpaid"]:
         reasons.append(f"Invoice received on {sig['docs']['invoice'][:10]} ({f.invoice_days} days ago), but the "
                        f"claim is still {', '.join(sorted(set(statuses.values())))}. Pay it and close "

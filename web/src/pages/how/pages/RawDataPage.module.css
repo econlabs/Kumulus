@@ -1,4 +1,4 @@
-/* The raw data view (16.5): tabs per sheet, a windowed grid of rows, the selected row in full below. */
+/* The raw data view: tabs per sheet, a windowed grid of rows, the selected row in full below. */
 .tabs {
   display: flex;
   flex-wrap: wrap;

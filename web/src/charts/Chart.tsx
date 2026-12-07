@@ -1,6 +1,6 @@
 /**
- * A thin React wrapper around ECharts (SPEC A8): SVG renderer, resizes with its box, replaces the option on every
- * change, and passes clicks on marks to the caller (a click opens Claims filtered to that mark, I7).
+ * A thin React wrapper around ECharts: SVG renderer, resizes with its box, replaces the option on every
+ * change, and passes clicks on marks to the caller (a click opens Claims filtered to that mark).
  */
 import { useEffect, useRef } from 'react';
 import { echarts, type EChartsCoreOption } from './echarts';

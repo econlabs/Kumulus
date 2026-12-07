@@ -1,6 +1,6 @@
 /**
  * A text field that grows with its text, so a message Lena checks before it goes out reads whole, without scrolling
- * inside the field (Max, 7 Dec: "make the text field bigger"). Past the CSS max-height it scrolls after all.
+ * inside the field. Past the CSS max-height it scrolls after all.
  */
 import { useLayoutEffect, useRef, type TextareaHTMLAttributes } from 'react';
 

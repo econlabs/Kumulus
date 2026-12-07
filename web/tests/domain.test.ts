@@ -1,6 +1,6 @@
 /**
- * The numbers SPEC.md quotes with a ✓, checked against the real pipeline output (formerly docs/spec-drafts/verify.ts).
- * If the data or the rules change, these tests say which sentence of the spec is no longer true.
+ * The key numbers of the morning, checked against the real pipeline output.
+ * If the data or the rules change, these tests say which of these numbers no longer holds.
  */
 import { describe, expect, it } from 'vitest';
 import { stepOf } from '../src/domain/steps';
@@ -11,7 +11,7 @@ const items = data.work_items;
 const countBy = <T,>(xs: T[], f: (x: T) => string) =>
   xs.reduce<Record<string, number>>((acc, x) => ((acc[f(x)] = (acc[f(x)] ?? 0) + 1), acc), {});
 
-describe('the queue (SPEC 1, 9.1)', () => {
+describe('the queue', () => {
   it('cleans up the queue before 08:00', () => {
     const q = data.summary.queue;
     expect([q.duplicate_claims_merged, q.storm_damage_events, q.policy_link_confidence, q.plate_corrections, q.orphan_messages_linked])
@@ -28,7 +28,7 @@ describe('the queue (SPEC 1, 9.1)', () => {
   });
 });
 
-describe('deadlines (SPEC 10.5)', () => {
+describe('deadlines', () => {
   it('has 28 top-level deadlines, the 4 lawyer letters on 17-24 July', () => {
     expect(data.deadlines.length).toBe(28);
     expect(data.deadlines.filter((x) => x.kind === 'lawyer_response').map((x) => x.due_at.slice(0, 10)).sort())
@@ -62,8 +62,8 @@ describe('deadlines (SPEC 10.5)', () => {
   });
 });
 
-describe('the Overview (SPEC 9)', () => {
-  it('shows the storm coverage (I4)', () => {
+describe('the Overview', () => {
+  it('shows the storm coverage', () => {
     expect(data.summary.storm_coverage).toEqual({ Teilkasko: 84, Vollkasko: 77, Haftpflicht: 28 });
   });
 
@@ -105,8 +105,8 @@ describe('the Overview (SPEC 9)', () => {
   });
 });
 
-describe('checks and evidence (SPEC 16)', () => {
-  it('records 11 handbook entries for every item (P15)', () => {
+describe('checks and evidence', () => {
+  it('records 11 handbook entries for every item', () => {
     expect(items.every((it) => it.rule_checks.length === 11)).toBe(true);
     expect(countBy(items, (it) => it.rule_checks.find((e) => e.rule === 'R6')!.status)).toEqual({ action: 212, ok: 35, not_applicable: 2 });
   });
@@ -125,7 +125,7 @@ describe('checks and evidence (SPEC 16)', () => {
     ]).toEqual([91, 56, 0, 34, 35]);
   });
 
-  it('reads every inbound text (P17)', () => {
+  it('reads every inbound text', () => {
     const rd = data.summary.reading!;
     expect([rd.texts, rd.valid, rd.texts_unread.length, rd.lane_changes.length]).toEqual([445, 445, 0, 0]);
     expect([rd.agreement.both, rd.agreement.rules_only, rd.agreement.ai_only]).toEqual([432, 28, 22]);

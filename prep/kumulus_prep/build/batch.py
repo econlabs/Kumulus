@@ -1,4 +1,4 @@
-"""What every reply in the batch has in common (SPEC 12.1), criterion by criterion, for Lena to read before she
+"""What every reply in the batch has in common, criterion by criterion, for Lena to read before she
 approves the batch.
 
 The lane decision (``triage/lanes.py``) puts a storm reply into the batch only when nothing needs a person. This
@@ -26,7 +26,7 @@ def _customer_reply(it: dict) -> dict | None:
 
 
 def _policy_linked(it: dict, thresholds: dict) -> bool:
-    """Every claim of the item has its policy from the export or a link at the batch's minimum confidence (D-11)."""
+    """Every claim of the item has its policy from the export or a link at the batch's minimum confidence."""
     minimum = _CONFIDENCE_RANK[thresholds["batch_min_link_confidence"]]
     return all(m["method"] == "export" or (m["method"] == "matched" and _CONFIDENCE_RANK.get(m["confidence"], 0) >= minimum)
                for m in it["policy_matches"].values())

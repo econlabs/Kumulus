@@ -1,7 +1,7 @@
 /**
- * Work plan by step (SPEC 9.4, section 3): the steps in their order (the order carries meaning), each with its work
- * items and how many are done. A row opens Claims filtered to that step; step 4 opens batch approval (12.1). Below, the work status of the day as one
- * segmented bar (14.5, I4).
+ * Work plan by step (section 3): the steps in their order (the order carries meaning), each with its work
+ * items and how many are done. A row opens Claims filtered to that step; step 4 opens batch approval. Below, the work status of the day as one
+ * segmented bar.
  */
 import { Link } from 'react-router';
 import { Panel } from '../../components/Panel';

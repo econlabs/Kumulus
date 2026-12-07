@@ -1,5 +1,5 @@
 /**
- * What the screens ask the database to record (SPEC 14.1): one action, and where it produces something, the message,
+ * What the screens ask the database to record: one action, and where it produces something, the message,
  * handover, state or decision that goes with it. Each becomes one row in app_actions plus its rows in the same
  * transaction (writes.ts), so a query never sees half an action.
  */
@@ -37,7 +37,7 @@ export interface ActionBase {
   itemId: string;
   /** The claim the action concerns; defaults to the item. For a split, the claim that is not the same damage. */
   claimId?: string | null;
-  /** Every claim of the case (I18): the action finds its case again when new data changes the kept claim. */
+  /** Every claim of the case: the action finds its case again when new data changes the kept claim. */
   claimIds: string[];
   /** The simulated time Lena set on the clock ('2026-07-14T09:30'). */
   atSim: string;
@@ -62,8 +62,8 @@ export type CaseAction = ActionBase &
   );
 
 /**
- * An answer Lena approved once for a question type (D6): it belongs to no single case, so it has no work item and
- * no claims; every reply with an open slot of this type takes the text (P4).
+ * An answer Lena approved once for a question type: it belongs to no single case, so it has no work item and
+ * no claims; every reply with an open slot of this type takes the text.
  */
 export type AnswerAction = Omit<ActionBase, 'itemId' | 'claimIds'> & {
   itemId: null;

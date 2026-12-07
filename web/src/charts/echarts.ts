@@ -1,5 +1,5 @@
 /**
- * ECharts with only the parts the app uses (tree-shaken, SVG renderer for crisp text, SPEC 5.5).
+ * ECharts with only the parts the app uses (tree-shaken, SVG renderer for crisp text).
  */
 import * as echarts from 'echarts/core';
 import { BarChart, ScatterChart } from 'echarts/charts';

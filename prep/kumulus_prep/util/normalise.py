@@ -3,7 +3,7 @@
 The export spells the same thing in many ways: plates with or without dashes and spaces, phone numbers
 with +49 or 0, names with or without accents, amounts with thousands separators. These helpers reduce
 each to one canonical form. ``osa_distance`` measures how far two plates are apart, so a plate the voice
-agent misheard by one character still finds its policy (SPEC P12: "one character differs").
+agent misheard by one character still finds its policy ("one character differs").
 """
 
 from __future__ import annotations

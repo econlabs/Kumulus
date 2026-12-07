@@ -2,7 +2,7 @@
 
 Category (first that fits): coverage_or_amount, then the categories in rules.json ``checks.categories``
 (closure, approval, document_request, status_update, acknowledgement), else other. The autonomy policy in
-rules.json lists the categories the AI may send alone. The app classifies with the same list (P6).
+rules.json lists the categories the AI may send alone. The app classifies with the same list.
 
 Verdict: ``block`` if any flag blocks, ``review`` if any warns, else ``ok``. ``auto_send_eligible`` is true
 only for an ``ok`` text of an allowed category in an allowed lane.

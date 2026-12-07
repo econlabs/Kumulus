@@ -1,4 +1,4 @@
-/** Batch approval (SPEC 12.1, D7) on the real data: which replies the batch sends, per channel, and its samples. */
+/** Batch approval on the real data: which replies the batch sends, per channel, and its samples. */
 import { describe, expect, it } from 'vitest';
 import { batchSelectable, perChannel, sample, splitBatch, statusOutOfBatch, type BatchRow } from '../src/domain/batch';
 import { makeLiveCheck, rowStatus } from '../src/domain/reply';

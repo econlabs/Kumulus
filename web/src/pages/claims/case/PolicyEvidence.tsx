@@ -1,7 +1,7 @@
 /**
- * Policy, linking and documents (11.1, 6): the policy's fields, how the tool linked each claim (points per
+ * Policy, linking and documents: the policy's fields, how the tool linked each claim (points per
  * identifier, score, confidence, the runner-up, a misheard plate), and the documents by type. Evidence, so it folds
- * like the others (I31); folded it names the policy, how it was linked and how many files came. A link to confirm
+ * like the others; folded it names the policy, how it was linked and how many files came. A link to confirm
  * names its evidence in the required actions already.
  */
 import type { WorkItem } from '../../../domain/types';

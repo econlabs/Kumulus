@@ -1,6 +1,6 @@
 /*
- * The case uses the width of its pane (Max, 7 Dec: "use the space") and reads top to bottom, one card under the other
- * (Max, 7 Dec: easier to read than side by side): the head, the work (required actions, reply, "If needed"), then the
+ * The case uses the width of its pane and reads top to bottom, one card under the other
+ * : the head, the work (required actions, reply, "If needed"), then the
  * evidence (why, handbook rules, history, policy).
  */
 .case {
@@ -16,7 +16,7 @@
   min-width: 0;
 }
 
-/* Each part of the case is a card of its own, so the parts are told apart at a glance (Max, 7 Dec). */
+/* Each part of the case is a card of its own, so the parts are told apart at a glance. */
 .case > header,
 .column > section {
   padding: var(--space-4) var(--space-5);

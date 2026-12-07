@@ -5,9 +5,9 @@ figure Lena passed on, a lawyer's claim, the amount Lena promised to transfer, a
 found in a text. The amounts the phrase rules found come first, in the order they were stated; then the amounts
 only the AI reading found (one already listed, within 50 cents, counts once).
 
-Before 7 Dec the amounts were collected from the deadlines, so an amount disappeared from R1 and R6 once its
-deadline was met (Lena answered the lawyer) and never counted when no deadline came of it (a payout promise on a
-claim no longer payout_pending). Now an amount the data states always counts.
+An amount the data states always counts: it doesn't depend on a deadline, so it stays when its deadline is met
+(Lena answered the lawyer) and counts when no deadline came of it (a payout promise on a claim no longer
+payout_pending).
 """
 
 from __future__ import annotations

@@ -52,8 +52,8 @@ SENT_ITEM_WORDS = {
     "police_ref": "the police reference number",
 }
 
-# The mobility question depends on the policy, so its hint does too (7 Dec: one generic hint for every case, even
-# where the policy has no mobility cover). The handbook settles each case; Lena still words the "no" herself (R1).
+# The mobility question depends on the policy, so its hint does too (no generic hint where the policy has no mobility
+# cover). The handbook settles each case; Lena still words the "no" herself (R1).
 MOBILITY_HINTS = {
     # Unchanged wording: the Claude texts written for these replies were made from it and stay valid (stale guard).
     "not_covered": "The own damage isn't covered, so there is no rental car either; say so kindly.",

@@ -1,4 +1,4 @@
-/** Live checks (SPEC 14.4): parity with the pipeline on every text it checked, and the [[LENA]] slots (P4, D6). */
+/** Live checks: parity with the pipeline on every text it checked, and the [[LENA]] slots. */
 import { describe, expect, it } from 'vitest';
 import { checkText, contextFor, stripResendR1Flags } from '../src/domain/checks';
 import { applyAnswer, openSlotCount, parseSlots } from '../src/domain/placeholders';

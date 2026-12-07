@@ -1,6 +1,6 @@
 /**
  * One whole split into parts (dataviz "segmented bar"): widths proportional to the values, a 2 px gap between parts,
- * square corners (17.6). The tall variant prints each part's share inside when it fits and has a legend below;
+ * square corners. The tall variant prints each part's share inside when it fits and has a legend below;
  * the thin variant is a meter. Every part names itself on hover and focus; a part with a link opens it.
  */
 import { Link } from 'react-router';
@@ -14,7 +14,7 @@ export interface Segment {
   color: string;
   /** White or ink text inside the part, by the fill's lightness. */
   textOnFill?: 'light' | 'dark';
-  /** Where a click on the part goes (Claims filtered to it, I7). */
+  /** Where a click on the part goes (Claims filtered to it). */
   to?: string;
 }
 

@@ -1,4 +1,4 @@
-/** The Claims pane's rules on the real data: row status, filters, the buttons a case shows, holds (SPEC 10, 11). */
+/** The Claims pane's rules on the real data: row status, filters, the buttons a case shows, holds. */
 import { describe, expect, it } from 'vitest';
 import { customerMessage, applyingFlags } from '../src/domain/caseState';
 import { makeLiveCheck, rowStatus as statusWith } from '../src/domain/reply';
@@ -28,7 +28,7 @@ describe('row status (10.2)', () => {
     expect(items.filter((it) => it.lane === 'batch').every((it) => rowStatus(it, EMPTY_WORKSPACE, false) === 'ready')).toBe(true);
   });
 
-  it('blocks a gated reply until Lena confirms the link (D-11)', () => {
+  it('blocks a gated reply until Lena confirms the link', () => {
     const gated = items.find((it) => it.sub_lane === 'confirm_link')!;
     expect(rowStatus(gated, EMPTY_WORKSPACE, false)).toBe('blocked');
     const confirmed = withLinks(gated.unconfirmed_links.map((c) => [c, 'confirmed']));
@@ -36,7 +36,7 @@ describe('row status (10.2)', () => {
     expect(rowStatus(gated, confirmed, false)).toBe('ready');
   });
 
-  it('needs Lena again when she rejects the link (I18)', () => {
+  it('needs Lena again when she rejects the link', () => {
     const gated = items.find((it) => it.sub_lane === 'confirm_link')!;
     expect(rowStatus(gated, withLinks([[gated.unconfirmed_links[0]!, 'rejected']]), false)).toBe('needs_you');
     expect(gated.link_rejected_reply?.text).toContain('policy number');
@@ -59,7 +59,7 @@ describe('filters (10.4)', () => {
     expect(items.every((it) => passes(it, facts(it.id), NO_FILTERS))).toBe(true);
   });
 
-  it('filters by reply channel, cover and district, the former grouping tabs (I26)', () => {
+  it('filters by reply channel, cover and district', () => {
     expect([count('channel=app'), count('channel=email'), count('channel=whatsapp'), count('channel=sms')]).toEqual([157, 53, 26, 13]);
     expect([count('coverage=Teilkasko'), count('coverage=Vollkasko'), count('coverage=Haftpflicht')]).toEqual([108, 112, 29]);
     expect([count('district=Riem'), count('district=Isarvorstadt'), count('district=Riem,Laim')]).toEqual([41, 27, 58]);
@@ -84,7 +84,7 @@ describe('the buttons of a case (11.2)', () => {
     expect(buttons(rental.id).find((b) => b.id === 'handover' && b.team === 'team_lead')).toMatchObject({ deadlineKind: 'rental_limit' });
   });
 
-  it('answers the lawyer at the address of the letter (I10) and confirms links (D-11)', () => {
+  it('answers the lawyer at the address of the letter and confirms links', () => {
     const lawyer = items.find((it) => it.deadlines.some((d) => d.kind === 'lawyer_response'))!;
     expect(buttons(lawyer.id).find((b) => b.id === 'lawyer')).toMatchObject({ id: 'lawyer' });
     expect((buttons(lawyer.id).find((b) => b.id === 'lawyer') as { recipient: string | null }).recipient).toBeTruthy();
@@ -100,7 +100,7 @@ describe('the buttons of a case (11.2)', () => {
   });
 });
 
-describe('on hold (I18)', () => {
+describe('on hold', () => {
   it('needs a reason and a date after now', () => {
     expect(holdProblem(null, 'x', at0745)).toMatch(/date/);
     expect(holdProblem(toMin('2026-07-14T07:00'), 'x', at0745)).toMatch(/after/);

@@ -1,5 +1,5 @@
 """What the AI reading found in the case's texts that the phrase rules may not: deadlines and amounts, and which
-inbound texts have no valid reading yet (SPEC P17, I15).
+inbound texts have no valid reading yet.
 
 Only texts sent by the snapshot count, from anyone (customer, workshop, lawyer, assessor) and every voice call.
 In the rules-only comparison run the reading is left out entirely (None).

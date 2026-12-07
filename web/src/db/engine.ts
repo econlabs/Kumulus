@@ -1,10 +1,10 @@
 /**
- * The SQLite engine inside the database worker (SPEC 14.2): workspace.db read-write, kumulus.db read-only.
+ * The SQLite engine inside the database worker: workspace.db read-write, kumulus.db read-only.
  *
  * - workspace.db lives in the browser's private file system through the `opfs-sahpool` VFS: it survives reloads and
  *   needs no COOP/COEP headers. Without OPFS, or while another tab holds it (Web Locks), it runs in memory.
  * - kumulus.db is fetched and attached as schema `k`, deserialized read-only: the app can read it, never write it.
- * - The schema is created from prep/kumulus_prep/workspace/schema.sql, the file the pipeline reads back (P18).
+ * - The schema is created from prep/kumulus_prep/workspace/schema.sql, the file the pipeline reads back.
  */
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 import type { OpenInfo, Storage, WorkspaceRows } from './protocol';
@@ -101,7 +101,7 @@ export class WorkspaceEngine {
     return existing ?? null;
   }
 
-  /** Attach kumulus.db as schema `k` from the fetched bytes, read-only (the app never writes it, I3). */
+  /** Attach kumulus.db as schema `k` from the fetched bytes, read-only (the app never writes it). */
   private attachKumulus(): void {
     const bytes = this.kumulusBytes;
     if (!bytes) throw new Error('kumulus.db is not loaded');
@@ -133,7 +133,7 @@ export class WorkspaceEngine {
     };
   }
 
-  /** Record actions in one transaction (SPEC 14.1). */
+  /** Record actions in one transaction. */
   act(actions: NewAction[]): ActionRow[] {
     this.assertWritable();
     return writeActions(this.connection, actions, new Date().toISOString());

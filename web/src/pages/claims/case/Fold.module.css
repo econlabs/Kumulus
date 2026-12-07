@@ -1,4 +1,4 @@
-/* A foldable card of the case (I31): the head is one button across the card, the body follows when open. */
+/* A foldable card of the case: the head is one button across the card, the body follows when open. */
 .fold {
   display: grid;
   gap: var(--space-3);

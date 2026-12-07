@@ -1,8 +1,8 @@
 /**
- * The split of the Claims pane: how much of the width the list takes, in percent, next to the open case (SPEC 11).
+ * The split of the Claims pane: how much of the width the list takes, in percent, next to the open case.
  *
  * Lena drags the line between list and case, or moves it with the arrow keys. The share is a UI preference only
- * (kept in localStorage with the other list preferences, 14.2); these bounds keep both sides usable. Pure functions,
+ * (kept in localStorage with the other list preferences); these bounds keep both sides usable. Pure functions,
  * so the rules are tested without a browser.
  */
 

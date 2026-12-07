@@ -66,7 +66,7 @@ def _write_links(con: sqlite3.Connection, data: dict) -> None:
 
 
 def _write_joins(con: sqlite3.Connection, joins: dict) -> None:
-    """Every join (P12): kind, from, to, method, score, confidence, points, runner-up, status, details."""
+    """Every join: kind, from, to, method, score, confidence, points, runner-up, status, details."""
     for r in joins.get("policy_links", []):
         ru = r["runner_up"]
         con.execute("INSERT INTO tool_joins VALUES (?,?,?,?,?,?,?,?,?,?)",

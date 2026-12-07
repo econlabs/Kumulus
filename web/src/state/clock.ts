@@ -1,9 +1,9 @@
 /**
- * The simulated clock (SPEC 14.3, C4, D-3): "now" is the snapshot plus an offset Lena sets.
+ * The simulated clock: "now" is the snapshot plus an offset Lena sets.
  *
  * The clock doesn't tick by itself, so the walkthrough stays reproducible. It runs from the snapshot to the later
- * of the next working day's start and the snapshot plus 24 hours (I11), and it can't move back behind Lena's last
- * action (I18). Moving it recomputes due states, countdowns, sort order and the one number; it never changes the
+ * of the next working day's start and the snapshot plus 24 hours, and it can't move back behind Lena's last
+ * action. Moving it recomputes due states, countdowns, sort order and the one number; it never changes the
  * action log. The offset is kept in workspace.db (app_session `clock_offset_min`).
  */
 import { create } from 'zustand';
@@ -23,7 +23,7 @@ export const useClockStore = create<ClockStore>((set) => ({
   setOffset: (offset) => set({ offset }),
 }));
 
-/** The slider's step (5 minutes, 14.3). */
+/** The slider's step (5 minutes). */
 export const CLOCK_STEP: Minutes = 5;
 
 /** The start of the working day ("08:00") on the day of `min`. */
@@ -32,7 +32,7 @@ export function workdayStart(data: KumulusData, min: Minutes): Minutes {
   return startOfDay(min) + (h ?? 8) * 60 + (m ?? 0);
 }
 
-/** The clock's range: from the snapshot (or Lena's last action) to the end of the simulated day (I11, I18). */
+/** The clock's range: from the snapshot (or Lena's last action) to the end of the simulated day. */
 export function clockRange(data: KumulusData, lastActionAt: Minutes | null): { min: Minutes; max: Minutes; snapshot: Minutes } {
   const snapshot = toMin(data.meta.snapshot_at);
   const max = Math.max(workdayStart(data, snapshot + 1440), snapshot + 1440);
@@ -45,7 +45,7 @@ export interface ClockJump {
 }
 
 /**
- * Quick jumps for the clock (14.3), all from the data: the start of the working day, the hard deadlines of the
+ * Quick jumps for the clock, all from the data: the start of the working day, the hard deadlines of the
  * snapshot's day, the first R7 deadline of the storm replies, and the end of the range.
  */
 export function clockJumps(data: KumulusData, items: WorkItem[], range: { min: Minutes; max: Minutes; snapshot: Minutes }): ClockJump[] {

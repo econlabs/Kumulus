@@ -1,4 +1,4 @@
-/* The line between list and case (SPEC 11). The grid column is 0 wide; the handle reaches 5 px into each side,
+/* The line between list and case. The grid column is 0 wide; the handle reaches 5 px into each side,
    so it is easy to grab without taking room from either. The list's own border stays the visible line at rest. */
 .handle {
   position: relative;

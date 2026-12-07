@@ -1,6 +1,6 @@
 /**
- * The live check of the reply Lena is editing (14.4): the pipeline's checks ported to TypeScript, on her current
- * text, debounced. A data gate the pipeline set (LINK_UNCONFIRMED, D-11) stays until she confirms the link.
+ * The live check of the reply Lena is editing: the pipeline's checks ported to TypeScript, on her current
+ * text, debounced. A data gate the pipeline set (LINK_UNCONFIRMED) stays until she confirms the link.
  */
 import { useDeferredValue, useMemo } from 'react';
 import { useData } from '../../../data/context';

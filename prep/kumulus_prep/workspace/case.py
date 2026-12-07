@@ -7,10 +7,10 @@ A case finds its rows by the claims it holds (each row's ``home``, see ``resolve
     closed          the case needs nothing more: "Nothing to do today", until a new message arrives
     on hold         the case leaves its step until the date: it waits in follow-up, and ``on_hold`` says where
                     it goes back to. Its messages stay prepared for that step. A hold never hides a deadline:
-                    with a hard deadline today, an overdue one, or one within the due-now window (D-12, D-14)
+                    with a hard deadline today, an overdue one, or one within the due-now window
                     the case stays in its step.
 
-A new inbound message after Lena closed the case or put it on hold opens it again (I18).
+A new inbound message after Lena closed the case or put it on hold opens it again.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from .reader import Workspace
 
 
 def rows_for_case(rows: list[dict], members: list[str]) -> list[dict]:
-    """The rows written on one of the case's claims (the kept claim may have changed since, I18)."""
+    """The rows written on one of the case's claims (the kept claim may have changed since)."""
     return [r for r in rows if r["home"] in members]
 
 
@@ -88,7 +88,7 @@ def _reopened(st: dict, last_inbound: datetime | None, reasons: list[str]) -> bo
     if last_inbound and last_inbound > parse_ts(st["at"]):
         what = "closed the case" if st["state"] == "closed" else "put the case on hold"
         reasons.append(f"New message on {last_inbound:%d.%m. %H:%M} after Lena {what} "
-                       f"({st['at'].replace('T', ' ')}): open again (I18).")
+                       f"({st['at'].replace('T', ' ')}): open again.")
         return True
     return False
 
@@ -124,7 +124,7 @@ def hold_overlay(ws: Workspace | None, members: list[str], lane: str, sub_lane: 
     due = [d for d in deadlines if parse_ts(d["due_at"]) <= window]
     if lane in ("today", "overdue") or due:
         reasons.append(f"On hold until {st['hold_until'].replace('T', ' ')}, but a deadline is due: the hold "
-                       f"doesn't hide it (I18, D-12, D-14).")
+                       f"doesn't hide it.")
         return None
     reasons.append(f"On hold until {st['hold_until'].replace('T', ' ')}: {st['reason']}")
     return {"until": st["hold_until"], "reason": st["reason"], "since": st["at"],

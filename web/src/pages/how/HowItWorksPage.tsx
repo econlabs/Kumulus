@@ -1,5 +1,5 @@
 /**
- * How it works (SPEC 16, decision G3): why the tool says what it says, and whether to trust it. Written for the
+ * How it works: why the tool says what it says, and whether to trust it. Written for the
  * assessors and read top to bottom. Every numbered part has its own route (`#/how/units`, …) that scrolls to it, so
  * it can be linked in the walkthrough; the joins, the plausibility checks, the handbook check per claim and the raw
  * data are pages of their own (16.2–16.5).

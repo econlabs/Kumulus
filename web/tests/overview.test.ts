@@ -1,4 +1,4 @@
-/** The Overview pane's numbers (SPEC 9.3, 9.4) at 07:45 and after the batch approval. */
+/** The Overview pane's numbers at 07:45 and after the batch approval. */
 import { describe, expect, it } from 'vitest';
 import { overviewModel } from '../src/domain/overview';
 import { workPlan } from '../src/domain/steps';

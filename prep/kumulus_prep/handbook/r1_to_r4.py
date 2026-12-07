@@ -24,7 +24,7 @@ def r1_cover_and_amounts(L: Ledger, item: dict, sig: dict, pid: str | None, amou
         L.add("R1", True, "action", "No policy linked: no statement about cover or amounts is possible.")
     elif weak:
         L.add("R1", True, "action", f"The policy was found by the phone number only ({', '.join(weak)}): Lena "
-              "confirms the link before any reply (D-11).", source="policy match")
+              "confirms the link before any reply.", source="policy match")
     elif big and not sig["docs"]["assessor_report"]:
         L.add("R1", True, "action", f"Amount {fmt_eur(big[0]['eur'])} is above {fmt_eur(T['assessor_threshold_eur'])}: "
               "wait for the assessor's report before naming amounts.", source=big[0]["source"])

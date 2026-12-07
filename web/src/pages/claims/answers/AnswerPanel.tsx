@@ -1,5 +1,5 @@
 /**
- * Answer once (SPEC 12.2, decision D6), the right side of `#/claims/answers?intent=…`: one question type, the
+ * Answer once, the right side of `#/claims/answers?intent=…`: one question type, the
  * customers who asked it, its basis in the handbook (or the badge that the handbook has none), Claude's suggested
  * answer to edit, the live check of that answer in every reply it fills, and "Use this answer in n replies".
  *

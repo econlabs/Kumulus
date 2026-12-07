@@ -1,4 +1,4 @@
-/* The action cards of a case (I31): the required actions as numbered rows, the optional ones light in one row. */
+/* The action cards of a case: the required actions as numbered rows, the optional ones light in one row. */
 .bar {
   display: grid;
   gap: var(--space-3);

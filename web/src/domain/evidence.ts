@@ -1,5 +1,5 @@
 /**
- * The numbers behind the evidence charts of How it works (SPEC 16.1, charts b–d, moved from the Overview, I7):
+ * The numbers behind the evidence charts of How it works (charts b–d, moved from the Overview):
  * the storm's intake per hour and channel, where the claims went, and why the AI drafts are blocked. All counted
  * from the pipeline's output.
  */
@@ -7,7 +7,7 @@ import type { KumulusData } from './types';
 import type { Step } from './steps';
 import { toMin, type Minutes } from './time';
 
-/** The intake channels in their fixed order (the categorical colours follow this order, 17.4). */
+/** The intake channels in their fixed order (the categorical colours follow this order). */
 export const INTAKE_CHANNELS = ['app', 'voice', 'email', 'whatsapp'] as const;
 export type IntakeChannel = (typeof INTAKE_CHANNELS)[number];
 

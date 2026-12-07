@@ -1,6 +1,6 @@
 /**
- * Part 10, assumptions (SPEC 16.1): what the tool assumes where the case or the handbook is silent, and every number
- * and switch of config.yaml with its value in this run and where it comes from (I12).
+ * Part 10, assumptions: what the tool assumes where the case or the handbook is silent, and every number
+ * and switch of config.yaml with its value in this run and where it comes from.
  */
 import { useData } from '../../../data/context';
 import styles from './parts.module.css';
@@ -14,11 +14,11 @@ export function Assumptions() {
     <>
       <ul className={styles.list}>
         <li>
-          <strong>R7 covers every unanswered customer message</strong>, not only new claims (I19): customers who answered Lena
+          <strong>R7 covers every unanswered customer message</strong>, not only new claims: customers who answered Lena
           weeks ago are the clearest breach of service. This is our reading, not the handbook's words.
         </li>
         <li>
-          <strong>A broken mirror or light</strong> keeps a reply out of the batch until it is clear whether R5 applies (I16).
+          <strong>A broken mirror or light</strong> keeps a reply out of the batch until it is clear whether R5 applies.
         </li>
         <li>
           <strong>Amounts are net</strong> (the workshop's estimate and the assessor's figure, as the workshop confirms).

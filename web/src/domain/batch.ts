@@ -1,5 +1,5 @@
 /**
- * Batch approval (SPEC 12.1, decision D7): the standard replies of the batch lane, approved with one click.
+ * Batch approval: the standard replies of the batch lane, approved with one click.
  *
  * Which replies the batch sends is decided here from the pipeline's lane and the state of each case now: a reply
  * goes in while its case is open, its reply is ready, and Lena hasn't taken it out to read it on its own. What
@@ -41,7 +41,7 @@ export function splitBatch<R extends BatchRow>(rows: Iterable<R>): BatchSplit<R>
   return out;
 }
 
-/** A reply Lena took out of the batch waits in its step for her to read it: "Needs you" instead of "Ready" (12.1). */
+/** A reply Lena took out of the batch waits in its step for her to read it: "Needs you" instead of "Ready". */
 export const statusOutOfBatch = (status: RowStatus, excluded: boolean): RowStatus =>
   excluded && status === 'ready' ? 'needs_you' : status;
 

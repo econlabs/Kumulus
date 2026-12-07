@@ -35,7 +35,7 @@ def _imports(meta: dict) -> list[str]:
 
 
 def _workspace(w: dict | None) -> list[str]:
-    """Lena's work read back from the app (P18): what counted, and rows whose claims are no longer in the data."""
+    """Lena's work read back from the app: what counted, and rows whose claims are no longer in the data."""
     if not w:
         return []
     lines = ["", "## Lena's work read back from the app", "",
@@ -120,7 +120,7 @@ def _reading(rd: dict | None) -> list[str]:
 
 
 def _consistency(s: dict) -> list[str]:
-    """The plausibility checks between sources (P14): ok, info and conflict per check."""
+    """The plausibility checks between sources: ok, info and conflict per check."""
     rows = s.get("consistency")
     if not rows:
         return []
@@ -149,7 +149,7 @@ def _handbook_and_deadlines(data: dict) -> list[str]:
 
 
 def _batch_lines(b: dict) -> list[str]:
-    """The batch criteria (SPEC 12.1): how many of the batch replies meet each one; 'all' criteria must hold for all."""
+    """The batch criteria: how many of the batch replies meet each one; 'all' criteria must hold for all."""
     lines = ["", f"## The batch: {b['count']} replies", "",
              f"- By reply channel: {b['by_channel']}.", "", "| Criterion | Holds for |", "|---|---:|"]
     lines += [f"| {c['label']}{' (count only)' if c['kind'] == 'info' else ''} | {c['holds']} of {b['count']}"

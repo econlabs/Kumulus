@@ -1,12 +1,12 @@
 /**
- * Time handling (SPEC 7.3, 14.3).
+ * Time handling.
  *
  * Every timestamp in the data is a Europe/Berlin wall-clock string without an offset ("2026-07-14T08:00").
  * We map it to "wall-clock minutes" with Date.UTC and format with timeZone 'UTC', so the viewer's own time zone
  * can never shift a deadline: a viewer in New York sees the same 18:34 as one in Munich.
  *
- * The simulated clock is a `Clock`: the minute it shows, plus the due-now window from config.yaml (D-14), which
- * decides what counts as "due in the next hours". No threshold is written here; it comes from the data (I12).
+ * The simulated clock is a `Clock`: the minute it shows, plus the due-now window from config.yaml, which
+ * decides what counts as "due in the next hours". No threshold is written here; it comes from the data.
  */
 
 export type Minutes = number;

@@ -1,6 +1,6 @@
 /**
  * Plain names of the rules a check refers to (R1 … R7, MOB, and the app's own kinds), so a flag reads as
- * "Mobility cover (MOB): …" instead of a bare code (Max, 7 Dec: "what is Quality, what is MOB?").
+ * "Mobility cover (MOB): …" instead of a bare code.
  */
 const NAMES: Record<string, string> = {
   R1: 'Cover and amounts',
@@ -11,7 +11,7 @@ const NAMES: Record<string, string> = {
   R6: 'Dekra assessment',
   R7: 'Reply within a working day',
   MOB: 'Mobility cover',
-  'D-11': 'Policy link',
+  LINK: 'Policy link',
   Handbook: 'Handbook',
   Quality: 'Reply quality',
   Autonomy: 'A person must send it',

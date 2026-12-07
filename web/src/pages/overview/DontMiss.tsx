@@ -1,5 +1,5 @@
 /**
- * Don't miss (SPEC 9.4): where a mistake can hurt someone or escalate. A number is the chart here; each tile opens
+ * Don't miss: where a mistake can hurt someone or escalate. A number is the chart here; each tile opens
  * Claims filtered to that tag.
  */
 import { Link } from 'react-router';

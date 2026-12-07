@@ -45,7 +45,7 @@ def follow_up_reply(item: dict, customer_messages: list[dict], rules: dict) -> d
 
 
 def late_payout_reply(item: dict, promises: list[dict]) -> dict:
-    """A payout Lena promised is late (I32): what she promised and when, a slot for what happened to the transfer,
+    """A payout Lena promised is late: what she promised and when, a slot for what happened to the transfer,
     and the check that it really hasn't gone out yet. The amount isn't repeated: the customer knows it, and
     naming amounts is R1's business.
 

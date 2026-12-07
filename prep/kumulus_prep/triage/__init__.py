@@ -1,6 +1,6 @@
 """Triage: turn claim groups into work items, one per real damage event, ready for Lena's list.
 
-Two stages (SPEC I29). Stage A (facts/) structures every group of claims (duplicates already merged, R4) into
+Two stages. Stage A (facts/) structures every group of claims (duplicates already merged, R4) into
 its case facts: what the customer told us, what Lena, workshops and lawyers wrote, amounts, the AI reading.
 Stage B, this package, decides on those facts alone: every deadline, the cover, the pending AI drafts and their
 checks, the **lane** (which step of the work plan the item belongs to) with the **reasons** a person can read.

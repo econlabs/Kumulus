@@ -1,4 +1,4 @@
-"""The case facts (SPEC I29): Stage A structures every damage event once; Stage B decides on those facts only."""
+"""The case facts: Stage A structures every damage event once; Stage B decides on those facts only."""
 
 from __future__ import annotations
 
