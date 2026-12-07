@@ -26,7 +26,16 @@ function Notices() {
   const { info } = useDb();
   return (
     <>
-      {info.readOnly && <Banner>Open in another tab. Close it to work here; this window shows the data but records nothing.</Banner>}
+      {info.readOnly && (
+        // The lock on the workspace is taken when the window opens, so closing the other tab alone doesn't free this one.
+        <Banner>
+          Open in another tab: this window shows the data but records nothing. To work here, close the other tab, then{' '}
+          <button type="button" className={styles.reload} onClick={() => window.location.reload()}>
+            reload this window
+          </button>
+          .
+        </Banner>
+      )}
       {!info.readOnly && info.storage === 'memory' && (
         <Banner>Your work isn&apos;t saved in this window. Use Download my work before closing it.</Banner>
       )}
