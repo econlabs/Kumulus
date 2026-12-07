@@ -1,0 +1,24 @@
+.reasons {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--size-label);
+}
+
+.reasons li {
+  display: grid;
+  grid-template-columns: 3.5ch 1fr;
+  line-height: 1.35;
+}
+
+.reasons span {
+  font-weight: 600;
+}
+
+.note {
+  margin-top: var(--space-2);
+  font-size: var(--size-small);
+  color: var(--ink-2);
+}

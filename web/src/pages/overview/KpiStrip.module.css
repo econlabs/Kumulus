@@ -1,0 +1,97 @@
+.strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2.5fr);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.tile {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 10px 14px;
+  border-left: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.tile:first-child {
+  border-left: 0;
+}
+
+a.tile:hover {
+  background: var(--page);
+  color: var(--ink);
+}
+
+.label {
+  font-size: var(--size-label);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* Tile value: semibold proportional figures (9.3). */
+.value {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.of {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.sub {
+  font-size: var(--size-small);
+  color: var(--ink-3);
+}
+
+.hardCount {
+  margin-left: var(--space-1);
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.hard {
+  display: grid;
+  gap: 0;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--size-label);
+}
+
+.hard li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.hard a {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.hard a:hover {
+  text-decoration: underline;
+}
+
+.countdown {
+  color: var(--ink-3);
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+
+.missed .countdown {
+  color: var(--critical-text);
+  font-weight: 600;
+}
+
+.met .countdown {
+  color: var(--good-text);
+}

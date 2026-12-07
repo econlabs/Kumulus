@@ -1,0 +1,64 @@
+/* 12-column grid at 1440 px with a 24 px gutter (17.6); rows sized so the pane fits 1440 × 900 without scrolling. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-areas:
+    'hero hero hero hero kpi kpi kpi kpi kpi kpi kpi kpi'
+    'time time time time time time time time miss miss miss miss'
+    'plan plan plan plan plan qs qs qs qs side side side';
+  gap: 10px var(--gutter);
+  align-items: stretch;
+}
+
+.cell,
+.side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* A panel fills its grid cell, so the panels of a row line up at the bottom. */
+.cell > * {
+  flex: 1;
+}
+
+.hero {
+  grid-area: hero;
+}
+
+.kpi {
+  grid-area: kpi;
+}
+
+.time {
+  grid-area: time;
+}
+
+.miss {
+  grid-area: miss;
+}
+
+.plan {
+  grid-area: plan;
+}
+
+.questions {
+  grid-area: qs;
+}
+
+.side {
+  grid-area: side;
+  gap: 10px;
+}
+
+/* The last panel of the side column takes the rest of the row, so the row ends in one line. */
+.side > :last-child {
+  flex: 1;
+}
+
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'hero' 'kpi' 'time' 'miss' 'plan' 'qs' 'side';
+  }
+}

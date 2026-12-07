@@ -1,0 +1,72 @@
+.bars {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: var(--space-2);
+  height: 20px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: var(--size-label);
+}
+
+.row:hover {
+  background: var(--page);
+  color: var(--ink);
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+.check {
+  flex: none;
+  color: var(--good);
+}
+
+.track {
+  height: 10px;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  background: var(--chart-single);
+  border-radius: 0 2px 2px 0;
+}
+
+.count {
+  text-align: right;
+  font-weight: 600;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--size-label);
+}
+
+.table th,
+.table td {
+  padding: 3px var(--space-2);
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.table th[scope='row'],
+.table thead th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
