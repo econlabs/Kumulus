@@ -1,0 +1,141 @@
+/* The raw data view (16.5): tabs per sheet, a windowed grid of rows, the selected row in full below. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding: 6px var(--space-3);
+  border-bottom: 2px solid transparent;
+  color: var(--ink-2);
+  font-size: var(--size-label);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tab[aria-current='page'] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+}
+
+.count {
+  color: var(--ink-3);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.scroller {
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: var(--size-label);
+}
+
+.head,
+.filters {
+  position: sticky;
+  z-index: 2;
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+  background: var(--surface);
+}
+
+.head {
+  top: 0;
+  height: 32px;
+  border-bottom: 1px solid var(--line);
+}
+
+.filters {
+  top: 32px;
+  height: 32px;
+  border-bottom: 1px solid var(--line);
+}
+
+.th,
+.td {
+  overflow: hidden;
+  padding: 0 var(--space-2);
+  line-height: 31px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.th {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.filters input {
+  min-width: 0;
+  margin: 3px var(--space-1);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line);
+  font: inherit;
+  font-size: var(--size-small);
+}
+
+.row {
+  position: absolute;
+  left: 0;
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+  height: 32px;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: lining-nums tabular-nums;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--surface-muted);
+}
+
+.row[aria-selected='true'] {
+  background: var(--accent-weak);
+}
+
+.badge {
+  margin-left: var(--space-1);
+}
+
+.detail {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.detail h2 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.detail dl {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.detail dl div {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-3);
+  font-size: var(--size-label);
+}
+
+.detail dt {
+  color: var(--ink-2);
+}
+
+.detail dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
