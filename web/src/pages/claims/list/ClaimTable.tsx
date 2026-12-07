@@ -19,12 +19,11 @@ interface ClaimTableProps {
   dueNowWindow: number;
   selection: ReadonlySet<string>;
   onSelect(ids: string[], selected: boolean): void;
-  texts: ReadonlyMap<string, string>;
   /** The action shown in a group's header, if it has one. */
   groupAction(group: Group): ReactNode;
 }
 
-export function ClaimTable({ list, openId, now, dueNowWindow, selection, onSelect, texts, groupAction }: ClaimTableProps) {
+export function ClaimTable({ list, openId, now, dueNowWindow, selection, onSelect, groupAction }: ClaimTableProps) {
   const navigate = useNavigate();
   const { search } = useLocation();
   const { group: tab, collapsed, toggleCollapsed } = useClaimsPrefs();
@@ -93,7 +92,6 @@ export function ClaimTable({ list, openId, now, dueNowWindow, selection, onSelec
                   selected={selection.has(row.it.id)}
                   selectable={row.status === 'ready'}
                   open={row.it.id === openId}
-                  edited={texts.has(row.it.id)}
                   onSelect={(sel) => onSelect([row.it.id], sel)}
                   search={search}
                 />

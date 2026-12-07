@@ -3,7 +3,8 @@
  * reply's provenance, and rule badges taken from the pipeline's reason texts.
  */
 import { Check, CircleCheck, Mail, MessageCircle, MessageSquare, OctagonAlert, Smartphone, TriangleAlert } from 'lucide-react';
-import type { ReplyChannel, SuggestedMessage, WorkItem } from '../../domain/types';
+import type { ReplyChannel, WorkItem } from '../../domain/types';
+import type { CurrentReply } from '../../domain/reply';
 import { ROW_STATUS_LABELS, type RowStatus } from '../../domain/caseState';
 import { openSlotCount } from '../../domain/placeholders';
 import { channelLabel } from '../../copy/channels';
@@ -44,12 +45,15 @@ export function linkLabel(it: WorkItem): { text: string; tone: 'plain' | 'attent
   return { text: `Tool, ${m.confidence} ${m.score}`, tone: m.confidence === 'high' ? 'plain' : 'attention' };
 }
 
-/** Where the prepared reply comes from, and how many parts Lena still has to fill in. */
-export function replyLabel(msg: SuggestedMessage | null, edited: boolean): string | null {
-  if (!msg) return null;
-  const origin = edited ? 'Edited' : msg.origin === 'claude' ? 'Claude' : msg.origin === 'resend_of_lena_message' ? "Lena's text" : 'Template';
-  const open = openSlotCount(msg.text);
-  return open ? `${origin} · ${open} to fill` : origin;
+/** Where the reply comes from (with "+ answer" once an approved answer filled a slot) and what is left to fill in. */
+export function replyLabel(reply: CurrentReply): string | null {
+  const { msg, source, text } = reply;
+  if (!msg && source !== 'lena') return null;
+  const origin =
+    source === 'lena' ? 'Edited' : msg?.origin === 'claude' ? 'Claude' : msg?.origin === 'resend_of_lena_message' ? "Lena's text" : 'Template';
+  const label = source === 'answers' ? `${origin} + answer` : origin;
+  const open = openSlotCount(text);
+  return open ? `${label} · ${open} to fill` : label;
 }
 
 /** Rule ids named in a reason ("(R5)", "(D-11)", "(MOB)"), for badges. */

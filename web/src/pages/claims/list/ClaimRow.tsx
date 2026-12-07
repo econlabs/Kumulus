@@ -6,7 +6,6 @@
 import { Link } from 'react-router';
 import type { RowInfo } from '../useClaimsList';
 import { countdown, formatDue } from '../../../domain/time';
-import { customerMessage } from '../../../domain/caseState';
 import { ChannelIcon, RuleBadge, StatusLabel, linkLabel, replyLabel, rulesIn } from '../format';
 import styles from './ClaimTable.module.css';
 
@@ -16,17 +15,16 @@ interface ClaimRowProps {
   dueNowWindow: number;
   selected: boolean;
   open: boolean;
-  edited: boolean;
   onSelect(selected: boolean): void;
   selectable: boolean;
   /** The list's filters, kept when the case opens. */
   search: string;
 }
 
-export function ClaimRow({ row, now, dueNowWindow, selected, open, edited, onSelect, selectable, search }: ClaimRowProps) {
+export function ClaimRow({ row, now, dueNowWindow, selected, open, onSelect, selectable, search }: ClaimRowProps) {
   const { it, status, done, nextDue } = row;
   const link = linkLabel(it);
-  const reply = replyLabel(customerMessage(it), edited);
+  const reply = replyLabel(row.reply);
   const reason = it.reasons[0] ?? '';
   const dueClass = nextDue === null ? '' : nextDue < now ? styles.overdue : nextDue - now <= dueNowWindow ? styles.soon : '';
   return (

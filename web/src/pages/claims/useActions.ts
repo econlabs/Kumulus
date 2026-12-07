@@ -11,9 +11,10 @@ import { useData } from '../../data/context';
 import { useDb } from '../../db/context';
 import { useClock } from '../../state/useClock';
 import { useToast } from '../../components/Toast';
-import { fromMin } from '../../domain/time';
+import { fromMin, type Minutes } from '../../domain/time';
+import type { CurrentReply } from '../../domain/reply';
 import type { Flag, SuggestedMessage, WorkItem } from '../../domain/types';
-import type { HandoverPayload, MessagePayload, NewAction, StoredCheck } from '../../db/actions';
+import type { CaseAction, HandoverPayload, MessagePayload, NewAction, StoredCheck } from '../../db/actions';
 import { openSlotCount } from '../../domain/placeholders';
 
 /** The live check as stored with a sent message. */
@@ -29,8 +30,26 @@ export function provenanceOf(msg: SuggestedMessage | null, text: string, fromAiD
   return msg.origin === 'claude' ? 'claude' : msg.origin === 'resend_of_lena_message' ? 'lena' : 'template';
 }
 
+/** A reply as the send action takes it. */
+export interface ReplyToSend {
+  it: WorkItem;
+  text: string;
+  flags: Flag[];
+  provenance: MessagePayload['provenance'];
+  subject: string | null;
+}
+
+/** The reply of a list row as it stands now, ready for the send action. */
+export function replyToSend(row: { it: WorkItem; reply: CurrentReply; flags: Flag[] }): ReplyToSend {
+  const { msg, text } = row.reply;
+  return { it: row.it, text, flags: row.flags, provenance: provenanceOf(msg, text), subject: msg?.subject ?? null };
+}
+
+/** The id that ties the replies of one batch approval together ("B-2026-07-14T08:05-58"). */
+export const batchId = (now: Minutes, count: number): string => `B-${fromMin(now)}-${count}`;
+
 /** Distributes the NewAction fields every action has. */
-type Specific = DistributiveOmit<NewAction, 'itemId' | 'claimIds' | 'atSim' | 'dataVersion'>;
+type Specific = DistributiveOmit<CaseAction, 'itemId' | 'claimIds' | 'atSim' | 'dataVersion'>;
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 export function useActions() {
@@ -72,12 +91,12 @@ export function useActions() {
   return {
     undo,
     /** Send a reply to the customer (or log that it was sent in a batch: several at once). */
-    sendReplies: (items: { it: WorkItem; text: string; flags: Flag[]; provenance: MessagePayload['provenance']; subject: string | null }[], batchId: string | null = null) =>
+    sendReplies: (items: ReplyToSend[], batch: string | null = null) =>
       record(
         items.map(({ it, text, flags, provenance, subject }) =>
           make(it, {
             type: 'send_reply',
-            batchId,
+            batchId: batch,
             message: { channel: it.reply_channel, toParty: 'customer', recipient: it.customer.contact, subject, body: text, provenance, check: storedCheck(flags, text) },
           }),
         ),
@@ -107,6 +126,12 @@ export function useActions() {
     reopen: (it: WorkItem) => record([make(it, { type: 'reopen' })], 'Reopened'),
     checked: (items: WorkItem[]) => record(items.map((it) => make(it, { type: 'checked' })), items.length === 1 ? 'Checked, nothing to do' : `Checked ${items.length} items, nothing to do`),
     discardDraft: (it: WorkItem, draftId: string) => record([make(it, { type: 'discard_ai_draft', draftId })], 'AI draft discarded'),
+    /** Approve an answer once for a question type (D6): it fills every open slot with this key (P4). */
+    approveAnswer: (intent: string, text: string, replies: number) =>
+      record(
+        [{ type: 'approve_answer', itemId: null, claimIds: [], intent, text, atSim: fromMin(clock.now), dataVersion }],
+        `Answer approved for ${replies} ${replies === 1 ? 'reply' : 'replies'}`,
+      ),
     /** Keep Lena's text while she edits (null forgets it). */
     saveText: (itemId: string, text: string | null) => client.saveText(itemId, text).then(refresh),
   };

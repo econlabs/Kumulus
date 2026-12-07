@@ -10,11 +10,9 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { useData } from '../../data/context';
 import { useDb } from '../../db/context';
 import { useClock } from '../../state/useClock';
-import { applyingFlags, customerMessage } from '../../domain/caseState';
 import type { Group } from '../../domain/grouping';
-import { fromMin } from '../../domain/time';
-import { useClaimsList } from './useClaimsList';
-import { provenanceOf, useActions } from './useActions';
+import { useClaimsList, type RowInfo } from './useClaimsList';
+import { batchId, replyToSend, useActions } from './useActions';
 import { ListToolbar } from './list/ListToolbar';
 import { FilterChips } from './list/FilterChips';
 import { ClaimTable } from './list/ClaimTable';
@@ -29,7 +27,7 @@ export function ClaimsPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { itemById } = useData();
-  const { workspace, info } = useDb();
+  const { info } = useDb();
   const clock = useClock();
   const list = useClaimsList();
   const actions = useActions();
@@ -61,17 +59,13 @@ export function ClaimsPage() {
     });
   }, []);
 
-  /** Send the prepared replies of the selected rows (all of them ready) in one batch. */
+  /** Send the replies of the selected rows as they stand now (all of them ready) in one batch. */
   const sendSelected = useCallback(async () => {
-    const items = [...selection].map((id) => list.rows.get(id)).filter((r) => r && r.status === 'ready' && !r.done);
-    const replies = items.flatMap((r) => {
-      const msg = customerMessage(r!.it);
-      if (!msg?.check) return [];
-      return [{ it: r!.it, text: msg.text, flags: applyingFlags(msg.check.flags, r!.it, workspace), provenance: provenanceOf(msg, msg.text), subject: msg.subject }];
-    });
-    if (replies.length) await actions.sendReplies(replies, `B-${fromMin(clock.now)}-${replies.length}`);
+    const ready = [...selection].map((id) => list.rows.get(id)).filter((r): r is RowInfo => Boolean(r && r.status === 'ready' && !r.done));
+    const replies = ready.filter((r) => r.reply.text.trim()).map(replyToSend);
+    if (replies.length) await actions.sendReplies(replies, batchId(clock.now, replies.length));
     setSelection(new Set());
-  }, [selection, list.rows, workspace, actions, clock.now]);
+  }, [selection, list.rows, actions, clock.now]);
 
   const checkSelected = useCallback(
     async (ids: string[]) => {
@@ -164,7 +158,6 @@ export function ClaimsPage() {
             dueNowWindow={clock.dueNowWindow}
             selection={selection}
             onSelect={select}
-            texts={workspace.texts}
             groupAction={groupAction}
           />
         </div>
