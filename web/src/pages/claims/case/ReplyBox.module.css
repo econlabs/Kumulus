@@ -49,13 +49,6 @@
   outline-offset: -1px;
 }
 
-.slots {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  background: var(--attention-bg);
-  border: 1px solid var(--attention-border);
-}
 
 .sub {
   font-size: var(--size-label);
@@ -63,28 +56,9 @@
   color: var(--attention-text);
 }
 
-.slot p {
-  font-size: var(--size-label);
-}
 
-.prompt {
-  color: var(--ink-2);
-}
 
-.slotRow {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-}
 
-.slotRow input {
-  flex: 1;
-  padding: var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: 0;
-  font: inherit;
-  font-size: 14px;
-}
 
 .before {
   margin: 0;

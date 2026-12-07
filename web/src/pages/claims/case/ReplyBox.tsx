@@ -13,6 +13,7 @@ import { useData } from '../../../data/context';
 import { provenanceOf, type Actions } from '../useActions';
 import { useLiveCheck } from './useLiveCheck';
 import { CheckBar } from './CheckBar';
+import { InputRequired } from './InputRequired';
 import { AiDraftPanel } from './AiDraftPanel';
 import styles from './ReplyBox.module.css';
 
@@ -73,7 +74,7 @@ export function ReplyBox({ it, ws, now, readOnly, actions, onSent }: ReplyBoxPro
     : empty
       ? 'Write the reply first.'
       : check.blocking.length
-        ? `Blocked: ${check.blocking[0]!.message}`
+        ? `Can't be sent yet: see the ${check.blocking.length === 1 ? 'point' : `${check.blocking.length} points`} in red above.`
         : null;
 
   const send = async () => {
@@ -136,14 +137,7 @@ export function ReplyBox({ it, ws, now, readOnly, actions, onSent }: ReplyBoxPro
           </Button>
         </div>
       )}
-      {slots.length > 0 && (
-        <div className={styles.slots}>
-          <p className={styles.sub}>To fill in ({slots.length})</p>
-          {slots.map((s, i) => (
-            <SlotField key={`${s.key ?? 'slot'}-${i}`} label={s.key ? (labels[s.key] ?? s.key) : 'Your decision'} prompt={s.prompt} onFill={(v) => edit(fillSlot(text, s, v))} />
-          ))}
-        </div>
-      )}
+      <InputRequired slots={slots} labels={labels} onFill={(s, v) => edit(fillSlot(text, s, v))} />
       {msg?.before_sending.length ? (
         // Things the reply promises, so Lena does them too (Max, 7 Dec: a bare orange line was unclear).
         <div className={styles.beforeBox}>
@@ -192,20 +186,3 @@ function routeTo(channel: string, contact: string, name: string) {
   );
 }
 
-/** One [[LENA]] part: what the customer asked or what to decide, and a field for Lena's words. */
-function SlotField({ label, prompt, onFill }: { label: string; prompt: string; onFill(value: string): void }) {
-  const [value, setValue] = useState('');
-  return (
-    <div className={styles.slot}>
-      <p>
-        <strong>{label}</strong> <span className={styles.prompt}>{prompt}</span>
-      </p>
-      <div className={styles.slotRow}>
-        <input value={value} onChange={(e) => setValue(e.target.value)} aria-label={`Your words for: ${label}`} placeholder="Your words, as the customer will read them" />
-        <Button variant="secondary" disabled={!value.trim()} onClick={() => onFill(value.trim())}>
-          Fill in
-        </Button>
-      </div>
-    </div>
-  );
-}

@@ -1,44 +1,73 @@
-.bar {
-  padding: var(--space-2) var(--space-3);
+/* The live check: one box per group, a heading with the count, a sentence on what it means, then the lines. */
+.stack {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.group {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid;
-  font-size: var(--size-label);
-}
-
-.ready {
-  background: var(--good-bg);
-  border-color: var(--good-border);
-  color: var(--good-text);
-}
-
-.needs_input {
-  background: var(--attention-bg);
-  border-color: var(--attention-border);
-  color: var(--attention-text);
-}
-
-.blocked {
-  background: var(--critical-bg);
-  border-color: var(--critical-border);
-  color: var(--critical-text);
+  border-left-width: 4px;
 }
 
 .head {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  font-size: 16px;
   font-weight: 700;
+}
+
+.lead {
+  font-size: var(--size-label);
+  color: var(--ink-2);
+}
+
+.ready {
+  background: var(--good-bg);
+  border-color: var(--good-border);
+  border-left-color: var(--good);
+  color: var(--good-text);
+}
+
+.needs_input {
+  background: var(--attention-bg);
+  border-color: var(--attention-border);
+  border-left-color: var(--attention);
+}
+
+.needs_input .head {
+  color: var(--attention-text);
+}
+
+.blocked {
+  background: var(--critical-bg);
+  border-color: var(--critical-border);
+  border-left-color: var(--critical);
+}
+
+.blocked .head {
+  color: var(--critical-text);
 }
 
 .flags {
   display: grid;
-  gap: 2px;
+  gap: var(--space-1);
   margin: var(--space-1) 0 0;
-  padding-left: var(--space-5);
+  padding-left: var(--space-4);
+  font-size: 14px;
   color: var(--ink);
+}
+
+.rule {
+  font-weight: 600;
 }
 
 .evidence {
   display: block;
-  color: var(--ink-3);
+  margin-top: 2px;
   font-size: var(--size-small);
+  color: var(--ink-3);
 }

@@ -1,0 +1,83 @@
+/* The parts only Lena can write: one clear box, one card per part, the question large, the answer field ready. */
+.box {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--attention-bg);
+  border: 1px solid var(--attention-border);
+  border-left: 4px solid var(--attention);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--attention-text);
+}
+
+.lead {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.cardTitle {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.asked {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--ink-3);
+  background: var(--page);
+  font-size: 16px;
+}
+
+.askedLabel {
+  display: block;
+  margin-bottom: 2px;
+  font-size: var(--size-small);
+  color: var(--ink-3);
+}
+
+.note {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.fieldLabel {
+  margin-top: var(--space-1);
+  font-size: var(--size-label);
+  font-weight: 600;
+}
+
+.field {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--ink-3);
+  background: var(--surface);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.field:focus-visible {
+  outline: var(--focus);
+  outline-offset: 1px;
+}
+
+.row {
+  display: flex;
+  justify-content: flex-end;
+}
