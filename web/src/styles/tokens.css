@@ -1,0 +1,82 @@
+/*
+ * Design tokens (SPEC 17): colours, type, spacing and lines. Every component reads these custom properties;
+ * no component writes a colour or a font of its own.
+ *
+ * Direction (17.1): serious, calm, editorial. Midnight ink on an almost white page, copper as the only accent,
+ * square corners, no shadows. Structure comes from 1 px dividers and whitespace.
+ */
+:root {
+  /* Surfaces and ink (17.2) */
+  --page: #f7f7f8;
+  --surface: #ffffff;
+  --surface-muted: #f2f3f5;
+  --ink: #051132;
+  --ink-2: #37415b;
+  --ink-3: #697084;
+  --line: #cdcfd6;
+  --pressed: #040e28;
+  --bar: #030a1e;
+  --bar-ink: #f2f3f5;
+  --accent: #9c4d11;
+  --accent-hover: #6a3710;
+  --accent-pressed: #3e1f07;
+  --accent-weak: #faefe6;
+
+  /* Status (17.3): mark colour, text colour, background, border */
+  --critical: #a31104;
+  --critical-text: #a31104;
+  --critical-bg: #faf3f2;
+  --critical-border: #edcfcd;
+  --attention: #cb6e17;
+  --attention-text: #b44d12;
+  --attention-bg: #fffbea;
+  --attention-border: #fff3c4;
+  --good: #2d8756;
+  --good-text: #246c45;
+  --good-bg: #f4f9f7;
+  --good-border: #d5e7dd;
+  --neutral: #697084;
+  --neutral-text: #37415b;
+  --neutral-bg: #f2f3f5;
+  --neutral-border: #cdcfd6;
+
+  /* Charts (17.4) */
+  --chart-single: #37415b;
+  --chart-axis: #cdcfd6;
+  --chart-label: #37415b;
+  --cat-app: #3b62a8;
+  --cat-voice: #c8641c;
+  --cat-email: #8a6fc2;
+  --cat-whatsapp: #6e7f2a;
+
+  /* Type (17.5) */
+  --font-serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
+  --font-sans: 'Raleway Variable', 'Raleway', 'Helvetica Neue', Arial, sans-serif;
+  --size-h1: 32px;
+  --size-h2: 26px;
+  --size-h3: 22px;
+  --size-hero: 56px;
+  --size-body: 15px;
+  --size-label: 13px;
+  --size-small: 12px;
+  --size-section: 11px;
+
+  /* Space and lines (17.6) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 40px;
+  --margin: 32px;
+  --gutter: 24px;
+  --topbar-height: 56px;
+  --focus: 2px solid var(--accent);
+  --motion: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
+  }
+}
