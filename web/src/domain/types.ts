@@ -415,7 +415,71 @@ export interface WorkItem {
   policy_matches: Record<string, PolicyMatch>; // claim_id -> match
   policy: Policy;
   timeline: TimelineEvent[];
+  /** I29: the case facts the pipeline decided on (Stage A), without the parts the item carries elsewhere. */
+  facts: CaseFacts;
   rule_checks: RuleCheck[];              // P15
+}
+
+/** A statement found in a text: the message it is in and the words that state it. */
+export interface Statement {
+  message_id: string;
+  sent_at: LocalDateTime;
+  quote: string;
+}
+
+/**
+ * I29: the case facts of one damage event, as the pipeline's Stage A structured them from the export. Every
+ * decision of the pipeline (deadlines, lane, checks, handbook ledger) reads these facts and nothing else.
+ * The customer section is the item's ``signals``, the policy its ``policy``, the records its ``timeline``.
+ */
+export interface CaseFacts {
+  schema: string;
+  as_of: LocalDateTime;
+  elsewhere: Record<'customer' | 'policy' | 'records', string>;
+  case: {
+    group_id: string; master: string; members: string[]; duplicates: string[];
+    duplicate_reason: string | null; split_note: string | null; policy_id: string | null;
+    event_type: string; event_date: LocalDate; storm: boolean; location: string | null; district: string | null;
+    statuses: Record<string, string>; channels: Channel[]; opened_at: LocalDateTime; last_activity_at: LocalDateTime;
+    /** The ticked intake form per claim (claims reported by call or free text have none). */
+    intake_forms: Record<string, { areas: string | null; glass_broken: string | null; drivable: string | null }>;
+  };
+  lena: {
+    dekra_commissioned: Statement | null;
+    paid_and_closed: Statement | null;
+    payout_promises: (Statement & { eur: number; working_days_text: string; working_days: number | null })[];
+    last_message_says_dekra: boolean;
+  };
+  workshop: {
+    approval_requests: (Statement & {
+      claim_id: string; workshop: string | null; workshop_address: string | null; by_time: string; by_weekday: string;
+      estimate_eur: number | null; estimate_quote: string | null;
+      slot: { day: string; time: string } | null; fallback_slot: string | null;
+    })[];
+    assessor_figure: (Statement & { eur: number }) | null;
+  };
+  lawyer: {
+    letters: (Statement & {
+      claim_id: string; author: string | null; period_days: number; period_text: string; claimant: string;
+      amount_stated: boolean; amount_eur: number | null; amount_quote: string | null;
+    })[];
+    other_driver_named: string | null;
+  };
+  rental: {
+    rentals: { claim_id: string; provider: string; start: LocalDate; quote: string }[];
+    ready_date: { date: LocalDate; message_id: string; quote: string } | null;
+  };
+  /** Every amount the data states; R1 and R6 compare the largest with the threshold. */
+  amounts: { eur: number; kind: string; source: string; quote: string; text: string; sent_at: LocalDateTime }[];
+  /** What only the AI reading found; null in the rules-only comparison run. */
+  reading: {
+    deadlines: { due: LocalDateTime; quote: string; text_kind: 'message' | 'call'; ref: string; who: string;
+                 sent_at: LocalDateTime; claim_id: string }[];
+    amounts: { eur: number; quote: string; text: string; sent_at: LocalDateTime }[];
+    unread: string[];
+  } | null;
+  /** Car brands and plates the customer named in their own texts (check 10). */
+  mentions: { ref: string; brands: string[]; plates: string[] }[];
 }
 
 export interface Claim {
