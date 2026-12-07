@@ -23,16 +23,20 @@ const WORK_STATUS: Record<ItemStateName, string> = {
   closed: 'Closed',
 };
 
-/** What each status asks of Lena, one sentence under the banner. */
-const STATUS_MEANING: Record<RowStatus, string> = {
-  needs_you: 'Something below needs your decision or input before anything can go out.',
-  ready: 'Everything is prepared and checked. Read the reply and the required actions, then send.',
-  blocked: 'Something marked red below stops the reply from going out as it is.',
-  done: 'Done for today: the required steps are recorded in Activity.',
+/** The sentence that leads into the reasons of a status. */
+const STATUS_LEAD: Record<RowStatus, string> = {
+  needs_you: 'Before the reply can go out:',
+  ready: 'The reply is checked and ready to send.',
+  blocked: "The reply can't go out as it is:",
+  done: 'Done for today: your actions are recorded in Activity.',
 };
 
-/** The status of the case as a wide banner: icon, word and what it means. */
-function StatusBanner({ status }: { status: RowStatus }) {
+/**
+ * The status of the case as a wide banner: icon and word, then why, from the same function as the list's status
+ * (reply.ts replyNeeds), and the required actions still open (caseButtons.ts requiredActions). The status word is
+ * about the reply; the required actions are named under it, so "Ready" never hides a Dekra request still to send.
+ */
+function StatusBanner({ status, reasons, alsoRequired }: { status: RowStatus; reasons: string[]; alsoRequired: string[] }) {
   const Icon = STATUS_ICON[status];
   return (
     <div className={`${styles.banner} ${styles[status]}`} role="status">
@@ -40,7 +44,21 @@ function StatusBanner({ status }: { status: RowStatus }) {
         <Icon size={22} strokeWidth={2} aria-hidden="true" />
         {ROW_STATUS_LABELS[status]}
       </p>
-      <p className={styles.bannerText}>{STATUS_MEANING[status]}</p>
+      <p className={styles.bannerText}>{STATUS_LEAD[status]}</p>
+      {status !== 'done' && reasons.length > 0 && (
+        <ul className={styles.bannerList}>
+          {reasons.map((r) => (
+            <li key={r}>
+              <WithTerms text={r} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {status !== 'done' && alsoRequired.length > 0 && (
+        <p className={styles.bannerAlso}>
+          <strong>Also required on this case:</strong> {alsoRequired.join(' · ')}
+        </p>
+      )}
     </div>
   );
 }
@@ -51,9 +69,13 @@ interface CaseHeaderProps {
   workStatus: ItemStateName;
   now: number;
   nextKind: string | null;
+  /** Why the case has its status (reply.ts replyNeeds, plus "taken out of the batch"). */
+  reasons: string[];
+  /** Required actions not done yet (caseButtons.ts requiredActions). */
+  alsoRequired: string[];
 }
 
-export function CaseHeader({ it, row, workStatus, now, nextKind }: CaseHeaderProps) {
+export function CaseHeader({ it, row, workStatus, now, nextKind, reasons, alsoRequired }: CaseHeaderProps) {
   const match = it.policy_matches[it.master_claim_id];
   const link = linkLabel(it);
   const pol = it.policy;
@@ -76,7 +98,7 @@ export function CaseHeader({ it, row, workStatus, now, nextKind }: CaseHeaderPro
         )}
         {it.split_note && <span className={styles.note}> {it.split_note}</span>}
       </p>
-      <StatusBanner status={row.status} />
+      <StatusBanner status={row.status} reasons={reasons} alsoRequired={alsoRequired} />
       <dl className={styles.facts}>
         <div>
           <dt>Car</dt>

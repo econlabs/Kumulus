@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { Link2, Phone, Send, Scissors, CirclePause, Archive, Check, RotateCcw, Undo2, Scale } from 'lucide-react';
 import type { WorkItem } from '../../../domain/types';
 import type { WorkspaceView } from '../../../domain/workspace';
-import type { CaseButton, HandoverButton } from '../../../domain/caseButtons';
+import { requiredActions, type CaseButton, type HandoverButton } from '../../../domain/caseButtons';
 import { deadlinesBefore, holdProblem } from '../../../domain/hold';
 import { endOfDay, formatDueShort, fromMin, toMin, type Clock } from '../../../domain/time';
 import type { MetCheck } from '../../../domain/steps';
@@ -76,8 +76,7 @@ export function ActionBar({ it, ws, buttons, clock, isMet, readOnly, actions, on
   // Required: what the handbook or the pipeline asks for on this case (handovers, Dekra, the lawyer, a link decision,
   // a requested call, "checked" in step 7). Optional: hold, close, split, reopen, a call nobody asked for (Max, 7 Dec).
   const callAsked = buttons.some((b) => b.id === 'log_call' && b.suggested);
-  const requiredCount =
-    handover.length + buttons.filter((b) => b.id === 'link').length + (lawyer ? 1 : 0) + (callAsked ? 1 : 0) + (has('checked') ? 1 : 0);
+  const requiredCount = requiredActions(it, ws, buttons).length;
   const holdUntil = until ? toMin(until) : null;
   const holdWarnings = holdUntil ? deadlinesBefore(it, holdUntil, isMet) : [];
 

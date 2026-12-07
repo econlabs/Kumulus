@@ -97,15 +97,39 @@ export function liveFlags(it: WorkItem, msg: SuggestedMessage | null, text: stri
  * before sending, a rejected link), or ready to approve as it is. Open [[LENA]] parts mean "Needs you": they are
  * Lena's to fill in, not a fault of the text, so the live check's OPEN_SLOT doesn't count here.
  */
-export function replyStatus(it: WorkItem, reply: CurrentReply, flags: Flag[]): Exclude<RowStatus, 'done'> {
-  if (reply.rejected) return 'needs_you';
+/**
+ * The status of a reply and, in Lena's words, every reason for it (7 Dec). The list shows the status, the case
+ * shows the reasons under it; both come from this one function, so the banner can't say something the list doesn't.
+ * Before, each branch returned a bare status and the case showed one fixed sentence per status, whatever the reason.
+ */
+export interface ReplyNeeds {
+  status: Exclude<RowStatus, 'done'>;
+  /** What stands between the reply and sending it, one line each; empty when the reply is ready. */
+  reasons: string[];
+}
+
+export function replyNeeds(it: WorkItem, reply: CurrentReply, flags: Flag[]): ReplyNeeds {
+  if (reply.rejected)
+    return { status: 'needs_you', reasons: [`You rejected the policy link of ${reply.rejected}: the reply now asks for the policy number. Read it before it goes out.`] };
   if (!reply.msg?.check && reply.source !== 'lena')
-    return it.lane === 'no_action' || it.lane === 'follow_up' ? 'ready' : 'needs_you';
+    return it.lane === 'no_action' || it.lane === 'follow_up'
+      ? { status: 'ready', reasons: [] }
+      : { status: 'needs_you', reasons: ['No reply is prepared for this case: decide whether the customer needs one.'] };
   const relevant = flags.filter((f) => f.id !== 'OPEN_SLOT');
-  if (relevant.some((f) => f.severity === 'block')) return 'blocked';
-  const steps = reply.msg?.before_sending.length ?? 0;
-  if (openSlotCount(reply.text) > 0 || steps > 0 || relevant.some((f) => f.severity === 'warn')) return 'needs_you';
-  return 'ready';
+  const blocks = relevant.filter((f) => f.severity === 'block');
+  if (blocks.length) return { status: 'blocked', reasons: blocks.map((f) => f.message) };
+  const reasons: string[] = [];
+  const slots = openSlotCount(reply.text);
+  if (slots > 0) reasons.push(`Fill in the ${slots === 1 ? 'part' : `${slots} parts`} of the reply marked for you.`);
+  for (const f of relevant.filter((x) => x.severity === 'warn')) reasons.push(`Check: ${f.message}`);
+  // What the reply promises Lena does as well (before_sending), so the case isn't ready until she has seen it.
+  for (const step of reply.msg?.before_sending ?? []) reasons.push(`The reply promises this, so do it as well: ${step}.`);
+  return { status: reasons.length ? 'needs_you' : 'ready', reasons };
+}
+
+/** The status alone (the list, the batch, the counts). */
+export function replyStatus(it: WorkItem, reply: CurrentReply, flags: Flag[]): Exclude<RowStatus, 'done'> {
+  return replyNeeds(it, reply, flags).status;
 }
 
 /**

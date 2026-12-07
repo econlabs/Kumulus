@@ -112,7 +112,8 @@ export function ReplyBox({ it, ws, now, readOnly, actions, onSent }: ReplyBoxPro
         </span>
       </div>
       <p className={styles.route}>
-        {CHANNEL_NAMES[it.reply_channel] ?? it.reply_channel} to <strong>{(rejected ? msg?.recipient : it.customer.contact) || '–'}</strong>
+        {/* An app message has no address of its own ("Kumulus app"), so it names the customer instead. */}
+        {routeTo(CHANNEL_NAMES[it.reply_channel] ?? it.reply_channel, (rejected ? msg?.recipient : it.customer.contact) || '–', it.customer.name)}
         {msg?.basis.length ? <span className={styles.basis}> · Based on {msg.basis.join(', ')}</span> : null}
       </p>
       <textarea
@@ -175,6 +176,19 @@ export function ReplyBox({ it, ws, now, readOnly, actions, onSent }: ReplyBoxPro
       <p className={styles.scope}>Sends only this reply. The required actions below each go out on their own.</p>
       {showDraft && <AiDraftPanel it={it} ws={ws} actions={actions} readOnly={readOnly} />}
     </section>
+  );
+}
+
+/** "Email to x@y.de", or "Kumulus app message to Ms Eder" where the contact is just the channel's name. */
+function routeTo(channel: string, contact: string, name: string) {
+  return contact === channel ? (
+    <>
+      {channel} message to <strong>{name}</strong>
+    </>
+  ) : (
+    <>
+      {channel} to <strong>{contact}</strong>
+    </>
   );
 }
 

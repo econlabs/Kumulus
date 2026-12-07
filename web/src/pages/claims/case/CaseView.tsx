@@ -10,7 +10,8 @@ import { useClock } from '../../../state/useClock';
 import type { WorkItem } from '../../../domain/types';
 import { deadlinesMet, nextOpenDue, workStatus } from '../../../domain/progress';
 import { stepById } from '../../../domain/steps';
-import { caseButtons } from '../../../domain/caseButtons';
+import { caseButtons, requiredActions } from '../../../domain/caseButtons';
+import { replyNeeds } from '../../../domain/reply';
 import { formatDueShort, toMin } from '../../../domain/time';
 import type { RowInfo } from '../useClaimsList';
 import type { Actions } from '../useActions';
@@ -43,6 +44,11 @@ export function CaseView({ it, row, actions, onDone }: CaseViewProps) {
     it, ws: workspace, step: row.step, hasOpenDeadline: nextDue !== null, rules: data.rules.workspace, thresholds: data.rules.thresholds,
   });
 
+  // What the status rests on (the same function as the list's status) and the required actions still open.
+  const needs = replyNeeds(it, row.reply, row.flags);
+  const reasons = row.excluded && !row.done ? ['You took this reply out of the batch: read it on its own.', ...needs.reasons] : needs.reasons;
+  const alsoRequired = requiredActions(it, workspace, buttons).filter((a) => !a.done).map((a) => a.label);
+
   // I18: a message that came in after Lena's last action on the case opens it again.
   const lastAction = Math.max(-Infinity, ...workspace.log.filter((a) => a.itemId === it.id).map((a) => a.at));
   const lastInbound = Math.max(-Infinity, ...it.timeline.filter((e) => e.kind === 'message' && e.direction === 'inbound').map((e) => toMin(e.at)));
@@ -50,7 +56,7 @@ export function CaseView({ it, row, actions, onDone }: CaseViewProps) {
 
   return (
     <article className={styles.case} aria-labelledby="case-title">
-      <CaseHeader it={it} row={row} workStatus={status} now={clock.now} nextKind={nextKind} />
+      <CaseHeader it={it} row={row} workStatus={status} now={clock.now} nextKind={nextKind} reasons={reasons} alsoRequired={alsoRequired} />
       {newMessage && <p className={styles.notice}>New message after your last action ({formatDueShort(lastInbound, clock.now)}): the case is open again.</p>}
       <WhyHere it={it} step={stepById(plan, row.step)} />
       <RuleChecks it={it} />

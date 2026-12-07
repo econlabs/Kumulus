@@ -70,6 +70,31 @@ export interface ButtonContext {
   thresholds: Thresholds;
 }
 
+/** A required action of a case and whether Lena has done it (Max, 7 Dec: "are these optional?"). */
+export interface RequiredAction {
+  label: string;
+  done: boolean;
+}
+
+/**
+ * The actions the handbook or the pipeline requires on a case, as opposed to hold, close, split and reopen, which
+ * are Lena's choice: the prepared handovers and Dekra (R6), a policy link to decide (D-11), the lawyer's letter
+ * (I10), a call the customer asked for (D-9), and "checked" in step 7. Done is read from her work (workspace.db).
+ */
+export function requiredActions(it: WorkItem, ws: WorkspaceView, buttons: CaseButton[]): RequiredAction[] {
+  const out: RequiredAction[] = [];
+  const sent = (party: 'lawyer' | 'customer', channel?: string) =>
+    ws.messages.some((m) => m.itemId === it.id && m.toParty === party && (!channel || m.channel === channel));
+  for (const b of buttons) {
+    if (b.id === 'handover') out.push({ label: b.label, done: b.sentAt !== null });
+    else if (b.id === 'link') out.push({ label: `Confirm or reject the policy link of ${b.claimId}`, done: b.decision !== null });
+    else if (b.id === 'lawyer') out.push({ label: 'Answer the lawyer', done: sent('lawyer') });
+    else if (b.id === 'log_call' && b.suggested) out.push({ label: 'Call the customer and log it', done: sent('customer', 'call') });
+    else if (b.id === 'checked') out.push({ label: 'Mark it checked, nothing to do', done: false });
+  }
+  return out;
+}
+
 export function caseButtons({ it, ws, step, hasOpenDeadline, rules, thresholds }: ButtonContext): CaseButton[] {
   const out: CaseButton[] = [];
   const sentTo = (team: Team) => ws.handovers.filter((h) => h.itemId === it.id && h.toTeam === team).map((h) => h.at)[0] ?? null;
