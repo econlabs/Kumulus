@@ -1,7 +1,7 @@
 name: CI
 
-# Runs the pipeline tests and builds kumulus.db and kumulus_data.json on every push.
-# The GitHub Pages deploy job is added with the web app (see SPEC.md, section 6.4).
+# On every push: the pipeline's tests and data build, then the web app's typecheck, lint, tests (on that data) and
+# build. The GitHub Pages deploy job follows in M7 (SPEC.md, section 6.4).
 
 on:
   push:
@@ -54,3 +54,38 @@ jobs:
           name: kumulus-data
           path: prep/output/
           retention-days: 14
+
+  web:
+    name: Web app checks and build
+    needs: pipeline
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Data from the pipeline job
+        # kumulus_data.json and kumulus.db, exactly as the pipeline built them on this commit.
+        uses: actions/download-artifact@v8
+        with:
+          name: kumulus-data
+          path: web/public/data
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck, lint, tests
+        # The tests read public/data: every number the spec quotes, and live-check parity with Python.
+        run: npm run typecheck && npm run lint && npm test
+
+      - name: Build
+        run: npm run build
+        env:
+          BASE_PATH: "/${{ github.event.repository.name }}/"
