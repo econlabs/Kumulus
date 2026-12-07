@@ -8,7 +8,7 @@
 import type { WorkItem, WorkspaceRules } from './types';
 import { endOfDay, toMin, type Clock } from './time';
 import type { ItemStateName, WorkspaceView } from './workspace';
-import type { StepId } from './steps';
+import { dueOf, type StepId } from './steps';
 
 /** True if rules.json lets this kind of action (handover or message), to this party, meet this deadline kind. */
 export function canMeet(rules: WorkspaceRules, kind: string, how: 'handover' | 'message', party: string): boolean {
@@ -48,15 +48,9 @@ export function deadlinesMet(ws: WorkspaceView, rules: WorkspaceRules, clock: Cl
   return (itemId, kind) => metAt(itemId, kind) !== null;
 }
 
-/** The earliest deadline of the item that is still open at the clock's time (I14), or null. */
+/** The earliest deadline of the item that is still open at the clock's time (I14), or null: the one the list sorts by. */
 export function nextOpenDue(it: WorkItem, isMet: IsMet): number | null {
-  let best: number | null = null;
-  for (const d of it.deadlines) {
-    if (isMet(it.id, d.kind)) continue;
-    const due = toMin(d.due_at);
-    if (best === null || due < best) best = due;
-  }
-  return best;
+  return dueOf(it, isMet);
 }
 
 /** The work status of an item: exactly one of open, handled, handed over, on hold, closed (14.5). */

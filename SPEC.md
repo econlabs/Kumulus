@@ -241,6 +241,7 @@ Claude went through every column of the export and every work item against its s
 | I30 | One list (7 Dec, revises I26) | The Claims list has no tabs: one list, the **work plan**. Its steps put first what goes wrong if it waits (the deadline of the day, the car that must not be driven, the customer already waiting too long), then the most customers per minute (the batch, answer once), and the clock sorts inside each step (10.3). The tab **Due** showed the same 249 cases by deadline: everything due in the next 2 hours or with a hard deadline today is already pulled into step 1 (D-12, D-14), the sort menu has "Due time", and the deadline bar's **"21 work items overdue" now opens the list filtered to those cases** (`?due=overdue`; the Overview's tiles use `overdue` and `next_24h`). The tab **Questions** was a tool for one task: "Answer once" in step 5b groups the cases by question type and fills every reply with that question, whatever its step. In the list, the policy link is a chip next to the claim id only where the tool made it ("Linked by tool", "Link to confirm", "No policy"), and the reply is one column of marks: channel, origin (Claude, template, Lena, her text resent) and the number of parts to fill in; "Why here" gets the room. | Max, 7 Dec: "do we really need the three tabs? why not one list clustered by urgency?" Pure clock order would put the 46 do-not-drive messages (R7 due in 10 to 14 h) behind a follow-up 20 days overdue and scatter the 58 batch replies, so the urgency is the work plan's; the tabs only showed every case in three places. |
 | I31 | The case view in the order of the work (7 Dec) | Top to bottom: the head with the status (and "First the n required actions below"), **Required actions** as numbered rows (who it goes to, why, a dark button: internal messages and Dekra before the customer), the **reply** as the next number, **If needed** in a light card, then the evidence **folded to one line each**: "Why it's here" (step), "Handbook rules" ("4 to do · 1 fine · 6 don't apply"), "History" (messages, calls, the last one's time), "Policy, linking and documents". Every to-do stands once. The handbook rules show the **rule's own result for the case** (`case_status`, `case_why` in the ledger and in `tool_rule_checks`); a pending AI draft that breaks a rule is named at the reply ("AI draft DR-70640 isn't used: it breaks COVER and R2") instead of a red "violated" over a case whose reply is ready. Helper sentences that repeated on every case are gone. The case uses the pane's whole width and reads top to bottom, one card under the other (Max, 7 Dec: "use the space", then: one under the other reads more easily than side by side; a first version capped the column at 760 px and left the pane's sides empty, a second put the evidence next to the work from 1100 px). From 1100 px (the 1920 and 2560 px screens) "Why it's here" and the handbook rules start open; narrower, they are folded. A card Lena opens or closes stays so (UI preference). Required buttons are dark and read "Send to …" (Max, 7 Dec). | Max, 7 Dec: the right pane is better but not right yet; keep the boxes. Before, the buttons stood under the reply although step 1 says "internal handover first", "Send to Dekra" appeared four times, and "Violated (2)" stood in red under "Ready". |
 | I32 | A late payout is a customer waiting too long (7 Dec) | A payout Lena promised that is late is step 3 "Customers waiting too long", not follow-up (`triage/lanes.py`; switch `late_payout_waits_too_long` in config.yaml). Its reply says what was promised and when, with a slot for what happened to the transfer, and asks Lena to check the payout first (`replies/older.py` `late_payout_reply`). Claude doesn't write this reply (B2 stays 13 overdue replies): its one open point is Lena's to say (`answers/targets.py`). The 3 payouts (6, 14 and 20 days late) move from step 6 to step 3: step 3 has 15, step 6 15; 158 need Lena, 33 nothing today. | Found with Max, 7 Dec: the deadline bar said 21 overdue, step 3 showed 12; the payout 20 days late sat at the bottom of the list. |
+| I33 | Step 1 sorts by the Due column (7 Dec, revises 10.3) | Inside step 1 the earliest open deadline comes first, the one the Due column shows, so an overdue one leads: Tom Clarke's reply (R7, due 00:00, overdue by 7 h 45 min), then the Reparaturfreigabe at 12:00, then the Personenschaden handover at 17:12. Before, step 1 sorted by its hard deadlines (12:00, 17:12, 23:59) while the column showed the earliest deadline of any kind, so the list looked unsorted. The sort and the column now use one function (`dueOf` in `web/src/domain/steps.ts`, the earliest deadline Lena hasn't met), in every step. The other steps keep their order: overdue before due, then attention, then due time. | Max, 7 Dec: "why does 'overdue by 7 h 45 min' stand below 'in 4 h 15 min'?" |
 
 ---
 
@@ -620,7 +621,7 @@ The column names stand once, in a row of their own above the first group, and st
 **Default: urgency.** The list is ordered by four keys, one after the other:
 
 1. **Work-plan step** (section 3): hard deadlines first, nothing-to-do last.
-2. **Due state against the simulated clock:** overdue before due in the next 2 hours before later today before tomorrow before later before none. In step 1 the exact due time decides instead (12:00, then 17:12, then 23:59 ✓).
+2. **Due state against the simulated clock:** overdue before due in the next 2 hours before later today before tomorrow before later before none. In step 1 the Due column decides instead, the earliest open deadline first, so an overdue one leads: Tom Clarke's reply (overdue since 00:00), then the Reparaturfreigabe at 12:00, then the Personenschaden handover at 17:12 (I33). Everywhere the due time is the one the Due column shows: the earliest deadline Lena hasn't met.
 3. **Attention score**, highest first. This is a sum from the signals: possible injury +5, vulnerable customer +3, frustration 0–3 (chased twice, "on hold for forty minutes"), needs the car +1, asked for a call +1, must not drive +1, and +2 for each customer date within 4 days (holiday, "need the car on Wednesday"). In this export it ranges from 0 to 5.
 4. **Due time**, then **oldest claim first**.
 
@@ -1289,23 +1290,28 @@ export function subLaneOf(it: WorkItem): SubLane | undefined {
   return 'questions';
 }
 
-function urgencyKey(it: WorkItem, now: Minutes): Key {
-  const step = STEP_RANK.get(stepOf(it)) ?? 99;
-  const due = dueOf(it);
+function urgencyKey(it: WorkItem, clock: Clock, isMet?: MetCheck): Key {
+  const stepId = stepOf(it, clock, isMet);
+  const step = STEP_RANK.get(stepId) ?? 99;
+  const due = dueOf(it, isMet);                   // the Due column: the earliest deadline Lena hasn't met
   const dueMin = due ?? Number.MAX_SAFE_INTEGER;
-  if (it.lane === 'today') return [step, dueMin, 0, 0, it.opened_at]; // strictly by the clock
-  return [step, DUE_BUCKET_RANK[dueBucket(due, now)], -it.attention, dueMin, it.opened_at];
+  if (stepId === 'today') return [step, dueMin, it.opened_at];   // step 1 by the Due column (I33)
+  if (it.lane === 'safety') {                     // do-not-drive: the simple ones before those with more open
+    const more = it.reasons.some((r) => r.startsWith('Also open:')) ? 1 : 0;
+    return [step, more, DUE_BUCKET_RANK[dueBucket(due, clock)], -it.attention, dueMin, it.opened_at];
+  }
+  return [step, DUE_BUCKET_RANK[dueBucket(due, clock)], -it.attention, dueMin, it.opened_at];
 }
 
-export function comparator(sort: SortBy, now: Minutes, isDone: (id: string) => boolean = () => false) {
+export function comparator(sort: SortBy, clock: Clock, isDone: (id: string) => boolean = () => false, isMet?: MetCheck) {
   return (a: WorkItem, b: WorkItem): number => {
     const done = Number(isDone(a.id)) - Number(isDone(b.id)); // done items sink to the bottom
     if (done !== 0) return done;
-    const ua = urgencyKey(a, now);
-    const ub = urgencyKey(b, now);
+    const ua = urgencyKey(a, clock, isMet);
+    const ub = urgencyKey(b, clock, isMet);
     switch (sort) {
       case 'urgency':   return compareKeys(ua, ub);
-      case 'due':       return compareKeys([dueOf(a) ?? Number.MAX_SAFE_INTEGER, ...ua], [dueOf(b) ?? Number.MAX_SAFE_INTEGER, ...ub]);
+      case 'due':       return compareKeys([dueOf(a, isMet) ?? Number.MAX_SAFE_INTEGER, ...ua], [dueOf(b, isMet) ?? Number.MAX_SAFE_INTEGER, ...ub]);
       case 'received':  return compareKeys([a.opened_at, a.id], [b.opened_at, b.id]);
       case 'attention': return compareKeys([-a.attention, ...ua], [-b.attention, ...ub]);
     }
@@ -1316,9 +1322,9 @@ export function comparator(sort: SortBy, now: Minutes, isDone: (id: string) => b
 Verify output at 07:45 ✓:
 
 ```
+today       KS-26-104413  due 00:00  attention 1  Tom Clarke      (reply overdue; hard deadline 23:59)
 today       KS-26-104234  due 12:00  attention 0  Ursula Popescu
 today       KS-26-104111  due 17:12  attention 5  Hannes Thaler
-today       KS-26-104413  due 23:59  attention 1  Tom Clarke
 safety      KS-26-110327  due 18:36  attention 2  Rosa Schulz
 safety      KS-26-110811  due 19:08  attention 2  Emma Hofmann
 ```

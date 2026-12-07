@@ -3,7 +3,7 @@
  * received or attention. Grouping and sorting are independent; done items always sink to the bottom.
  */
 import type { WorkItem } from './types';
-import { DUE_BUCKET_RANK, dueBucket, toMin, type Clock } from './time';
+import { DUE_BUCKET_RANK, dueBucket, type Clock } from './time';
 import { STEP_RANK, dueOf, stepOf, type MetCheck } from './steps';
 
 export type SortBy = 'urgency' | 'due' | 'received' | 'attention';
@@ -13,7 +13,7 @@ export const SORTS: { id: SortBy; title: string; explain: string }[] = [
     id: 'urgency',
     title: 'Urgency',
     explain:
-      'Work-plan step, then overdue before due, then attention (vulnerable, frustrated, needs the car), then due time, then oldest first.',
+      'Work-plan step. In step 1 by the Due column, overdue first; in the other steps overdue before due, then attention (vulnerable, frustrated, needs the car), then due time, then oldest first.',
   },
   { id: 'due', title: 'Due time', explain: 'Earliest deadline first; items without a deadline last.' },
   { id: 'received', title: 'Received', explain: 'Oldest claim first (first come, first served).' },
@@ -24,13 +24,15 @@ type Key = (number | string)[];
 
 /** The urgency key of an item: step, then the step's own order, then due bucket, attention and due time. */
 function urgencyKey(it: WorkItem, clock: Clock, isMet?: MetCheck): Key {
-  const step = STEP_RANK.get(stepOf(it, clock, isMet)) ?? 99;
-  const due = dueOf(it);
+  const stepId = stepOf(it, clock, isMet);
+  const step = STEP_RANK.get(stepId) ?? 99;
+  // The due time the Due column shows: the earliest deadline Lena hasn't met.
+  const due = dueOf(it, isMet);
   const dueMin = due ?? Number.MAX_SAFE_INTEGER;
-  if (it.lane === 'today') {
-    // Step 1 strictly by the clock of its hard deadline.
-    const hard = it.next_hard_due ? toMin(it.next_hard_due.due_at) : dueMin;
-    return [step, hard, 0, 0, it.opened_at];
+  if (stepId === 'today') {
+    // Step 1 by the Due column, whatever pulled the item in: the earliest open deadline first, so an overdue one
+    // leads (I33; it used to sort by the hard deadline while the column showed another one).
+    return [step, dueMin, it.opened_at];
   }
   if (it.lane === 'safety') {
     // Do-not-drive first: the simple ones before those with more open (review point 1).
@@ -62,7 +64,7 @@ export function comparator(sort: SortBy, clock: Clock, isDone: (id: string) => b
       case 'urgency':
         return compareKeys(ua, ub);
       case 'due':
-        return compareKeys([dueOf(a) ?? Number.MAX_SAFE_INTEGER, ...ua], [dueOf(b) ?? Number.MAX_SAFE_INTEGER, ...ub]);
+        return compareKeys([dueOf(a, isMet) ?? Number.MAX_SAFE_INTEGER, ...ua], [dueOf(b, isMet) ?? Number.MAX_SAFE_INTEGER, ...ub]);
       case 'received':
         return compareKeys([a.opened_at, a.id], [b.opened_at, b.id]);
       case 'attention':

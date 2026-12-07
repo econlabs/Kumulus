@@ -177,7 +177,16 @@ export function stepOf(it: WorkItem, clock?: Clock, isMet: MetCheck = NOTHING_ME
 /** D-11: the pipeline lists the claims whose policy link Lena must confirm before any reply goes out (P10). */
 export const hasUnconfirmedLink = (it: WorkItem): boolean => it.unconfirmed_links.length > 0;
 
-/** The deadline the item is sorted by: its earliest open deadline (I14). */
-export function dueOf(it: WorkItem): number | null {
-  return it.next_due ? toMin(it.next_due.due_at) : null;
+/**
+ * The deadline the item is sorted by and the Due column shows: its earliest deadline Lena hasn't met (I14, I33).
+ * Without a check of her work it is the pipeline's next deadline.
+ */
+export function dueOf(it: WorkItem, isMet: MetCheck = NOTHING_MET): number | null {
+  let best: number | null = null;
+  for (const d of it.deadlines) {
+    if (isMet(it.id, d.kind)) continue;
+    const due = toMin(d.due_at);
+    if (best === null || due < best) best = due;
+  }
+  return best;
 }

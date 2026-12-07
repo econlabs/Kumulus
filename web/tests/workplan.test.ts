@@ -56,8 +56,9 @@ describe('work plan', () => {
 describe('sorting', () => {
   const sorted = [...items].sort(comparator('urgency', at0745));
 
-  it('puts the three hard deadlines first, by time', () => {
-    expect(sorted.slice(0, 3).map((it) => it.next_hard_due?.due_at.slice(11))).toEqual(['12:00', '17:12', '23:59']);
+  it('puts step 1 first, by the Due column: the overdue reply, then 12:00, then 17:12 (I33)', () => {
+    expect(sorted.slice(0, 3).map((it) => it.id)).toEqual(['KS-26-104413', 'KS-26-104234', 'KS-26-104111']);
+    expect(sorted.slice(0, 3).map((it) => it.next_due?.due_at.slice(11))).toEqual(['00:00', '12:00', '17:12']);
   });
 
   it('never goes back to an earlier step', () => {
