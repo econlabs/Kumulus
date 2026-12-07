@@ -2,7 +2,9 @@
 
 ``LEDGER`` names every rule with its title and the draft flags that break it. When a pending AI draft
 carries one of those flags with severity "block", the entry becomes a violation, whatever the rule's own
-evaluation said: that draft must not be sent as it is.
+evaluation said: that draft must not be sent as it is. The rule's own evaluation for the case stays in
+``case_status`` and ``case_why`` (Max, 7 Dec: a red "violated" above a reply that is ready was the AI draft's,
+not the case's), so the case view shows the case and names the AI draft separately.
 """
 
 from __future__ import annotations
@@ -59,6 +61,7 @@ class Ledger:
             source: str | None = None) -> None:
         """Record the evaluation of one rule; a pending draft that breaks it turns the entry into a violation."""
         title, flag_ids = next((t, f) for r, t, f in LEDGER if r == rule)
+        case_status, case_why = status, why
         blocked, ev, warns = draft_breaks(self.item, flag_ids)
         if blocked:
             status = "violation"
@@ -67,4 +70,5 @@ class Ledger:
         elif warns:
             why += f" AI draft warning: {', '.join(warns)}."
         self.entries.append({"rule": rule, "title": title, "applies": applies or bool(blocked), "status": status,
-                             "why": why, "evidence": evidence, "source": source, "drafts_breaking": blocked})
+                             "why": why, "evidence": evidence, "source": source, "drafts_breaking": blocked,
+                             "case_status": case_status, "case_why": case_why})

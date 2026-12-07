@@ -112,9 +112,9 @@ def _write_work_item(con: sqlite3.Connection, it: dict) -> None:
                     (it["id"], e["check"], e["name"], e["field"], None if e["a"] is None else str(e["a"]),
                      None if e["b"] is None else str(e["b"]), e["result"], e["why"]))
     for e in it.get("rule_checks", []):
-        con.execute("INSERT INTO tool_rule_checks VALUES (?,?,?,?,?,?,?,?)",
-                    (it["id"], e["rule"], int(e["applies"]), e["status"], e["why"], e["evidence"],
-                     e["source"], _j(e["drafts_breaking"])))
+        con.execute("INSERT INTO tool_rule_checks VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (it["id"], e["rule"], int(e["applies"]), e["status"], e["case_status"], e["case_why"], e["why"],
+                     e["evidence"], e["source"], _j(e["drafts_breaking"])))
 
 
 def _write_reading(con: sqlite3.Connection, reading: dict) -> None:

@@ -39,3 +39,14 @@ def test_handbook_r6_uses_the_case_facts_amounts():
     lawyer = [it["id"] for it in d["work_items"] if any(x["kind"] == "lawyer_response" for x in it["deadlines"])]
     assert len(lawyer) == 4 and all(r6[i]["status"] == "action" and "above €2,000" in r6[i]["why"] for i in lawyer)
     assert r6["KS-26-104234"]["status"] == "ok" and "Assessor's report" in r6["KS-26-104234"]["why"]
+
+
+def test_case_status_is_the_rule_without_the_ai_drafts():
+    """I31: a pending AI draft that breaks a rule makes it a violation; the case's own result stays apart."""
+    items = data()["work_items"]
+    entries = [e for it in items for e in it["rule_checks"]]
+    assert all(e["case_status"] in ("action", "ok", "not_applicable") for e in entries)
+    assert all(e["case_status"] == e["status"] for e in entries if not e["drafts_breaking"])
+    thaler = {e["rule"]: e for e in next(it for it in items if it["id"] == "KS-26-104111")["rule_checks"]}
+    assert (thaler["R2"]["status"], thaler["R2"]["case_status"]) == ("violation", "action")
+    assert "DR-70640" in thaler["R2"]["why"] and "DR-70640" not in thaler["R2"]["case_why"]

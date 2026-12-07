@@ -102,6 +102,7 @@ CREATE TABLE tool_rule_checks (
     work_item_id TEXT NOT NULL REFERENCES tool_work_items(work_item_id),
     rule TEXT NOT NULL, applies INTEGER NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('violation', 'action', 'ok', 'not_applicable')),
+    case_status TEXT NOT NULL CHECK (case_status IN ('action', 'ok', 'not_applicable')), case_why TEXT,
     why TEXT NOT NULL, evidence TEXT, source TEXT, drafts_breaking_json TEXT,
     PRIMARY KEY (work_item_id, rule));
 
