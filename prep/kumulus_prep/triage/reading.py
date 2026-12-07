@@ -1,8 +1,8 @@
 """What the AI reading adds to an item (SPEC P17, I15), and what contradicting sources do (P14), applied
 before and after the lane decision.
 
-Before: deadlines and amounts that only the AI reading found are added to the item, and every inbound
-text of the item (customer, workshop, lawyer, assessor) without a valid reading is listed as unread.
+Before: deadlines that only the AI reading found are added to the item. What the reading found, and which
+inbound texts have no valid reading, is part of the case facts (facts/reading.py, Stage A).
 
 After: a lane that would let a reply go out without a person (batch), or put the item aside (no action,
 follow-up), is changed to review when a text is unread or a deadline was found only by the AI. A more
@@ -37,27 +37,21 @@ def unread_reason(unread: list[str]) -> str:
             "Lena reads it first.")
 
 
-def add_reading_findings(ds, g, deadlines: list[dict], sig: dict, now: datetime) -> list[dict]:
-    """Add the AI-only deadlines and amounts to the item and list its unread texts; returns the deadlines.
+def add_reading_findings(facts: dict, deadlines: list[dict], sig: dict, now: datetime) -> list[dict]:
+    """Add the deadlines only the AI reading found (facts["reading"]) to the case's deadlines; returns them.
 
-    Does nothing when the run uses the rules only (``reading_mode == "rules_only"``, the comparison run).
+    Does nothing in the rules-only comparison run (no reading section). The amounts the reading found and the
+    unread texts are already in the case facts (Stage A); here the customer section's reading summary only
+    notes that the reading added a deadline the rules didn't find.
     """
-    if ds.reading_mode == "rules_only":
+    reading = facts["reading"]
+    if reading is None:
         return deadlines
-    extra, amounts = ai_deadlines(ds, g, deadlines, now)
+    extra = ai_deadlines(reading["deadlines"], deadlines, now)
     deadlines += extra   # in place: the item's one list of deadlines
-    sig["amounts_read"] = [{"eur": v, "quote": q, "text": src} for v, q, src in amounts]
-    reading = sig.setdefault("reading", {"texts": 0, "read": 0, "unread": [], "added_by_ai": [],
-                                         "disagreements": []})
     if extra:
-        reading["added_by_ai"] = list(dict.fromkeys(reading["added_by_ai"] + ["deadline"]))
-    # An unread text of anyone (workshop, lawyer, assessor too) keeps the item out of the batch.
-    inbound = [("message", m["message_id"]) for cid in g.members for m in ds.msgs_for(cid)
-               if m["direction"] == "inbound" and m["sent_at"] <= now]
-    inbound += [("call", c["call_id"]) for cid in g.members for c in [ds.call_by_claim.get(cid)]
-                if c and c["started_at"] <= now]
-    unread = [f"{s}:{r}" for s, r in inbound if (s, r) in ds.reading_units and (s, r) not in ds.readings]
-    reading["unread"] = list(dict.fromkeys(reading["unread"] + unread))
+        summary = sig["reading"]
+        summary["added_by_ai"] = list(dict.fromkeys(summary["added_by_ai"] + ["deadline"]))
     return deadlines
 
 

@@ -26,9 +26,13 @@ def rows_for_case(rows: list[dict], members: list[str]) -> list[dict]:
     return [r for r in rows if r["home"] in members]
 
 
-def last_inbound_at(ds, members: list[str], now: datetime) -> datetime | None:
-    """The time of the latest inbound message of the case by ``now`` (customer or third party, not system)."""
-    times = [m["sent_at"] for cid in members for m in ds.msgs_for(cid)
+def last_inbound_at(messages: list[dict], now: datetime) -> datetime | None:
+    """The time of the latest inbound message of the case by ``now`` (customer or third party, not system).
+
+    Args:
+        messages: the case's message records (facts.claim_messages).
+    """
+    times = [m["sent_at"] for m in messages
              if m["direction"] == "inbound" and m["channel"] != "system" and m["sent_at"] <= now]
     return max(times, default=None)
 

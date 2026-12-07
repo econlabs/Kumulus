@@ -6,20 +6,23 @@ from __future__ import annotations
 from .entry import entry
 
 
-def intake_vs_words(ds, g, sig: dict) -> list[dict]:
-    """3: the intake form against the customer's own words (glass, drivable). The customer's words win."""
+def intake_vs_words(case: dict, sig: dict) -> list[dict]:
+    """3: the intake form against the customer's own words (glass, drivable). The customer's words win.
+
+    Args:
+        case: the case section of the case facts (its ``intake_forms`` are the ticked forms, as fields).
+    """
     out = []
-    intakes = [ds.claims[c].get("intake_summary") or "" for c in g.members]
-    form = " | ".join(i for i in intakes if i.startswith("Areas:"))
-    if not form:
+    forms = list(case["intake_forms"].values())
+    if not forms:
         return out
-    if "Glass broken: no" in form:
+    if any(f["glass_broken"] == "no" for f in forms):
         if sig.get("intake_conflict"):
             out.append(entry(3, "glass", "form: Glass broken: no", sig["glass_evidence"], "conflict",
                              "the form says no broken glass, the customer writes otherwise"))
         else:
             out.append(entry(3, "glass", "form: Glass broken: no", "texts", "ok", "no text contradicts the form"))
-    if "Drivable: yes" in form:
+    if any(f["drivable"] == "yes" for f in forms):
         res = "conflict" if sig.get("drivable") == "no" else "ok"
         out.append(entry(3, "drivable", "form: Drivable: yes", f"texts: {sig.get('drivable') or 'not said'}", res,
                          "the form says drivable, the customer says the car can't be driven" if res == "conflict"

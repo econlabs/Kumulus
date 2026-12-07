@@ -18,10 +18,10 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from .facts import ItemFacts
+from .situation import Situation
 
 
-def decide_lane(f: ItemFacts, rules: dict, now: datetime) -> tuple[str, list[str]]:
+def decide_lane(f: Situation, rules: dict, now: datetime) -> tuple[str, list[str]]:
     """Return (lane, reasons) for one item. Hard deadlines, then do-not-drive, then orphans and the rest."""
     reasons: list[str] = []
     if f.hard_now:
@@ -45,7 +45,7 @@ def decide_lane(f: ItemFacts, rules: dict, now: datetime) -> tuple[str, list[str
     return _older_claim_lane(f, T, reasons)
 
 
-def _do_not_drive_first(f: ItemFacts, T: dict, now: datetime) -> tuple[str, list[str]]:
+def _do_not_drive_first(f: Situation, T: dict, now: datetime) -> tuple[str, list[str]]:
     """Safety lane for any claim that must not be driven, with other open points kept as 'Also open:'."""
     sig = f.sig
     also_open = _also_open_while_safety(f, T, now)
@@ -58,7 +58,7 @@ def _do_not_drive_first(f: ItemFacts, T: dict, now: datetime) -> tuple[str, list
     return "safety", reasons
 
 
-def _also_open_while_safety(f: ItemFacts, T: dict, now: datetime) -> list[str]:
+def _also_open_while_safety(f: Situation, T: dict, now: datetime) -> list[str]:
     """Reasons that would put the item elsewhere if the car could be driven; shown under safety."""
     also_open: list[str] = []
     sig, cov = f.sig, f.cov
@@ -128,7 +128,7 @@ def _also_open_while_safety(f: ItemFacts, T: dict, now: datetime) -> list[str]:
     return also_open
 
 
-def _storm_lane(f: ItemFacts, T: dict, reasons: list[str]) -> tuple[str, list[str]]:
+def _storm_lane(f: Situation, T: dict, reasons: list[str]) -> tuple[str, list[str]]:
     """A hailstorm claim: safety, review or batch. Every point that needs a person becomes a reason."""
     sig, cov = f.sig, f.cov
     # Lena has replied and the customer hasn't written since (read back from her workspace, P18): nothing new.
@@ -174,7 +174,7 @@ def _storm_lane(f: ItemFacts, T: dict, reasons: list[str]) -> tuple[str, list[st
     return "batch", reasons
 
 
-def _older_claim_lane(f: ItemFacts, T: dict, reasons: list[str]) -> tuple[str, list[str]]:
+def _older_claim_lane(f: Situation, T: dict, reasons: list[str]) -> tuple[str, list[str]]:
     """A claim from before the storm: review, overdue, follow-up or nothing to do, in this order of checks."""
     sig, statuses, last_out = f.sig, f.statuses, f.last_out
     if f.lawyer:

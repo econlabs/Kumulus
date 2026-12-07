@@ -1,4 +1,7 @@
-"""``check_item`` runs every plausibility check for one work item; ``summarize`` counts them over all items."""
+"""``check_item`` runs every plausibility check for one work item; ``summarize`` counts them over all items.
+
+Stage B: every check compares fields of the case facts (facts/) and the item's deadlines; none reads the export.
+"""
 
 from __future__ import annotations
 
@@ -11,25 +14,28 @@ from .process import (attachments_vs_messages, event_vs_storm, photos_said_vs_fi
 RESULTS = ("ok", "info", "conflict")
 
 
-def check_item(ds, g, matches, sig: dict, deadlines: list[dict], cov: dict, orphans: list[dict], pol: dict | None,
-               rules: dict, brands: list[str]) -> list[dict]:
-    """Every comparison for one work item, in check order (ok, info and conflict entries)."""
+def check_item(facts: dict, sig: dict, deadlines: list[dict], cov: dict, rules: dict) -> list[dict]:
+    """Every comparison for one work item, in check order (ok, info and conflict entries).
+
+    Args:
+        facts: the case facts; sig: what the customer told us as of the snapshot (the customer section).
+    """
     out = []
-    out += claim_vs_policy(ds, g, matches)
-    out += voice_vs_claim(ds, g, matches, rules)
-    out += intake_vs_words(ds, g, sig)
-    out += event_vs_storm(ds, g, rules)
-    out += duplicate_pairs(ds, g)
-    out += status_vs_arrived(ds, g, sig, orphans)
+    out += claim_vs_policy(facts)
+    out += voice_vs_claim(facts, rules)
+    out += intake_vs_words(facts["case"], sig)
+    out += event_vs_storm(facts, rules)
+    out += duplicate_pairs(facts)
+    out += status_vs_arrived(facts, sig)
     out += promises_vs_status(deadlines)
     out += lawyer_vs_customer(deadlines)
     out += belief_vs_cover(sig, cov)
-    out += texts_vs_policy(ds, g, matches, brands, pol)
+    out += texts_vs_policy(facts)
     out += estimate_vs_assessor(deadlines, rules["thresholds"])
     out += rental_vs_ready(deadlines)
-    out += timestamps(ds, g)
-    out += attachments_vs_messages(ds, g)
-    out += photos_said_vs_files(ds, g)
+    out += timestamps(facts)
+    out += attachments_vs_messages(facts)
+    out += photos_said_vs_files(facts)
     return out
 
 

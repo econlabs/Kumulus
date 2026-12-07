@@ -11,16 +11,18 @@ from __future__ import annotations
 from collections import Counter
 
 from .checks import check_draft, classify, draft_context, verdict
-from .linking import PolicyMatch
+from .facts import build_case_facts
+from .linking import ClaimGroup, PolicyMatch
 from .loader import Dataset
-from .signals import extract_signals
 
 
 def _check_handled_draft(ds: Dataset, d: dict, matches: dict[str, PolicyMatch], rules: dict) -> dict:
     """One handled draft: its flags as of its creation, Lena's action, and which flags her edit removed."""
-    sig = extract_signals(ds, [d["claim_id"]], matches, rules, until=d["created_at"])
-    ctx = draft_context(ds, d["claim_id"], None, matches, sig, rules, now=d["created_at"],
-                        reply_channel=d.get("reply_channel"))
+    # The case facts of the draft's claim as of the moment it was written (Stage A), then the check (Stage B).
+    cid = d["claim_id"]
+    claim = ClaimGroup(group_id=cid, master=cid, members=[cid], policy_id=matches[cid].policy_id)
+    facts = build_case_facts(ds, claim, matches, [], rules, now=d["created_at"], brands=[])
+    ctx = draft_context(facts, cid, facts["customer"], rules, now=d["created_at"], reply_channel=d.get("reply_channel"))
     flags = check_draft(d["draft_text"], ctx, rules)
     v = verdict(flags, classify(d["draft_text"], rules), rules)
     # What Lena's edit removed: the flags of the draft that her sent text no longer has.
@@ -29,7 +31,7 @@ def _check_handled_draft(ds: Dataset, d: dict, matches: dict[str, PolicyMatch], 
         after = {f["id"] for f in check_draft(d["sent_text"], ctx, rules)}
         removed = sorted({f["id"] for f in flags} - after)
     return {
-        "draft_id": d["draft_id"], "claim_id": d["claim_id"], "event_type": ds.claims[d["claim_id"]]["event_type"],
+        "draft_id": d["draft_id"], "claim_id": cid, "event_type": facts["case"]["event_type"],
         "lena_action": d["status"], "lena_changed": d["status"] in ("edited", "discarded"),
         "flagged": v["verdict"] != "ok", "verdict": v["verdict"], "category": v["category"],
         "flags": [f["id"] for f in flags], "flags_removed_by_lena": removed,

@@ -1,6 +1,7 @@
 """Fields that help a person read a work item quickly: headline, tags, coverage line, customer, timeline.
 
-None of these decide anything; they summarise what the other steps found, in the words shown on screen.
+None of these decide anything; they summarise what the other steps found, in the words shown on screen. The
+sources come from the case facts (facts/): the records of the case, never the export directly.
 """
 
 from __future__ import annotations
@@ -8,7 +9,7 @@ from __future__ import annotations
 import re
 from datetime import datetime, timedelta
 
-from ..signals import customer_emails, is_customer_message
+from ..facts import claim_messages
 from ..util import iso, parse_ts
 
 
@@ -34,29 +35,32 @@ def headline(master: dict, sig: dict) -> str:
     return f"{master['event_type']}: {damage_text(sig['damage_summary'])}".strip(": ")
 
 
-def reply_channel(ds, group, matches, pending: list[dict]) -> str:
+def reply_channel(facts: dict, pending: list[dict]) -> str:
     """The channel to answer on: the customer's latest written channel, else the AI draft's, else the intake's.
 
     A voice claim is answered by SMS (the caller's phone), a phone claim in the app.
     """
-    emails = customer_emails(ds, group.members, matches)
-    inbound = [m for cid in group.members for m in ds.msgs_for(cid)
-               if is_customer_message(m, emails) and m["channel"] in ("app", "email", "whatsapp")]
+    inbound = [m for m in claim_messages(facts) if m["from_customer"] and m["channel"] in ("app", "email", "whatsapp")]
     if inbound:
         return max(inbound, key=lambda m: m["sent_at"])["channel"]
     if pending:
         return pending[0]["reply_channel"]
-    return {"voice": "sms", "phone": "app"}.get(ds.claims[group.master]["channel"], ds.claims[group.master]["channel"])
+    channel = facts["records"]["claims"][facts["case"]["master"]]["channel"]
+    return {"voice": "sms", "phone": "app"}.get(channel, channel)
 
 
-def customer_contact(ds, group, pol: dict | None, channel: str) -> dict:
+def customer_contact(facts: dict, pol: dict | None, channel: str) -> dict:
     """Who the customer is and how to reach them on the reply channel.
 
     The policy's holder data wins over what was reported; the SMS number is the caller's phone of a voice claim.
+
+    Args:
+        pol: the policy to take the holder from, or None (the reply for a policy link Lena rejected).
     """
-    claims = [ds.claims[c] for c in group.members]
-    call = next((ds.call_by_claim[c] for c in group.members if c in ds.call_by_claim), None)
-    whatsapp = next((m["sender_address"] for c in group.members for m in ds.msgs_for(c)
+    records, members = facts["records"], facts["case"]["members"]
+    claims = [records["claims"][c] for c in members]
+    call = next((records["calls"][c] for c in members if c in records["calls"]), None)
+    whatsapp = next((m["sender_address"] for m in claim_messages(facts)
                      if m["channel"] == "whatsapp" and m["direction"] == "inbound"), None)
     phone = (pol or {}).get("holder_phone") or next((c["reported_phone"] for c in claims if c.get("reported_phone")), None)
     email = (pol or {}).get("holder_email") or next((c["reported_email"] for c in claims if c.get("reported_email")), None)
@@ -67,12 +71,13 @@ def customer_contact(ds, group, pol: dict | None, channel: str) -> dict:
             "reported_names": sorted({c["reported_name"] for c in claims if c.get("reported_name")})}
 
 
-def timeline(ds, group, draft_results: dict[str, dict]) -> list[dict]:
+def timeline(facts: dict, draft_results: dict[str, dict]) -> list[dict]:
     """Every message, AI draft and call of all claims of the item, in time order (calls before messages
     before drafts at the same minute). Drafts carry their check; calls their transcript."""
+    records = facts["records"]
     events = []
-    for cid in group.members:
-        for m in ds.msgs_for(cid):
+    for cid in facts["case"]["members"]:
+        for m in records["messages"][cid]:
             events.append({
                 "kind": "message", "id": m["message_id"], "claim_id": cid, "at": iso(m["sent_at"]),
                 "channel": m["channel"], "direction": m["direction"], "author": m.get("author"),
@@ -80,9 +85,9 @@ def timeline(ds, group, draft_results: dict[str, dict]) -> list[dict]:
                 "subject": m.get("subject"), "body": m.get("body"), "read_at": iso(m.get("read_by_customer_at")),
                 "linked_by_tool": m.get("link_method") not in (None, "export"), "link_method": m.get("link_method"),
                 "attachments": [{"name": a["file_name"], "type": a["file_type"], "size_kb": a["size_kb"]}
-                                for a in ds.atts_by_msg.get(m["message_id"], [])],
+                                for a in m["files"]],
             })
-        for d in ds.drafts_by_claim.get(cid, []):
+        for d in records["drafts"][cid]:
             ev = {"kind": "draft", "id": d["draft_id"], "claim_id": cid, "at": iso(d["created_at"]),
                   "status": d["status"], "reply_channel": d["reply_channel"], "text": d["draft_text"],
                   "sent_text": d.get("sent_text"), "sent_at": iso(d.get("sent_at")),
@@ -90,7 +95,7 @@ def timeline(ds, group, draft_results: dict[str, dict]) -> list[dict]:
             if d["draft_id"] in draft_results:
                 ev["check"] = {k: draft_results[d["draft_id"]][k] for k in ("verdict", "flags")}
             events.append(ev)
-        call = ds.call_by_claim.get(cid)
+        call = records["calls"].get(cid)
         if call:
             events.append({
                 "kind": "call", "id": call["call_id"], "claim_id": cid, "at": iso(call["started_at"]),
@@ -99,17 +104,19 @@ def timeline(ds, group, draft_results: dict[str, dict]) -> list[dict]:
                              ("captured_name", "captured_plate", "captured_policy_id", "captured_location",
                               "captured_damage")},
                 "transcript": [{"t": t["t_seconds"], "speaker": t["speaker"], "text": t["text"]}
-                               for t in ds.transcripts.get(call["call_id"], [])],
+                               for t in call["transcript"]],
             })
     order = {"call": 0, "message": 1, "draft": 2}
     return sorted(events, key=lambda e: (e["at"], order[e["kind"]]))
 
 
-def tags_for(g, matches, sig: dict, cov: dict, orphans: list[dict], lawyer: list[dict]) -> list[str]:
+def tags_for(facts: dict, sig: dict, cov: dict, lawyer: list[dict]) -> list[str]:
     """Short labels for the list: 'Reported 2x', 'Not covered (Haftpflicht)', 'Glass broken', 'Wants a call' ..."""
+    case, records = facts["case"], facts["records"]
+    links = records["links"]
     tags = []
-    if g.duplicates:
-        tags.append(f"Reported {len(g.members)}x")
+    if case["duplicates"]:
+        tags.append(f"Reported {len(case['members'])}x")
     if cov["covers_event"] is False:
         tags.append(f"Not covered ({cov['coverage']})")
     if sig["must_not_drive"] and sig["glass_broken"]:
@@ -134,11 +141,11 @@ def tags_for(g, matches, sig: dict, cov: dict, orphans: list[dict], lawyer: list
         tags.append("Needs the car")
     for d in sig["customer_dates"]:
         tags.append(d["label"])
-    if any(matches[c].method == "matched" for c in g.members):
+    if any(links[c].method == "matched" for c in case["members"]):
         tags.append("Policy linked by tool")
-    if any(matches[c].plate_discrepancy for c in g.members):
+    if any(links[c].plate_discrepancy for c in case["members"]):
         tags.append("Plate misheard")
-    if orphans:
+    if records["orphans"]:
         tags.append("Unlinked customer reply")
     if lawyer:
         tags.append("Lawyer letter")

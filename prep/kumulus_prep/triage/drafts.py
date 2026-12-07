@@ -13,12 +13,17 @@ from ..checks import check_draft, classify, draft_context, verdict
 from ..util import iso
 
 
-def check_pending_drafts(ds, g, matches, sig: dict, rules: dict, now: datetime, deadlines: list[dict],
+def check_pending_drafts(facts: dict, sig: dict, rules: dict, now: datetime, deadlines: list[dict],
                          pending: list[dict]) -> dict[str, dict]:
-    """Return {draft_id: {draft_id, claim_id, reply_channel, created_at, text, flags, verdict, ...}}."""
+    """Return {draft_id: {draft_id, claim_id, reply_channel, created_at, text, flags, verdict, ...}}.
+
+    Args:
+        facts: the case facts; the context of each draft comes from them (Stage B).
+        pending: the case's pending drafts (records).
+    """
     results = {}
     for d in pending:
-        ctx = draft_context(ds, d["claim_id"], g, matches, sig, rules, now, d["reply_channel"], deadlines)
+        ctx = draft_context(facts, d["claim_id"], sig, rules, now, d["reply_channel"], deadlines)
         flags = check_draft(d["draft_text"], ctx, rules)
         v = verdict(flags, classify(d["draft_text"], rules), rules)
         results[d["draft_id"]] = {"draft_id": d["draft_id"], "claim_id": d["claim_id"],

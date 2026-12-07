@@ -12,18 +12,22 @@ from ..util import fmt_eur
 from .ledger import Ledger, short_time
 
 
-def r1_cover_and_amounts(L: Ledger, item: dict, sig: dict, pid: str | None, amounts: list, T: dict) -> None:
-    """R1: is the policy link solid, and is any known amount small enough to name without the assessor?"""
+def r1_cover_and_amounts(L: Ledger, item: dict, sig: dict, pid: str | None, amounts: list[dict], T: dict) -> None:
+    """R1: is the policy link solid, and is any known amount small enough to name without the assessor?
+
+    Args:
+        amounts: the case facts' amounts ({eur, kind, source, quote, ...}), in the order stated.
+    """
     weak = [cid for cid, m in item["policy_matches"].items() if m["method"] == "matched" and m["confidence"] != "high"]
-    big = [a for a in amounts if a[0] > T["assessor_threshold_eur"]]
+    big = [a for a in amounts if a["eur"] > T["assessor_threshold_eur"]]
     if not pid:
         L.add("R1", True, "action", "No policy linked: no statement about cover or amounts is possible.")
     elif weak:
         L.add("R1", True, "action", f"The policy was found by the phone number only ({', '.join(weak)}): Lena "
               "confirms the link before any reply (D-11).", source="policy match")
     elif big and not sig["docs"]["assessor_report"]:
-        L.add("R1", True, "action", f"Amount {fmt_eur(big[0][0])} is above {fmt_eur(T['assessor_threshold_eur'])}: "
-              "wait for the assessor's report before naming amounts.", source=big[0][1])
+        L.add("R1", True, "action", f"Amount {fmt_eur(big[0]['eur'])} is above {fmt_eur(T['assessor_threshold_eur'])}: "
+              "wait for the assessor's report before naming amounts.", source=big[0]["source"])
     else:
         how = "from the export" if all(m["method"] == "export" for m in item["policy_matches"].values()) \
             else "linked by the tool with high confidence"

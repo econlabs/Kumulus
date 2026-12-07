@@ -7,27 +7,30 @@ that breaks a rule, call a vulnerable customer, check that a promised payout was
 
 from __future__ import annotations
 
-from .facts import ItemFacts
+from .situation import Situation
 
 
-def actions_for(ds, g, matches, f: ItemFacts, lane: str, msgs: list[dict], draft_results: dict,
+def actions_for(facts: dict, f: Situation, lane: str, msgs: list[dict], draft_results: dict,
                 customer: dict, unconfirmed: list[str] | None = None) -> list[dict]:
     """Return the list of actions ({type, rule, text, due_at?}) in the order Lena would do them.
 
     Args:
+        facts: the case facts (claims, policy links and orphan replies of the case).
         unconfirmed: claims whose policy link Lena must confirm before any reply (D-11).
     """
+    case, records = facts["case"], facts["records"]
+    master = case["master"]
     sig = f.sig
     actions = []
     # Hard deadlines first: they are why the item is in step 1.
     for d in f.hard_now:
         actions.append({"type": d["kind"], "rule": d["rule"], "due_at": d["due_at"], "text": d["title"]})
     # Clean-up of the queue: duplicates, policy links, plates, unlinked customer replies.
-    for dup in g.duplicates:
+    for dup in case["duplicates"]:
         actions.append({"type": "merge", "rule": "R4",
-                        "text": f"Merge {dup} ({ds.claims[dup]['channel']}) into the older claim {g.master}."})
-    for cid in g.members:
-        pm = matches[cid]
+                        "text": f"Merge {dup} ({records['claims'][dup]['channel']}) into the older claim {master}."})
+    for cid in case["members"]:
+        pm = records["links"][cid]
         if pm.method == "matched":
             actions.append({"type": "link_policy", "rule": None,
                             "text": f"Link policy {pm.policy_id} to {cid} "
@@ -53,7 +56,7 @@ def actions_for(ds, g, matches, f: ItemFacts, lane: str, msgs: list[dict], draft
                         "text": "Reply to the customer and set the status to what happens next."})
     # AI drafts: discard those on a duplicate claim, replace those that break a rule.
     for dr in draft_results.values():
-        if dr["claim_id"] != g.master:
+        if dr["claim_id"] != master:
             actions.append({"type": "discard_draft", "rule": "R4",
                             "text": f"Discard AI draft {dr['draft_id']} (duplicate claim {dr['claim_id']})."})
         elif dr["verdict"] != "ok":

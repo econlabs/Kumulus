@@ -43,6 +43,15 @@ INTENT_ANSWERS = {
     "callback": ("lena", "The customer asked for a call. Call, or say when you will."),
 }
 
+# How a follow-up reply names what the customer sent (replies/older.py), by the document ids of rules.json
+# "signals.sent_items". The first one any waiting message names wins, so the order matters.
+SENT_ITEM_WORDS = {
+    "sketch": "the description and sketch",
+    "game_certificate": "the game certificate",
+    "police_report": "the police report",
+    "police_ref": "the police reference number",
+}
+
 # The mobility question depends on the policy, so its hint does too (7 Dec: one generic hint for every case, even
 # where the policy has no mobility cover). The handbook settles each case; Lena still words the "no" herself (R1).
 MOBILITY_HINTS = {

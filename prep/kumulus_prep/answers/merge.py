@@ -44,9 +44,10 @@ def check_answer(text: str, item: dict | None, to: str | None, p, rules: dict) -
         return check_draft(text, generic_context(rules, p.now), rules)
     if to != "customer":
         return []
-    g = next(g for g in p.groups if g.group_id == item["id"])
     msg = next(m for m in item["suggested_messages"] if m["to"] == to)
-    ctx = draft_context(p.ds, g.master, g, p.matches, item["signals"], rules, p.now, msg["channel"], item["deadlines"])
+    # The same check context as the template it replaces: from the item's case facts (Stage B).
+    ctx = draft_context(item["case_facts"], item["master_claim_id"], item["signals"], rules, p.now, msg["channel"],
+                        item["deadlines"])
     ctx["is_duplicate"] = False
     return check_draft(text, ctx, rules)
 
@@ -66,7 +67,7 @@ def _apply(item: dict, to: str, answer: dict, flags: list[dict], p, rules: dict)
     if msg["check"] is None:
         return
     if item.get("unconfirmed_links"):
-        flags = [link_gate_flag(item["unconfirmed_links"], p.matches)] + flags
+        flags = [link_gate_flag(item["unconfirmed_links"], item["case_facts"]["records"]["links"])] + flags
     msg["check"] = {"flags": flags, **verdict(flags, classify(answer["text"], rules), rules, item["lane"])}
     # A Claude text never goes out without Lena (15.4, rule 4).
     msg["check"]["auto_send_eligible"] = False

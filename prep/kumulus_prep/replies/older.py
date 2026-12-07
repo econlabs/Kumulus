@@ -11,21 +11,17 @@ from __future__ import annotations
 import re
 
 from .compose import compose, greeting, message
-from .texts import R5_COVERED
+from .texts import R5_COVERED, SENT_ITEM_WORDS
 
 
 def _what_was_sent(customer_messages: list[dict]) -> str:
-    """Name what the customer sent, from their messages ('the police report', 'your message' ...)."""
-    texts = " ".join(m.get("body") or "" for m in customer_messages)
-    if re.search(r"sketch", texts, re.I):
-        return "the description and sketch"
-    if re.search(r"certificate", texts, re.I):
-        return "the game certificate"
-    if re.search(r"police report", texts, re.I):
-        return "the police report"
-    if re.search(r"reference", texts, re.I):
-        return "the police reference number"
-    return "your message"
+    """Name what the customer sent ('the police report', 'your message' ...).
+
+    The documents a message names were read in Stage A (facts/records.py, ``names_sent``); the first in
+    SENT_ITEM_WORDS order that any of the messages names wins.
+    """
+    named = {item for m in customer_messages for item in m.get("names_sent", [])}
+    return next((words for item, words in SENT_ITEM_WORDS.items() if item in named), "your message")
 
 
 def follow_up_reply(item: dict, customer_messages: list[dict], rules: dict) -> dict:

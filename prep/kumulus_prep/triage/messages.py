@@ -19,13 +19,12 @@ from datetime import datetime
 
 from .. import replies
 from ..checks import check_draft, classify, draft_context, strip_resend_r1_flags, verdict
-from ..signals import customer_emails, is_customer_message
 from ..util import parse_ts
-from .facts import ItemFacts
+from .situation import Situation
 
 
-def suggested_messages(ds, g, matches, item: dict, f: ItemFacts, lane: str, rules: dict) -> list[dict]:
-    """The messages to prepare for this item, unchecked."""
+def suggested_messages(facts: dict, item: dict, f: Situation, lane: str, rules: dict) -> list[dict]:
+    """The messages to prepare for this item, unchecked (Stage B: from the case facts and the situation)."""
     msgs = []
     if lane == "today":
         for d in f.hard_now:
@@ -37,7 +36,7 @@ def suggested_messages(ds, g, matches, item: dict, f: ItemFacts, lane: str, rule
                 msgs += replies.rental_messages(item, d)
     elif lane == "overdue":
         # Reply to everything the customer sent after Lena's last message (or to the orphan replies).
-        msgs.append(replies.follow_up_reply(item, _waiting_customer_messages(ds, g, matches, f), rules))
+        msgs.append(replies.follow_up_reply(item, _waiting_customer_messages(facts, f), rules))
     elif lane == "safety" and not f.is_storm:
         # Older car that must not be driven (do_not_drive_first): keep the overdue/resend wording when it
         # applies, otherwise a short R5-only message (workshop/Klarsicht still silent, …).
@@ -50,7 +49,7 @@ def suggested_messages(ds, g, matches, item: dict, f: ItemFacts, lane: str, rule
         elif f.orphans:
             msgs.append(replies.follow_up_reply(item, f.orphans, rules))
         else:
-            waiting = _waiting_customer_messages(ds, g, matches, f)
+            waiting = _waiting_customer_messages(facts, f)
             if waiting:
                 msgs.append(replies.follow_up_reply(item, waiting, rules))
             else:
@@ -65,7 +64,7 @@ def suggested_messages(ds, g, matches, item: dict, f: ItemFacts, lane: str, rule
     # R7 in every lane: an open reply deadline means the customer is owed a reply, so one is prepared, whatever
     # the lane. Closed cases owe nothing more.
     if not item.get("closed") and not any(m["to"] == "customer" for m in msgs) and _reply_owed(item):
-        waiting = _waiting_customer_messages(ds, g, matches, f)
+        waiting = _waiting_customer_messages(facts, f)
         if waiting:
             msgs.append(replies.follow_up_reply(item, waiting, rules))
     return msgs
@@ -76,24 +75,16 @@ def _reply_owed(item: dict) -> bool:
     return any(d["kind"] == "reply_sla" for d in item["deadlines"])
 
 
-def _waiting_customer_messages(ds, g, matches, f: ItemFacts) -> list[dict]:
+def _waiting_customer_messages(facts: dict, f: Situation) -> list[dict]:
     """Customer messages still waiting for a reply: orphan links, or anything after Lena's last outbound."""
     if f.orphans:
         return f.orphans
-    emails = customer_emails(ds, g.members, matches)
     last_at = parse_ts(f.last_out["at"]) if f.last_out else None
-    waiting = []
-    for cid in g.members:
-        for message_row in ds.msgs_for(cid):
-            if not is_customer_message(message_row, emails):
-                continue
-            if last_at and message_row["sent_at"] <= last_at:
-                continue
-            waiting.append(message_row)
-    return waiting
+    return [m for cid in facts["case"]["members"] for m in facts["records"]["messages"][cid]
+            if m["from_customer"] and not (last_at and m["sent_at"] <= last_at)]
 
 
-def check_messages(ds, g, matches, msgs: list[dict], sig: dict, deadlines: list[dict], lane: str,
+def check_messages(facts: dict, msgs: list[dict], sig: dict, deadlines: list[dict], lane: str,
                    rules: dict, now: datetime, gate: dict | None = None) -> None:
     """Check every customer message in place and set its ``check`` and ``approval_mode``.
 
@@ -107,7 +98,7 @@ def check_messages(ds, g, matches, msgs: list[dict], sig: dict, deadlines: list[
         if m["internal"] or m["to"] != "customer":
             m["check"] = None
             continue
-        ctx = draft_context(ds, g.master, g, matches, sig, rules, now, m["channel"], deadlines)
+        ctx = draft_context(facts, facts["case"]["master"], sig, rules, now, m["channel"], deadlines)
         # Our own reply goes out once, on the kept claim, so the duplicate rule doesn't apply to it.
         ctx["is_duplicate"] = False
         flags = check_draft(m["text"], ctx, rules)

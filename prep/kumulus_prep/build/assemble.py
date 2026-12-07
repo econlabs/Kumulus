@@ -5,7 +5,7 @@
                     patterns and question types (P6), matching weights, reading schema, glossary (P7)
     summary         the counts (summary.py), the batch criteria (batch.py), the handbook ledger totals and Lena's baseline
     deadlines       the hard deadlines and the overdue replies and payouts, by due time
-    work_items      the ranked work items, each with its handbook ledger
+    work_items      the ranked work items, each with its case facts (``facts``, SPEC I29) and its handbook ledger
     claims          every claim with its work item, duplicate-of and policy link
     policies        every policy
     orphan_messages how each message without a claim was linked
@@ -18,6 +18,7 @@ from collections import Counter
 from datetime import date, datetime
 
 from .. import __version__, consistency, handbook
+from ..facts import facts_for_json
 from ..util import iso
 from .batch import batch_summary
 from .summary import drafts_summary, lane_summary, queue_summary, question_clusters, replies_summary
@@ -48,7 +49,8 @@ def plain(row: dict | None) -> dict | None:
 
 
 def _work_items_for_json(items: list[dict], rules: dict) -> list[dict]:
-    """The work items as exported: loader rows replaced by plain dicts, the handbook ledger added (P15)."""
+    """The work items as exported: loader rows replaced by plain dicts, the case facts as JSON (I29), the
+    handbook ledger added (P15), judged on those facts."""
     work_items = []
     for it in items:
         it = dict(it)
@@ -56,6 +58,7 @@ def _work_items_for_json(items: list[dict], rules: dict) -> list[dict]:
         pol = it.pop("policy_row")
         it["policy"] = plain(pol)
         it["master_claim_status"] = master["status"]
+        it["facts"] = facts_for_json(it.pop("case_facts"))
         it["rule_checks"] = handbook.evaluate(it, rules)
         work_items.append(it)
     return work_items

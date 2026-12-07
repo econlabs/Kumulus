@@ -7,14 +7,8 @@
 
 from __future__ import annotations
 
-import re
-
 from ..util import fmt_eur
 from .ledger import Ledger, short_time
-
-# Lena's messages that show Dekra is already commissioned, or that the claim was paid and closed.
-DEKRA_RX = re.compile(r"Dekra will contact you|I have asked Dekra|asked Dekra to assess", re.I)
-PAID_RX = re.compile(r"Everything has been paid|has been paid and I have closed|closed your claim", re.I)
 
 
 def r5_do_not_drive(L: Ledger, sig: dict) -> None:
@@ -34,13 +28,16 @@ def r5_do_not_drive(L: Ledger, sig: dict) -> None:
         L.add("R5", False, "not_applicable", "No broken glass and no water inside reported.")
 
 
-def r6_assessment(L: Ledger, item: dict, sig: dict, cov: dict, amounts: list, T: dict) -> None:
-    """R6: is an assessment needed, already commissioned, or done? Decided per item, not per event type."""
+def r6_assessment(L: Ledger, item: dict, sig: dict, cov: dict, lena: dict, amounts: list[dict], T: dict) -> None:
+    """R6: is an assessment needed, already commissioned, or done? Decided per item, not per event type.
+
+    Args:
+        lena: the case facts' lena section (Dekra commissioned, paid and closed: each with message and words).
+        amounts: the case facts' amounts; the largest decides against the threshold (one if).
+    """
     limit = fmt_eur(T["assessor_threshold_eur"])
     statuses = set(item["statuses"].values())
-    outbound = [e for e in item["timeline"] if e["kind"] == "message" and e["direction"] == "outbound"]
-    dekra_msg = next((e for e in outbound if DEKRA_RX.search(e["body"] or "")), None)
-    paid_msg = next((e for e in outbound if PAID_RX.search(e["body"] or "")), None)
+    dekra, paid = lena["dekra_commissioned"], lena["paid_and_closed"]
     if cov["event_type"] == "Theft":
         L.add("R6", False, "not_applicable", "The car was stolen: there is nothing to assess.")
     elif sig["docs"]["assessor_report"]:
@@ -48,24 +45,24 @@ def r6_assessment(L: Ledger, item: dict, sig: dict, cov: dict, amounts: list, T:
               source="attachments (Gutachten)")
     elif "waiting_on_assessor" in statuses:
         L.add("R6", True, "ok", "Dekra is already commissioned (status waiting_on_assessor).", source="claims.status")
-    elif dekra_msg:
-        L.add("R6", True, "ok", f"Dekra is already commissioned (Lena's message of {short_time(dekra_msg['at'])}).",
-              evidence=DEKRA_RX.search(dekra_msg["body"]).group(0), source=f"messages.{dekra_msg['id']}")
-    elif paid_msg:
-        L.add("R6", True, "ok", f"Paid and closed (Lena's message of {short_time(paid_msg['at'])}).",
-              evidence=PAID_RX.search(paid_msg["body"]).group(0), source=f"messages.{paid_msg['id']}")
+    elif dekra:
+        L.add("R6", True, "ok", f"Dekra is already commissioned (Lena's message of {short_time(dekra['sent_at'])}).",
+              evidence=dekra["quote"], source=f"messages.{dekra['message_id']}")
+    elif paid:
+        L.add("R6", True, "ok", f"Paid and closed (Lena's message of {short_time(paid['sent_at'])}).",
+              evidence=paid["quote"], source=f"messages.{paid['message_id']}")
     elif cov["event_type"] == "Glass":
         L.add("R6", True, "ok", "Glass damage goes to the glass partner Klarsicht Autoglas (R5), which bills Kumulus "
               "directly; no assessment needed.", source="event type Glass")
     elif amounts:
-        # The largest known amount decides.
-        amount, src = max(amounts)
-        if amount > T["assessor_threshold_eur"]:
-            L.add("R6", True, "action", f"Known amount {fmt_eur(amount)} is above {limit}: have the damage assessed "
-                  "(Dekra) before anything is confirmed or paid.", source=src)
+        # The largest known amount decides (equal amounts: by source, so the result never depends on order).
+        top = max(amounts, key=lambda a: (a["eur"], a["source"]))
+        if top["eur"] > T["assessor_threshold_eur"]:
+            L.add("R6", True, "action", f"Known amount {fmt_eur(top['eur'])} is above {limit}: have the damage "
+                  "assessed (Dekra) before anything is confirmed or paid.", source=top["source"])
         else:
-            L.add("R6", True, "ok", f"Known amount {fmt_eur(amount)} is below {limit}: no assessment needed.",
-                  source=src)
+            L.add("R6", True, "ok", f"Known amount {fmt_eur(top['eur'])} is below {limit}: no assessment needed.",
+                  source=top["source"])
     elif sig["docs"]["invoice"]:
         L.add("R6", True, "ok", "Repair invoice received: the cost is known.", source="attachments (Rechnung)")
     else:

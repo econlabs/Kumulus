@@ -17,31 +17,36 @@ link", and its customer messages carry the block flag LINK_UNCONFIRMED until Len
 
 from __future__ import annotations
 
-from .facts import ItemFacts
+from .situation import Situation
 
 # Policy-link confidence, lowest first.
 _CONFIDENCE_RANK = {"low": 0, "medium": 1, "high": 2}
 
 
-def unconfirmed_links(g, matches, rules: dict) -> list[str]:
-    """Claim ids of the item whose tool-made policy link is below the confidence the batch requires."""
+def unconfirmed_links(facts: dict, rules: dict) -> list[str]:
+    """Claim ids of the case whose tool-made policy link is below the confidence the batch requires."""
     minimum = _CONFIDENCE_RANK[rules["thresholds"]["batch_min_link_confidence"]]
-    return [cid for cid in g.members
-            if matches[cid].method == "matched" and _CONFIDENCE_RANK.get(matches[cid].confidence, 0) < minimum]
+    links = facts["records"]["links"]
+    return [cid for cid in facts["case"]["members"]
+            if links[cid].method == "matched" and _CONFIDENCE_RANK.get(links[cid].confidence, 0) < minimum]
 
 
-def link_gate_reason(unconfirmed: list[str], matches) -> str:
-    """The reason shown on a gated item: which link, found how, and why Lena confirms it first."""
-    parts = [f"{matches[c].policy_id} for {c} ({', '.join(sorted(set(matches[c].evidence)))})" for c in unconfirmed]
+def link_gate_reason(unconfirmed: list[str], links: dict) -> str:
+    """The reason shown on a gated item: which link, found how, and why Lena confirms it first.
+
+    Args:
+        links: the policy link of each claim (the case facts' ``records["links"]``).
+    """
+    parts = [f"{links[c].policy_id} for {c} ({', '.join(sorted(set(links[c].evidence)))})" for c in unconfirmed]
     return ("Policy link found by one identifier only (medium confidence): " + "; ".join(parts) +
             ". The reply names car and plate, so Lena confirms the link before it goes out (D-11).")
 
 
-def assign_sub_lane(lane: str, reasons: list[str], f: ItemFacts, unconfirmed: list[str], matches,
+def assign_sub_lane(lane: str, reasons: list[str], f: Situation, unconfirmed: list[str], links: dict,
                     rules: dict) -> tuple[str, str | None]:
     """Return (lane, sub_lane) after the link gate; sub_lane is None outside review. Extends ``reasons``."""
     if unconfirmed and lane == "batch":
-        reasons.append(link_gate_reason(unconfirmed, matches))
+        reasons.append(link_gate_reason(unconfirmed, links))
         return "review", "confirm_link"
     if lane != "review":
         return lane, None
@@ -55,8 +60,8 @@ def assign_sub_lane(lane: str, reasons: list[str], f: ItemFacts, unconfirmed: li
     return lane, next(s for s in rules["lanes"]["review_sub_lanes"]["precedence"] if applies[s])
 
 
-def link_gate_flag(unconfirmed: list[str], matches) -> dict:
+def link_gate_flag(unconfirmed: list[str], links: dict) -> dict:
     """The block flag on every customer message of an item with an unconfirmed link (lifted in the app)."""
     return {"id": "LINK_UNCONFIRMED", "severity": "block", "rule": "D-11",
-            "message": "Confirm the policy link first: " + link_gate_reason(unconfirmed, matches),
+            "message": "Confirm the policy link first: " + link_gate_reason(unconfirmed, links),
             "evidence": None, "gate": True}

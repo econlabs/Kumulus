@@ -1,12 +1,13 @@
-"""Plausibility checks about who and what: the person and the car behind a claim (checks 1, 2, 5, 10)."""
+"""Plausibility checks about who and what: the person and the car behind a claim (checks 1, 2, 5, 10).
+
+They compare fields of the case facts (records, links, the brands and plates the customer named); no text is
+read here.
+"""
 
 from __future__ import annotations
 
-import re
-
 from ..linking.joins import call_checks
-from ..signals import customer_texts
-from ..util import norm_email, norm_name, norm_phone, norm_plate, osa_distance, plates_in
+from ..util import norm_email, norm_name, norm_phone, norm_plate, osa_distance
 from .entry import entry
 
 # Claim field, policy field, normaliser, and how a difference is judged (info: has an innocent explanation).
@@ -18,16 +19,17 @@ _CLAIM_VS_POLICY = [
 ]
 
 
-def claim_vs_policy(ds, g, matches) -> list[dict]:
+def claim_vs_policy(facts: dict) -> list[dict]:
     """1: what was reported on each claim against its policy. A plate one character off was misheard (info);
     a reported name, phone or e-mail that isn't the holder's may be a family member (info); a plate further
     off is a conflict."""
+    records = facts["records"]
     out = []
-    for cid in g.members:
-        pid = matches[cid].policy_id
+    for cid in facts["case"]["members"]:
+        pid = records["links"][cid].policy_id
         if not pid:
             continue
-        c, p = ds.claims[cid], ds.policies[pid]
+        c, p = records["claims"][cid], records["policies"][pid]
         for field, cf, pf, norm in _CLAIM_VS_POLICY:
             if not c.get(cf):
                 continue
@@ -44,14 +46,15 @@ def claim_vs_policy(ds, g, matches) -> list[dict]:
     return out
 
 
-def voice_vs_claim(ds, g, matches, rules) -> list[dict]:
+def voice_vs_claim(facts: dict, rules: dict) -> list[dict]:
     """2: what the voice agent captured against the claim, field by field (P13)."""
+    records = facts["records"]
     out = []
-    for cid in g.members:
-        call = ds.call_by_claim.get(cid)
+    for cid in facts["case"]["members"]:
+        call = records["calls"].get(cid)
         if not call:
             continue
-        for field, result in call_checks(call, ds.claims[cid], matches, rules).items():
+        for field, result in call_checks(call, records["claims"][cid], records["links"], rules).items():
             if result == "not captured":
                 continue
             res = {"equal": "ok", "district named differently": "info"}.get(result, "conflict")
@@ -59,37 +62,37 @@ def voice_vs_claim(ds, g, matches, rules) -> list[dict]:
     return out
 
 
-def duplicate_pairs(ds, g) -> list[dict]:
+def duplicate_pairs(facts: dict) -> list[dict]:
     """5: a merged duplicate has the same policy, event date and event type as the kept claim."""
+    case, claims = facts["case"], facts["records"]["claims"]
+    master = case["master"]
     out = []
-    kept = ds.claims[g.master]
-    for dup in g.duplicates:
-        c = ds.claims[dup]
+    kept = claims[master]
+    for dup in case["duplicates"]:
+        c = claims[dup]
         same = c["event_date"] == kept["event_date"] and c["event_type"] == kept["event_type"]
-        out.append(entry(5, "event", dup, g.master, "ok" if same else "conflict",
-                         f"{dup} and {g.master}: same policy, event date and type" if same else
-                         f"{dup} and {g.master} were merged but name different events"))
+        out.append(entry(5, "event", dup, master, "ok" if same else "conflict",
+                         f"{dup} and {master}: same policy, event date and type" if same else
+                         f"{dup} and {master} were merged but name different events"))
     return out
 
 
-def texts_vs_policy(ds, g, matches, brands: list[str], pol: dict | None) -> list[dict]:
+def texts_vs_policy(facts: dict) -> list[dict]:
     """10: a car brand or plate the customer mentions must be the policy's car (a plate one character off
-    counts as the same)."""
+    counts as the same). The brands and plates were read from the customer's texts in Stage A (mentions)."""
+    pol = facts["policy"]
     if not pol:
         return []
     out = []
     own_brand = pol["vehicle"].split()[0].lower()
     own_plate = norm_plate(pol["plate"])
-    for t in customer_texts(ds, g.members, matches):
-        if t.source == "intake":
-            continue
-        for brand in brands:
-            if re.search(rf"(?<![\w-]){re.escape(brand)}(?![\w-])", t.text, re.IGNORECASE):
-                ok = brand.lower() == own_brand
-                out.append(entry(10, "brand", brand, pol["vehicle"], "ok" if ok else "conflict",
-                                 f"{t.ref} mentions a {brand}" + ("" if ok else f"; the policy's car is a {pol['vehicle']}")))
-        for plate in plates_in(t.text):
+    for t in facts["mentions"]:
+        for brand in t["brands"]:
+            ok = brand.lower() == own_brand
+            out.append(entry(10, "brand", brand, pol["vehicle"], "ok" if ok else "conflict",
+                             f"{t['ref']} mentions a {brand}" + ("" if ok else f"; the policy's car is a {pol['vehicle']}")))
+        for plate in t["plates"]:
             ok = osa_distance(plate, own_plate) <= 1
             out.append(entry(10, "plate", plate, pol["plate"], "ok" if ok else "conflict",
-                             f"{t.ref} mentions plate {plate}" + ("" if ok else f"; the policy's is {pol['plate']}")))
+                             f"{t['ref']} mentions plate {plate}" + ("" if ok else f"; the policy's is {pol['plate']}")))
     return out

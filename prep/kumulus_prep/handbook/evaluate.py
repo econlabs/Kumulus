@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from .amounts import known_amounts
 from .covers import cover, deductible, items_inside, mobility
 from .ledger import LEDGER, STATUSES, Ledger
 from .r1_to_r4 import r1_cover_and_amounts, r2_injury, r3_repair_approval, r4_duplicates
@@ -10,7 +9,8 @@ from .r5_to_r7 import r5_do_not_drive, r6_assessment, r7_reply
 
 
 def evaluate(item: dict, rules: dict) -> list[dict]:
-    """The 11 ledger entries of one work item (as exported: ``policy`` is the plain policy dict).
+    """The 11 ledger entries of one work item (as exported: ``policy`` is the plain policy dict, ``facts`` the
+    case facts as JSON).
 
     Raises:
         AssertionError: a rule was skipped or evaluated twice (every rule must be evaluated exactly once).
@@ -19,7 +19,8 @@ def evaluate(item: dict, rules: dict) -> list[dict]:
     sig, cov, pol = item["signals"], item["coverage_check"], item.get("policy") or {}
     pid = pol.get("policy_id")
     dl = {d["kind"]: d for d in item["deadlines"]}
-    amounts = known_amounts(item)
+    facts = item["facts"]
+    amounts = facts["amounts"]   # every amount the data states (facts/amounts.py)
     L = Ledger(item)
 
     # The cover section, then R1 to R7, in the order of LEDGER.
@@ -32,7 +33,7 @@ def evaluate(item: dict, rules: dict) -> list[dict]:
     r3_repair_approval(L, dl, T)
     r4_duplicates(L, item)
     r5_do_not_drive(L, sig)
-    r6_assessment(L, item, sig, cov, amounts, T)
+    r6_assessment(L, item, sig, cov, facts["lena"], amounts, T)
     r7_reply(L, sig, dl)
 
     order = [r for r, _, _ in LEDGER]
