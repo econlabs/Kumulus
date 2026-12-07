@@ -10,17 +10,8 @@ import { useToast } from '../components/Toast';
 import { useClockStore } from '../state/clock';
 import { formatTime, toMin } from '../domain/time';
 import { useData } from '../data/context';
+import { saveFile } from '../util/files';
 import styles from './MyWorkMenu.module.css';
-
-/** Save a blob under a file name (a temporary link; nothing leaves the browser). */
-function saveFile(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
-}
 
 export function MyWorkMenu() {
   const { client, info, reopened } = useDb();
