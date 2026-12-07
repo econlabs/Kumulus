@@ -5,6 +5,7 @@
  */
 import { useMemo } from 'react';
 import { useData } from '../../data/context';
+import { useDb } from '../../db/context';
 import { useOverview } from '../../state/useOverview';
 import { useClock } from '../../state/useClock';
 import { HeroLine } from './HeroLine';
@@ -20,8 +21,9 @@ export function OverviewPage() {
   const { data } = useData();
   const o = useOverview();
   const { now } = useClock();
-  // Answer once is recorded in workspace.db from M5 on; until then no type is answered.
-  const answered = useMemo(() => new Set<string>(), []);
+  // The question types Lena answered once (workspace.db).
+  const { workspace } = useDb();
+  const answered = useMemo(() => new Set(workspace.answers.keys()), [workspace.answers]);
   return (
     <div className={styles.grid}>
       <h1 className="visually-hidden">Overview</h1>
