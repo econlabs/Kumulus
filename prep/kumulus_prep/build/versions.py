@@ -1,6 +1,6 @@
 """Schema and data version of the JSON (SPEC P1).
 
-``schema_version`` is the version of the data contract (docs/spec-drafts/src/types.ts); the app refuses a
+``schema_version`` is the version of the data contract (web/src/domain/types.ts); the app refuses a
 document with a schema it doesn't know. ``data_version`` identifies the data the app shows: the first 12 hex
 characters of a SHA-256 over every imported file (as recorded in import_log), the rules (rules.json merged
 with config.yaml), every readings file and the Claude answers. Lena's saved work is keyed by it, so new data

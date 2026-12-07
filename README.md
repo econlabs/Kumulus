@@ -10,8 +10,8 @@ The assignment is in [`docs/assignment.md`](docs/assignment.md). How the app is 
 
 | Part | State |
 |---|---|
-| Python pipeline `prep/` | Done. 23 tests. Turns the claims export into one JSON file for the app. |
-| Web app `web/` | Specified in `SPEC.md`; build next. |
+| Python pipeline `prep/` | Done (M2). 67 tests. Turns the claims export into `kumulus.db` and one JSON file for the app, and reads Lena's work back in (`--workspace`). |
+| Web app `web/` | In progress (M3): domain code with 44 tests on the real data; screens next. |
 | Hosting | GitHub Pages once the repository is public (SPEC section 6). |
 | Memo and work log | After the app. |
 
@@ -19,7 +19,7 @@ The assignment is in [`docs/assignment.md`](docs/assignment.md). How the app is 
 
 ```
 270 claims -> 249 work items (21 duplicates merged, 69 policies linked, 11 orphan messages linked)
-Lanes: today 3, overdue 13, review 103, safety 21, batch 69, follow_up 14, no_action 26
+Lanes: today 3, safety 41, overdue 13, batch 58, review 94, follow_up 22, no_action 18
 Deadlines today: 12:00 repair approval, 17:12 Personenschaden handover, 23:59 rental extension
 All 213 pending AI drafts break at least one handbook rule; the suggested replies pass every check.
 ```
@@ -30,8 +30,8 @@ All 213 pending AI drafts break at least one handbook rule; the suggested replie
 |---|---|
 | `data/` | The case files as received: claims export, raw upload, handbook |
 | `prep/` | Python pipeline `kumulus_prep` and its rules (`prep/rules.json`) |
-| `web/` | Static React app (planned) |
-| `docs/` | Assignment, handbook text, verified code drafts for the spec |
+| `web/` | Static React app: domain code in `web/src/domain/`, tests in `web/tests/` |
+| `docs/` | Assignment and handbook text |
 | `.github/workflows/` | CI: pipeline tests and data build on every push |
 
 ## Run the pipeline
@@ -44,6 +44,16 @@ python -m pytest -q
 ```
 
 `prep/README.md` explains each step, the lanes, the JSON and how to change the rules.
+
+## Run the app
+
+```bash
+cd web
+npm install
+npm run data     # runs the pipeline and copies kumulus_data.json and kumulus.db to public/data/
+npm run dev      # http://localhost:5173
+npm test         # domain tests on the real data
+```
 
 ## Built with
 
