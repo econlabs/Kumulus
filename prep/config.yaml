@@ -53,3 +53,7 @@ decisions:
 
   # --- measuring the tool (SPEC 13) -----------------------------------------------------------------------------
   one_number_target_pct: 95                # the target for the one number in production, named in the memo
+
+  # --- the storm's places (F11, I26) ----------------------------------------------------------------------------
+  on_site_assessment_min_cars: 10          # this many storm cars at one address: the Overview proposes one Dekra
+                                           # visit on site for all of them (a proposal for the team lead, not a step)

@@ -596,6 +596,7 @@ export interface Thresholds {
   photos_complete_min: number;
   batch_min_link_confidence: string;
   one_number_target_pct: number;           // SPEC 13: the target for the one number in production
+  on_site_assessment_min_cars: number;     // F11, I26: storm cars at one address that make an on-site visit worth proposing
 }
 
 export interface KumulusData {

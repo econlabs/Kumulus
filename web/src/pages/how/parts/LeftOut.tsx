@@ -8,6 +8,7 @@ const LEFT_OUT: [string, string][] = [
   ['Live data and integration', 'The case gives an export. A new export is a new run of the pipeline, and the app shows what changed.'],
   ['A view for the team lead', 'The rental extension goes to the team lead as a prepared request; approving it happens in their own tool.'],
   ['A language model in the app', "Determinism, cost, data protection, and the case's own question about autonomy. The AI's reading and Claude's texts are files that pass the same checks."],
+  ['Grouping the list by channel, cover or district', "Each groups the list without changing what Lena does next: the reply channel is chosen per case, Teilkasko and Vollkasko both pay for hail, and a district is not a task. They are filters now. The one place that matters, 31 storm cars at one address, is named on the Overview (I26)."],
   ['Dark mode and a phone layout', 'Lena works on a laptop. The app works on a phone, but is not designed for it.'],
 ];
 

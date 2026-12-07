@@ -1,8 +1,8 @@
 /** The work plan (SPEC 3, 10): steps, the pull into step 1, sorting, grouping tabs and deadline alerts. */
 import { describe, expect, it } from 'vitest';
-import { STEP_ORDER, hasUnconfirmedLink, stepOf, workPlan } from '../src/domain/steps';
+import { STEP_ORDER, dueOf, hasUnconfirmedLink, stepOf, workPlan } from '../src/domain/steps';
 import { comparator } from '../src/domain/sorting';
-import { GROUP_TABS, groupItems } from '../src/domain/grouping';
+import { GROUP_TABS, groupItems, inTab, isGroupBy, sortFor } from '../src/domain/grouping';
 import { deadlineAlerts, hardDeadlinesToday, nextHardDeadline } from '../src/domain/alerts';
 import { formatTime } from '../src/domain/time';
 import { clockAt, loadData } from './support/data';
@@ -73,15 +73,26 @@ describe('grouping tabs', () => {
     expect(sizes('due')).toEqual({ overdue: 21, later_today: 131, tomorrow: 60, none: 37 });
   });
 
-  it('groups by channel, coverage and location', () => {
-    expect(sizes('channel')).toEqual({ app: 157, email: 53, whatsapp: 26, sms: 13 });
-    expect(sizes('coverage')).toEqual({ Teilkasko: 108, Vollkasko: 112, Haftpflicht: 29 });
-    expect(Object.entries(sizes('location')).slice(0, 3)).toEqual([['Riem', 41], ['Isarvorstadt', 27], ['Sendling', 23]]);
+  it('has three tabs: work plan, due and questions (I26)', () => {
+    expect(GROUP_TABS.map((t) => t.title)).toEqual(['Work plan', 'Due', 'Questions']);
+    expect(isGroupBy('channel')).toBe(false);
   });
 
-  it('puts the most frequent question first', () => {
+  it('sorts Due by deadline whatever the chosen sort: the most overdue first', () => {
+    const overdue = groupItems(items, 'due', 'urgency', at0745, plan).find((g) => g.id === 'overdue')!;
+    const due = overdue.items.map((it) => dueOf(it)!);
+    expect(due.every((d, i) => i === 0 || due[i - 1]! <= d)).toBe(true);
+    expect(overdue.items[0]?.id).toBe('KS-26-106590');
+    // The work plan keeps the urgency order: the hard deadline of step 1 still leads the step.
+    expect(sortFor('plan', 'urgency')).toBe('urgency');
+  });
+
+  it('lists only items with an open question under Questions, the most frequent first', () => {
     const q = groupItems(items, 'question', 'urgency', at0745, plan, { questionLabels: labels });
     expect([q[0]?.title, q[0]?.items.length]).toEqual(['Please call me', 26]);
+    expect(q.some((g) => g.id === 'none')).toBe(false);
+    expect(q.every((g) => g.items.every((it) => it.open_questions.length > 0))).toBe(true);
+    expect(new Set(q.flatMap((g) => g.items.map((it) => it.id))).size).toBe(items.filter((it) => inTab(it, 'question')).length);
   });
 });
 

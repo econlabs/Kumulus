@@ -44,7 +44,7 @@ export function OverviewPage() {
         <FrequentQuestions clusters={data.summary.question_clusters} answered={answered} />
       </div>
       <div className={styles.side}>
-        <Coverage o={o} />
+        <Coverage o={o} data={data} />
         <AiDrafts data={data} />
       </div>
     </div>

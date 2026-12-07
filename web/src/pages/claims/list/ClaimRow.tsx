@@ -5,6 +5,7 @@
  */
 import { Link } from 'react-router';
 import type { RowInfo } from '../useClaimsList';
+import type { Step } from '../../../domain/steps';
 import { countdown, formatDue } from '../../../domain/time';
 import { ChannelIcon, RuleBadge, StatusLabel, linkLabel, replyLabel, rulesIn } from '../format';
 import styles from './ClaimTable.module.css';
@@ -19,9 +20,11 @@ interface ClaimRowProps {
   selectable: boolean;
   /** The list's filters, kept when the case opens. */
   search: string;
+  /** The row's work-plan step, shown as "Step 3" outside the work-plan tab (I26). */
+  step?: Step;
 }
 
-export function ClaimRow({ row, now, dueNowWindow, selected, open, onSelect, selectable, search }: ClaimRowProps) {
+export function ClaimRow({ row, now, dueNowWindow, selected, open, onSelect, selectable, search, step }: ClaimRowProps) {
   const { it, status, done, nextDue } = row;
   const link = linkLabel(it);
   const reply = replyLabel(row.reply);
@@ -51,6 +54,11 @@ export function ClaimRow({ row, now, dueNowWindow, selected, open, onSelect, sel
         </Link>
         <span className={styles.ids}>
           {it.id}
+          {step && (
+            <span className={styles.chip} title={`Work plan: ${step.n} ${step.title}`}>
+              Step {step.n}
+            </span>
+          )}
           {it.duplicate_claim_ids.length > 0 && <span className={styles.chip}>+{it.duplicate_claim_ids.length} merged</span>}
           {row.hold && <span className={styles.chip}>on hold</span>}
           {row.excluded && !done && <span className={styles.chip}>out of the batch</span>}

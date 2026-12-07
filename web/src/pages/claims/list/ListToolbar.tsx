@@ -52,16 +52,23 @@ export const ListToolbar = forwardRef<HTMLInputElement, ListToolbarProps>(functi
           <kbd aria-hidden="true">/</kbd>
         </label>
         <FilterMenu />
-        <label className={styles.sort}>
-          Sort
-          <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} title={SORTS.find((s) => s.id === sort)?.explain}>
-            {SORTS.map((s) => (
-              <option key={s.id} value={s.id} title={s.explain}>
-                {s.title}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!mode && group === 'due' ? (
+          // Due is a list by deadline: within each group the earliest deadline comes first (I26).
+          <span className={styles.sortNote} title="Within each group the earliest deadline comes first; the most overdue on top.">
+            Sorted by due time
+          </span>
+        ) : (
+          <label className={styles.sort}>
+            Sort
+            <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} title={SORTS.find((s) => s.id === sort)?.explain}>
+              {SORTS.map((s) => (
+                <option key={s.id} value={s.id} title={s.explain}>
+                  {s.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className={styles.check}>
           <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />
           Show done

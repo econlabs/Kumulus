@@ -99,3 +99,26 @@ test('the line between list and case can be dragged, moved with the keyboard and
   await expect(handle).toHaveAttribute('aria-valuenow', '40');
   expect(errors).toEqual([]);
 });
+
+test('three tabs; Due sorts by deadline; the Overview opens the cases at the storm place', async ({ page }) => {
+  const errors = consoleErrors(page);
+  await open(page, 'claims');
+  const tabs = page.getByRole('tablist', { name: 'Group by' }).getByRole('tab');
+  await expect(tabs).toHaveText(['Work plan', 'Due', 'Questions']);
+  // Due: the list is by deadline, so the most overdue case leads the overdue group, and the sort menu gives way.
+  await tabs.filter({ hasText: 'Due' }).click();
+  await expect(page.getByText('Sorted by due time')).toBeVisible();
+  const overdue = page.getByRole('rowgroup', { name: 'Overdue' });
+  await expect(overdue.getByRole('row').nth(1)).toContainText('Andrea Eder');
+  await expect(overdue.getByRole('row').nth(1)).toContainText('Step 3');
+  // Questions: only cases with an open question, so no "No open question" group.
+  await tabs.filter({ hasText: 'Questions' }).click();
+  await expect(page.getByRole('rowgroup', { name: 'Please call me' })).toBeVisible();
+  await expect(page.getByRole('rowgroup', { name: 'No open question' })).toHaveCount(0);
+  await tabs.filter({ hasText: 'Work plan' }).click();
+  // The Overview names the place with many storm cars and opens exactly its cases.
+  await open(page, '');
+  await page.getByRole('link', { name: 'Show the 31 cases' }).click();
+  await expect(page.getByText('31 of 249 work items')).toBeVisible();
+  expect(errors).toEqual([]);
+});

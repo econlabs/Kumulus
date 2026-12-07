@@ -1,22 +1,32 @@
 /**
- * The grouping tabs of the Claims list (SPEC 10.1, decision D2): work plan, due, question, channel, coverage,
- * location. Only the question tab lets an item sit in several groups.
+ * The grouping tabs of the Claims list (SPEC 10.1, decision D2 as revised by I26): work plan, due and questions.
+ *
+ * A tab earns its place only if its groups change what Lena does next: the work plan is the order of the morning,
+ * Due is the safety net for deadlines, and Questions lets her answer one question once for every customer who
+ * asked it. Channel, cover and district change nothing she does; they are filters (filters.ts), not tabs.
+ * Only the questions tab lets an item sit in several groups, and it lists only items with an open question.
  */
-import type { ReplyChannel, WorkItem } from './types';
+import type { WorkItem } from './types';
 import { DUE_BUCKET_RANK, dueBucket, dueBuckets, type Clock } from './time';
 import { STEP_RANK, dueOf, stepById, stepOf, type MetCheck, type Step, type StepId } from './steps';
 import { comparator, type SortBy } from './sorting';
 
-export type GroupBy = 'plan' | 'due' | 'question' | 'channel' | 'coverage' | 'location';
+export type GroupBy = 'plan' | 'due' | 'question';
 
 export const GROUP_TABS: { id: GroupBy; title: string }[] = [
   { id: 'plan', title: 'Work plan' },
   { id: 'due', title: 'Due' },
-  { id: 'question', title: 'Question' },
-  { id: 'channel', title: 'Channel' },
-  { id: 'coverage', title: 'Coverage' },
-  { id: 'location', title: 'Location' },
+  { id: 'question', title: 'Questions' },
 ];
+
+/** True for a tab id this version of the app knows (an old preference may hold a tab that was dropped). */
+export const isGroupBy = (id: unknown): id is GroupBy => GROUP_TABS.some((t) => t.id === id);
+
+/** Whether an item appears in a tab at all: the questions tab lists only items with an open question. */
+export const inTab = (it: WorkItem, by: GroupBy): boolean => by !== 'question' || it.open_questions.length > 0;
+
+/** The sort a tab really uses: Due is a list by deadline, so it always sorts by due time (I26). */
+export const sortFor = (by: GroupBy, sort: SortBy): SortBy => (by === 'due' ? 'due' : sort);
 
 export interface Group {
   id: string;
@@ -24,16 +34,6 @@ export interface Group {
   hint?: string;
   items: WorkItem[];
 }
-
-const CHANNEL_TITLES: Record<ReplyChannel, string> = {
-  app: 'Kumulus app',
-  email: 'Email',
-  whatsapp: 'WhatsApp',
-  sms: 'SMS (voice claims)',
-};
-
-/** Coverage groups in their order; Haftpflicht last, because it is the "not covered" group. */
-const COVERAGE_ORDER = ['Teilkasko', 'Vollkasko', 'Haftpflicht'];
 
 /** The district as the pipeline names it (aliases merged, P13). */
 export const districtOf = (it: WorkItem): string => it.district || 'Unknown';
@@ -49,13 +49,7 @@ function keysOf(it: WorkItem, by: GroupBy, clock: Clock, isMet?: MetCheck): stri
     case 'due':
       return [dueBucket(dueOf(it), clock)];
     case 'question':
-      return it.open_questions.length ? [...new Set(it.open_questions.map((q) => q.id))] : ['none'];
-    case 'channel':
-      return [it.reply_channel];
-    case 'coverage':
-      return [it.coverage_check.coverage];
-    case 'location':
-      return [districtOf(it)];
+      return [...new Set(it.open_questions.map((q) => q.id))];
   }
 }
 
@@ -70,17 +64,11 @@ function titleOf(by: GroupBy, id: string, plan: Step[], clock: Clock, questionLa
     case 'due':
       return dueBuckets(clock.dueNowWindow).find((b) => b.id === id)?.title ?? id;
     case 'question':
-      return id === 'none' ? 'No open question' : (questionLabels[id] ?? id);
-    case 'channel':
-      return CHANNEL_TITLES[id as ReplyChannel] ?? id;
-    case 'coverage':
-      return id === 'Haftpflicht' ? 'Haftpflicht (own car not covered)' : id;
-    case 'location':
-      return id;
+      return questionLabels[id] ?? id;
   }
 }
 
-/** Group and sort the items for one tab. */
+/** Group and sort the items for one tab. Items that don't belong to the tab (inTab) are left out. */
 export function groupItems(
   items: WorkItem[],
   by: GroupBy,
@@ -98,6 +86,7 @@ export function groupItems(
 ): Group[] {
   const buckets = new Map<string, WorkItem[]>();
   for (const it of items) {
+    if (!inTab(it, by)) continue;
     const pulled = stepOf(it, clock, opts.isMet) === 'today';
     const keys = opts.onHold?.(it) && !pulled ? [ON_HOLD_GROUP] : keysOf(it, by, clock, opts.isMet);
     for (const k of keys) {
@@ -106,7 +95,7 @@ export function groupItems(
       buckets.set(k, list);
     }
   }
-  const cmp = comparator(sort, clock, opts.isDone, opts.isMet);
+  const cmp = comparator(sortFor(by, sort), clock, opts.isDone, opts.isMet);
   const groups: Group[] = [...buckets].map(([id, list]) => ({
     id,
     title: titleOf(by, id, plan, clock, opts.questionLabels ?? {}),
@@ -117,11 +106,7 @@ export function groupItems(
       ? (g) => STEP_RANK.get(g.id as StepId) ?? 99
       : by === 'due'
         ? (g) => DUE_BUCKET_RANK[g.id as keyof typeof DUE_BUCKET_RANK]
-        : by === 'coverage'
-          ? (g) => COVERAGE_ORDER.indexOf(g.id)
-          : by === 'question'
-            ? (g) => (g.id === 'none' ? Number.MAX_SAFE_INTEGER : -g.items.length)
-            : (g) => -g.items.length; // channel, location: biggest group first
+        : (g) => -g.items.length; // questions: the most asked first
   const last = (g: Group) => (g.id === ON_HOLD_GROUP ? 1 : 0);
   return groups.sort((a, b) => last(a) - last(b) || order(a) - order(b) || a.title.localeCompare(b.title));
 }

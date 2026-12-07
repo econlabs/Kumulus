@@ -1,5 +1,7 @@
 /**
- * The filter menu (10.4): status, tags, channel and coverage, each a set of checkboxes. Filters live in the URL, so
+ * The filter menu (10.4): status, reply channel, cover, district and tags, each a set of checkboxes. Channel, cover
+ * and district were grouping tabs until I26; they describe a case but don't change what Lena does, so they narrow
+ * the list here instead. Filters live in the URL, so
  * a filtered list can be linked and the browser's back button undoes a filter.
  */
 import { Popover } from 'radix-ui';
@@ -8,6 +10,7 @@ import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { useData } from '../../../data/context';
 import { TAG_FILTERS } from '../../../domain/filters';
+import { districtOf } from '../../../domain/grouping';
 import { ROW_STATUS_LABELS } from '../../../domain/caseState';
 import { channelLabel } from '../../../copy/channels';
 import { WithTerms } from '../../../components/WithTerms';
@@ -31,6 +34,7 @@ export function FilterMenu() {
       tags: byCount(data.work_items.flatMap((it) => it.tags)).filter((t) => !covered(t)),
       channels: byCount(data.work_items.map((it) => it.reply_channel)),
       covers: byCount(data.work_items.map((it) => it.coverage_check.coverage)),
+      districts: byCount(data.work_items.map(districtOf)),
     };
   }, [data]);
 
@@ -42,7 +46,7 @@ export function FilterMenu() {
     [...rest, ...(on ? [value] : [])].forEach((v) => next.append(key, v));
     setParams(next);
   };
-  const active = ['status', 'tag', 'channel', 'coverage'].reduce((n, k) => n + values(k).length, 0);
+  const active = ['status', 'tag', 'channel', 'coverage', 'district'].reduce((n, k) => n + values(k).length, 0);
 
   // One set of checkboxes; German terms in a label get their glossary tooltip.
   const group = (key: string, title: string, choices: [value: string, label: string][]) => (
@@ -72,6 +76,7 @@ export function FilterMenu() {
             {group('channel', 'Reply channel', options.channels.map((c) => [c, channelLabel(c)]))}
             {group('coverage', 'Cover', options.covers.map((c) => [c, c]))}
           </div>
+          {group('district', 'District', options.districts.map((d) => [d, d]))}
           {group('tag', 'Tags', [
             ...Object.entries(TAG_FILTERS).map(([id, t]): [string, string] => [id, t.label]),
             ...options.tags.map((t): [string, string] => [t, t]),

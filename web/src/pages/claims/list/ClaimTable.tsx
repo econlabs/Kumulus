@@ -7,7 +7,9 @@ import { useLocation, useNavigate } from 'react-router';
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import type { ClaimsList, RowInfo } from '../useClaimsList';
 import { useClaimsPrefs } from '../../../state/claimsPrefs';
+import { useData } from '../../../data/context';
 import { ON_HOLD_GROUP } from '../../../domain/grouping';
+import { stepById } from '../../../domain/steps';
 import type { Group } from '../../../domain/grouping';
 import { ClaimRow } from './ClaimRow';
 import styles from './ClaimTable.module.css';
@@ -27,13 +29,17 @@ interface ClaimTableProps {
   selectNoun?: string;
   /** A group to scroll to the top of the list (the question type being answered, 12.2). */
   focusGroup?: string | null;
+  /** Shows each row's work-plan step: on in every grouping but the work plan, so the urgency order stays readable (I26). */
+  showStep?: boolean;
 }
 
 const readyOnly = (row: RowInfo) => row.status === 'ready';
 
 export function ClaimTable({
   list, openId, now, dueNowWindow, selection, onSelect, groupAction, canSelect = readyOnly, selectNoun = 'ready', focusGroup = null,
+  showStep = false,
 }: ClaimTableProps) {
+  const { plan } = useData();
   const navigate = useNavigate();
   const tableRef = useRef<HTMLDivElement>(null);
   // Bring the group in focus to the top of the list when it changes (not on every recount).
@@ -110,6 +116,7 @@ export function ClaimTable({
                   open={row.it.id === openId}
                   onSelect={(sel) => onSelect([row.it.id], sel)}
                   search={search}
+                  step={showStep ? stepById(plan, row.step) : undefined}
                 />
               ))}
           </div>
