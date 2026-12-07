@@ -1,12 +1,15 @@
 /**
- * The handbook rules of a case (11.1, 2; P15): every rule of the handbook, checked by the pipeline for this case,
- * grouped by what it means for Lena: violated (something breaks the rule), to do (the rule asks her to act), fine
- * (checked and in order) and doesn't apply. One heading per group instead of a status word on every line (Max, 7 Dec).
+ * The handbook rules of a case (11.1, 2; P15, I31): every rule of the handbook, checked by the pipeline for this case,
+ * grouped by what it means for the case: to do (the rule asks Lena to act), fine (checked and in order) and doesn't
+ * apply. The groups show the rule's own result for the case (case_status); a pending AI draft that breaks a rule is
+ * named at the reply, where it would go out (Max, 7 Dec: a red "violated" above a reply that is ready was the draft's).
+ * Evidence, so it folds under the work; folded it counts the groups.
  */
-import { CircleCheck, OctagonAlert, TriangleAlert } from 'lucide-react';
+import { CircleCheck, TriangleAlert } from 'lucide-react';
 import type { WorkItem } from '../../../domain/types';
 import { RuleBadge } from '../format';
 import { WithTerms } from '../../../components/WithTerms';
+import { Fold } from './Fold';
 import styles from './RuleChecks.module.css';
 
 type Check = WorkItem['rule_checks'][number];
@@ -15,35 +18,17 @@ type Check = WorkItem['rule_checks'][number];
 const nameOf = (r: Check): string => (r.title.startsWith(`${r.rule} `) ? r.title.slice(r.rule.length + 1) : r.title);
 
 export function RuleChecks({ it }: { it: WorkItem }) {
-  const by = (status: Check['status']) => it.rule_checks.filter((r) => r.status === status);
-  const violated = by('violation');
+  const by = (status: Check['case_status']) => it.rule_checks.filter((r) => r.case_status === status);
   const todo = by('action');
   const fine = by('ok');
   const none = by('not_applicable');
+  const summary = [
+    todo.length ? `${todo.length} to do` : null,
+    fine.length ? `${fine.length} fine` : null,
+    none.length ? `${none.length} don't apply` : null,
+  ].filter(Boolean).join(' · ');
   return (
-    <section className={styles.rules} aria-labelledby="rules-title">
-      <div>
-        <h3 id="rules-title" className={styles.title}>
-          Handbook rules
-        </h3>
-        <p className={styles.lead}>Every rule of the handbook, checked for this case.</p>
-      </div>
-
-      {violated.length > 0 && (
-        <div className={`${styles.group} ${styles.violated}`}>
-          <p className={styles.head}>
-            <OctagonAlert size={18} aria-hidden="true" /> Violated ({violated.length})
-          </p>
-          <ul>
-            {violated.map((r) => (
-              <li key={r.rule}>
-                <RuleBadge rule={r.rule} /> <WithTerms text={r.why} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
+    <Fold id="rules" title="Handbook rules" summary={summary}>
       {todo.length > 0 && (
         <div className={`${styles.group} ${styles.todo}`}>
           <p className={styles.head}>
@@ -52,7 +37,7 @@ export function RuleChecks({ it }: { it: WorkItem }) {
           <ul>
             {todo.map((r) => (
               <li key={r.rule}>
-                <RuleBadge rule={r.rule} /> <WithTerms text={r.why} />
+                <RuleBadge rule={r.rule} /> <WithTerms text={r.case_why} />
               </li>
             ))}
           </ul>
@@ -66,7 +51,7 @@ export function RuleChecks({ it }: { it: WorkItem }) {
           </p>
           <ul>
             {fine.map((r) => (
-              <li key={r.rule} title={r.why}>
+              <li key={r.rule} title={r.case_why}>
                 <RuleBadge rule={r.rule} /> <WithTerms text={nameOf(r)} />
               </li>
             ))}
@@ -79,6 +64,6 @@ export function RuleChecks({ it }: { it: WorkItem }) {
           Doesn&apos;t apply to this case ({none.length}): {none.map((r) => `${r.rule} ${nameOf(r)}`).join(' · ')}
         </p>
       )}
-    </section>
+    </Fold>
   );
 }

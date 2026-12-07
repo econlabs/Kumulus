@@ -14,12 +14,20 @@ export type Team = 'personenschaden' | 'workshop' | 'team_lead' | 'dekra';
 /** The pipeline's internal recipients as workspace teams (app_internal.to_team). */
 const TEAM_OF: Record<string, Team> = { personenschaden_team: 'personenschaden', workshop: 'workshop', team_lead: 'team_lead' };
 
+/** Who a prepared internal message goes to, as the case view and the history name them. */
+export const TEAM_NAME: Record<Team, string> = {
+  personenschaden: 'the Personenschaden team',
+  workshop: 'the workshop',
+  team_lead: 'the team lead',
+  dekra: 'Dekra',
+};
+
 /** Every prepared message to another party reads "Send to …" (Max, 7 Dec); the dialog shows what goes out. */
 const HANDOVER_LABEL: Record<Team, string> = {
-  personenschaden: 'Send to the Personenschaden team',
-  workshop: 'Send to the workshop',
-  team_lead: 'Send to the team lead',
-  dekra: 'Send to Dekra',
+  personenschaden: `Send to ${TEAM_NAME.personenschaden}`,
+  workshop: `Send to ${TEAM_NAME.workshop}`,
+  team_lead: `Send to ${TEAM_NAME.team_lead}`,
+  dekra: `Send to ${TEAM_NAME.dekra}`,
 };
 
 export interface HandoverButton {

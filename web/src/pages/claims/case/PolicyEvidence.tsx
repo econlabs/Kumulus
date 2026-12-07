@@ -1,20 +1,26 @@
 /**
  * Policy, linking and documents (11.1, 6): the policy's fields, how the tool linked each claim (points per
- * identifier, score, confidence, the runner-up, a misheard plate), and the documents by type. Open by default when
- * the tool made the link.
+ * identifier, score, confidence, the runner-up, a misheard plate), and the documents by type. Evidence, so it folds
+ * like the others (I31); folded it names the policy, how it was linked and how many files came. A link to confirm
+ * names its evidence in the required actions already.
  */
 import type { WorkItem } from '../../../domain/types';
 import { WithTerms } from '../../../components/WithTerms';
+import { Fold } from './Fold';
 import styles from './PolicyEvidence.module.css';
 
 export function PolicyEvidence({ it }: { it: WorkItem }) {
-  const toolLinked = Object.values(it.policy_matches).some((m) => m.method === 'matched');
+  const master = it.policy_matches[it.master_claim_id];
   const pol = it.policy;
   const docs = it.signals.docs;
   const attachments = it.timeline.flatMap((e) => (e.kind === 'message' ? e.attachments.map((a) => ({ ...a, at: e.at })) : []));
+  const summary = [
+    pol?.policy_id ?? 'No policy',
+    master?.method === 'export' ? 'from the export' : master?.method === 'matched' ? `linked by the tool, ${master.confidence}` : null,
+    `${attachments.length} file${attachments.length === 1 ? '' : 's'}`,
+  ].filter(Boolean).join(' · ');
   return (
-    <details className={styles.details} open={toolLinked}>
-      <summary className={styles.summary}>Policy, linking and documents</summary>
+    <Fold id="policy" title="Policy, linking and documents" summary={summary}>
       {pol ? (
         <dl className={styles.fields}>
           <dt>Holder</dt>
@@ -97,6 +103,6 @@ export function PolicyEvidence({ it }: { it: WorkItem }) {
           </ul>
         )}
       </div>
-    </details>
+    </Fold>
   );
 }

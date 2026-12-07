@@ -1,17 +1,3 @@
-.why {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.title {
-  font-size: 18px;
-}
-
-.lead {
-  font-size: var(--size-label);
-  color: var(--ink-2);
-}
-
 .reasons,
 .questions ul {
   display: grid;

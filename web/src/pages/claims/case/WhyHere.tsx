@@ -1,25 +1,22 @@
 /**
- * The case summary (11.1, 2): why the case is on Lena's list today, in the pipeline's words with their rule badges,
- * and the customer's open questions in their own words. The work-plan step is named in the subtitle only; the
- * heading says what the section is (Max, 7 Dec). What the handbook requires follows in RuleChecks.
+ * Why the case is here (11.1, 2; I31): the pipeline's reasons with their rule badges and the customer's open questions
+ * in their own words. Evidence, so it folds under the work; folded it names the step of the work plan.
  */
 import type { WorkItem } from '../../../domain/types';
 import type { Step } from '../../../domain/steps';
 import { RuleBadge, rulesIn } from '../format';
 import { WithTerms } from '../../../components/WithTerms';
+import { Fold } from './Fold';
 import styles from './WhyHere.module.css';
 
 export function WhyHere({ it, step }: { it: WorkItem; step: Step }) {
+  const questions = it.open_questions.length;
   return (
-    <section className={styles.why} aria-labelledby="why-title">
-      <div>
-        <h3 id="why-title" className={styles.title}>
-          Case summary
-        </h3>
-        <p className={styles.lead}>
-          Why this case is on your list today. In the work plan: step {step.n}, {step.title}.
-        </p>
-      </div>
+    <Fold
+      id="why"
+      title="Why it's here"
+      summary={`Step ${step.n}, ${step.title}${questions ? ` · ${questions} open question${questions > 1 ? 's' : ''}` : ''}`}
+    >
       <ul className={styles.reasons}>
         {it.reasons.map((r) => (
           <li key={r}>
@@ -42,6 +39,6 @@ export function WhyHere({ it, step }: { it: WorkItem; step: Step }) {
           </ul>
         </div>
       )}
-    </section>
+    </Fold>
   );
 }

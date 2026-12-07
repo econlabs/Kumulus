@@ -1,12 +1,15 @@
 /**
  * The history of the case (11.1, 5): messages, calls and AI drafts from the export, and what Lena sent from this
  * app, in time order. Inbound on the left, outbound on the right. Under every inbound text, one line says what the
- * AI read in it (P17), or that it wasn't read and Lena should read it herself.
+ * AI read in it (P17), or that it wasn't read and Lena should read it herself. Evidence, so it folds under the work
+ * (I31); folded it counts the messages and calls and names the last one's time.
  */
 import { useState } from 'react';
 import type { CallEvent, MessageEvent, Reading, WorkItem } from '../../../domain/types';
 import type { WorkspaceView } from '../../../domain/workspace';
 import { formatDueShort, toMin } from '../../../domain/time';
+import { TEAM_NAME, type Team } from '../../../domain/caseButtons';
+import { Fold } from './Fold';
 import styles from './History.module.css';
 
 type Entry =
@@ -36,11 +39,17 @@ export function History({ it, ws, now }: { it: WorkItem; ws: WorkspaceView; now:
     ...ws.handovers.filter((h) => h.itemId === it.id && h.at <= now).map((h) => ({ kind: 'handover' as const, at: h.at, id: h.id, team: h.toTeam, body: h.body })),
   ].sort((a, b) => a.at - b.at);
 
+  const calls = entries.filter((x) => x.kind === 'call').length;
+  const messages = entries.length - calls;
+  const last = entries.at(-1);
+  const summary = [
+    `${messages} message${messages === 1 ? '' : 's'}`,
+    calls ? `${calls} call${calls === 1 ? '' : 's'}` : null,
+    last ? `last ${formatDueShort(last.at, now)}` : null,
+  ].filter(Boolean).join(' · ');
+
   return (
-    <section className={styles.history} aria-labelledby="history-title">
-      <h3 id="history-title" className={styles.title}>
-        History
-      </h3>
+    <Fold id="history" title="History" summary={summary}>
       <ol className={styles.list}>
         {entries.map((x) => {
           if (x.kind === 'message') {
@@ -90,7 +99,7 @@ export function History({ it, ws, now }: { it: WorkItem; ws: WorkspaceView; now:
               <p className={styles.meta}>
                 {x.kind === 'lena'
                   ? `Sent by Lena (simulated) · ${x.channel === 'call' ? 'call logged' : x.channel} · to ${x.to}`
-                  : `Handover by Lena (simulated) · to ${x.team.replaceAll('_', ' ')}`}{' '}
+                  : `Sent by Lena (simulated) · to ${TEAM_NAME[x.team as Team] ?? x.team}`}{' '}
                 · {formatDueShort(x.at, now)}
               </p>
               {x.body && <p className={styles.body}>{x.body}</p>}
@@ -98,6 +107,6 @@ export function History({ it, ws, now }: { it: WorkItem; ws: WorkspaceView; now:
           );
         })}
       </ol>
-    </section>
+    </Fold>
   );
 }
