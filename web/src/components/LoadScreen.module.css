@@ -1,0 +1,29 @@
+.screen {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: var(--margin);
+}
+
+.box {
+  max-width: 560px;
+  border-top: 2px solid var(--ink);
+  padding-top: var(--space-4);
+}
+
+.mark {
+  font-size: var(--size-label);
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-bottom: var(--space-3);
+}
+
+.detail {
+  margin-top: var(--space-4);
+  color: var(--critical-text);
+}
+
+.fix {
+  margin-top: var(--space-2);
+  color: var(--ink-2);
+}
