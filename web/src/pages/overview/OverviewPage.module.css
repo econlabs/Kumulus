@@ -5,7 +5,7 @@
   grid-template-areas:
     'hero hero hero hero kpi kpi kpi kpi kpi kpi kpi kpi'
     'time time time time time time time time miss miss miss miss'
-    'plan plan plan plan plan qs qs qs qs side side side';
+    'plan plan plan plan qs qs qs qs side side side side';
   gap: 10px var(--gutter);
   align-items: stretch;
 }

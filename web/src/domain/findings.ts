@@ -5,6 +5,7 @@
  */
 import type { KumulusData, WorkItem } from './types';
 import { endOfDay, startOfDay, toMin, type Minutes } from './time';
+import { stormPlaces } from './places';
 
 export interface Findings {
   /** F1 */
@@ -48,7 +49,7 @@ export interface Findings {
   /** F10 */
   lena: KumulusData['summary']['lena_baseline'];
   /** F11: the place where most storm cars stood. */
-  biggestPlace: { place: string; count: number } | null;
+  biggestPlace: { place: string; count: number; mustNotDrive: number } | null;
 }
 
 /** The earliest R7 deadline of an item, or null. */
@@ -67,9 +68,7 @@ export function findings(data: KumulusData): Findings {
   const dues = storm.map(replyDue).filter((d): d is Minutes => d !== null).sort((a, b) => a - b);
   const notCovered = storm.filter((it) => it.coverage_check.covers_event === false);
   const safety = W.filter((it) => it.lane === 'safety');
-  const places = new Map<string, number>();
-  for (const it of storm) if (it.location) places.set(it.location, (places.get(it.location) ?? 0) + 1);
-  const [place] = [...places].sort((a, b) => b[1] - a[1]);
+  const [place] = stormPlaces(W);
   const orphanTimes = data.orphan_messages.map((o) => toMin(o.sent_at)).sort((a, b) => a - b);
 
   return {
@@ -106,6 +105,6 @@ export function findings(data: KumulusData): Findings {
     overnight: dues.filter((d) => d >= midnight).length,
     lastDue: dues.at(-1) ?? null,
     lena: s.lena_baseline,
-    biggestPlace: place ? { place: place[0], count: place[1] } : null,
+    biggestPlace: place ? { place: place.place, count: place.count, mustNotDrive: place.mustNotDrive } : null,
   };
 }

@@ -67,8 +67,10 @@ export function Findings() {
     ],
     [
       'F11',
-      f.biggestPlace ? `${f.biggestPlace.count} storm cars stood at one place: ${f.biggestPlace.place}.` : 'No place with several storm cars.',
-      'The location tab makes such clusters visible. One Dekra visit there could assess all of them: an idea for the memo, not a feature.',
+      f.biggestPlace
+        ? `${f.biggestPlace.count} storm cars stood at one place: ${f.biggestPlace.place}. ${f.biggestPlace.mustNotDrive} of them must not be driven, so they can't come to an assessment point.`
+        : 'No place with several storm cars.',
+      'One Dekra visit there could assess all of them instead of one appointment each. A decision for the team lead, made once: the Overview names the place and links to its cases; the list has a district filter, not a tab (I26).',
     ],
   ];
   return (
