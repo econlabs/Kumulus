@@ -3,7 +3,7 @@
     meta            snapshot, workday start, handler, storm, versions, config sections, source files
     rules           handbook texts, thresholds (from config.yaml), autonomy policy, lanes, cover logic, check
                     patterns and question types (P6), matching weights, reading schema, glossary (P7)
-    summary         the counts (summary.py) plus the handbook ledger totals and Lena's baseline
+    summary         the counts (summary.py), the batch criteria (batch.py), the handbook ledger totals and Lena's baseline
     deadlines       the hard deadlines and the overdue replies and payouts, by due time
     work_items      the ranked work items, each with its handbook ledger
     claims          every claim with its work item, duplicate-of and policy link
@@ -19,6 +19,7 @@ from datetime import date, datetime
 
 from .. import __version__, consistency, handbook
 from ..util import iso
+from .batch import batch_summary
 from .summary import drafts_summary, lane_summary, queue_summary, question_clusters, replies_summary
 
 # The sections of the rules the app needs: handbook texts, numbers and switches, autonomy, lanes, cover logic,
@@ -98,6 +99,7 @@ def assemble(ds, rules: dict, now: datetime, matches: dict, orphan_links: list[d
         "pending_drafts": drafts_summary(items),
         "suggested_customer_replies": replies_summary(items),
         "question_clusters": question_clusters(items, rules),
+        "batch": batch_summary(work_items, rules),
         "handbook_checks": handbook.summarize(work_items),
         "consistency": consistency.summarize(items),
         "lena_baseline": {k: history[k] for k in _BASELINE_KEYS},

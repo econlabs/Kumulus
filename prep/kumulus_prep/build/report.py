@@ -148,6 +148,15 @@ def _handbook_and_deadlines(data: dict) -> list[str]:
     return lines
 
 
+def _batch_lines(b: dict) -> list[str]:
+    """The batch criteria (SPEC 12.1): how many of the batch replies meet each one; 'all' criteria must hold for all."""
+    lines = ["", f"## The batch: {b['count']} replies", "",
+             f"- By reply channel: {b['by_channel']}.", "", "| Criterion | Holds for |", "|---|---:|"]
+    lines += [f"| {c['label']}{' (count only)' if c['kind'] == 'info' else ''} | {c['holds']} of {b['count']}"
+              f"{' **CHECK**' if c['kind'] == 'all' and c['holds'] != b['count'] else ''} |" for c in b["criteria"]]
+    return lines
+
+
 def _drafts_replies_baseline(s: dict) -> list[str]:
     """The pending AI drafts and their flags, our suggested replies, and Lena's pre-storm handling."""
     pd, lb, sr = s["pending_drafts"], s["lena_baseline"], s["suggested_customer_replies"]
@@ -161,6 +170,7 @@ def _drafts_replies_baseline(s: dict) -> list[str]:
               f"- {sr['total']} suggested customer messages; {sr['auto_send_eligible']} pass every check and are "
               f"eligible for batch approval; {sr['need_lena']} contain [[LENA]] parts or a step to do first; "
               f"{sr['with_block_flags']} carry a blocking flag (should be 0).",
+              *_batch_lines(s["batch"]),
               "", "## Lena's pre-storm handling as ground truth", "",
               f"- {lb['handled_drafts']} handled drafts: {lb['status_counts']}; sent unchanged: "
               f"{_pct(lb['unchanged_rate'])}.",

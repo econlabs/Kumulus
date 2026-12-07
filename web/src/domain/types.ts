@@ -479,6 +479,14 @@ export interface Summary {
     gated_until_link_confirmed: number;   // P10: replies waiting for Lena to confirm a policy link (D-11)
   };
   question_clusters: QuestionCluster[];
+  /** SPEC 12.1: what every reply in the batch has; kind 'all' holds for every batch item, 'info' is a count. */
+  batch: {
+    count: number;
+    by_channel: Partial<Record<ReplyChannel, number>>;
+    criteria: { id: string; kind: 'all' | 'info'; label: string; holds: number }[];
+    /** The autonomy policy would let the AI send the batch alone (rules.json "autonomy"). */
+    auto_send_allowed: boolean;
+  };
   handbook_checks: Record<RuleId, { title: string; applies: number; violation: number; action: number; ok: number; not_applicable: number }>;
   reading?: {   // P17
     version: string;

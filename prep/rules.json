@@ -323,6 +323,21 @@
         "lawyer": "Lawyer letters"
       }
     },
+    "batch_criteria": {
+      "note": "SPEC 12.1: what every reply in the batch has, as Lena reads it before she approves the batch. The tests behind each label are in kumulus_prep/build/batch.py; kind 'all' must hold for every batch item, kind 'info' counts something worth knowing.",
+      "criteria": [
+        {"id": "policy_linked", "kind": "all", "label": "A policy from the export, or linked by at least two identifiers"},
+        {"id": "covered", "kind": "all", "label": "Cover for hail: Teilkasko or Vollkasko"},
+        {"id": "no_glass_or_water", "kind": "all", "label": "No broken glass, no water inside"},
+        {"id": "no_mirror_or_light", "kind": "all", "label": "No broken mirror or light"},
+        {"id": "no_person_needed", "kind": "all", "label": "Nobody hurt, no call asked for, no vulnerable customer"},
+        {"id": "no_open_question", "kind": "all", "label": "No question the handbook leaves to Lena, nothing to do before sending"},
+        {"id": "passes_every_check", "kind": "all", "label": "The reply passes every check: no statement on cover or amounts, no request for photos already sent"},
+        {"id": "every_text_read", "kind": "all", "label": "Every text of the case read by the AI"},
+        {"id": "no_contradiction", "kind": "all", "label": "No sources that contradict each other"},
+        {"id": "merged", "kind": "info", "label": "Reported more than once: merged, one reply"}
+      ]
+    },
     "labels": {
       "today": "Hard deadline today",
       "overdue": "Customer has been waiting for a reply",
