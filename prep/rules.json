@@ -243,6 +243,7 @@
     "asks_police_ref": ["send me the (police )?reference number", "report the damage to the police"],
     "asks_game_certificate": ["Wildunfallbescheinigung", "game accident certificate"],
     "asks_sketch": ["sketch"],
+    "acknowledges_receipt": ["thank you for", "thanks for", "you sent", "you have sent", "you attached", "you have attached", "we have received", "we received", "I have received", "I received"],
     "defers_action": ["get back to you shortly", "We will review it"],
     "third_party_greeting": ["^Dear .* team", "^Dear Sir or Madam"],
     "categories_note": "The category of a text (first that fits, after coverage_or_amount): the autonomy policy lists the categories the AI may send alone. Matched case-insensitively.",
@@ -270,6 +271,11 @@
     "payout_promise": "transfer €([\\d,]+).*?within (\\w+) working days"
   },
 
+  "next_step_when_lawyer": {
+    "note": "A lawyer has written for the other side (Anspruchsschreiben). The handbook says nothing about how to tell the customer, so Lena words it; no promise to contact the other side, the lawyer already did.",
+    "text": "[[LENA: what happens next, e.g. 'The other driver's side has now written to us through a lawyer. We are checking their claim and will let you know if we need anything else from you.']]",
+    "action": null
+  },
   "next_steps_after_document": {
     "Parking damage (hit and run)": {"text": "I have asked Dekra to assess the car. They will contact you to arrange an appointment.", "action": "Commission the Dekra assessment"},
     "Vandalism": {"text": "Dekra will contact you to arrange an assessment.", "action": "Commission the Dekra assessment"},

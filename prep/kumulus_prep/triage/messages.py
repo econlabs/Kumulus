@@ -4,6 +4,10 @@ Which messages depend on the lane: step 1 gets the messages its hard deadline ne
 first, then the customer), an overdue item gets a reply to what the customer sent, a storm item gets the
 storm reply (or the "not covered" reply), and an unopened app message gets a resend by e-mail.
 
+One rule holds for every lane (R7, 7 Dec): a customer who is owed a reply gets one prepared. Before, the lanes
+alone decided, so a case whose lane has no reply of its own (a lawyer letter in step 5e, for example) showed an
+overdue R7 deadline and "nothing to send".
+
 Every message to the customer is checked with the same rules as the AI drafts. The approval mode says how
 it goes out: ``batch`` (every check passes, approved with the others), ``check_and_send`` (Lena reads it
 first) or ``fill_in`` (it has [[LENA: ...]] parts only a person can write).
@@ -58,7 +62,18 @@ def suggested_messages(ds, g, matches, item: dict, f: ItemFacts, lane: str, rule
         m = replies.resend_reply(item)
         if m:
             msgs.append(m)
+    # R7 in every lane: an open reply deadline means the customer is owed a reply, so one is prepared, whatever
+    # the lane. Closed cases owe nothing more.
+    if not item.get("closed") and not any(m["to"] == "customer" for m in msgs) and _reply_owed(item):
+        waiting = _waiting_customer_messages(ds, g, matches, f)
+        if waiting:
+            msgs.append(replies.follow_up_reply(item, waiting, rules))
     return msgs
+
+
+def _reply_owed(item: dict) -> bool:
+    """True if an R7 reply deadline is still open on the item (deadlines Lena met are already removed, P18)."""
+    return any(d["kind"] == "reply_sla" for d in item["deadlines"])
 
 
 def _waiting_customer_messages(ds, g, matches, f: ItemFacts) -> list[dict]:

@@ -32,8 +32,11 @@ def follow_up_reply(item: dict, customer_messages: list[dict], rules: dict) -> d
     """Reply to a customer who sent what we asked for and has been waiting since (R7)."""
     pol, claim, sig = item["policy_row"], item["master_claim"], item["signals"]
     what = _what_was_sent(customer_messages)
-    # The next step per event type (rules.json next_steps_after_document); unknown -> a slot for Lena.
-    step = rules["next_steps_after_document"].get(claim["event_type"], {"text": "[[LENA: next step]]"})
+    # The next step per event type (rules.json next_steps_after_document); unknown -> a slot for Lena. When a lawyer
+    # has written for the other side, "we will contact the other side" is moot: rules.json next_step_when_lawyer.
+    lawyer = any(d["kind"] == "lawyer_response" for d in item["deadlines"])
+    step = rules["next_step_when_lawyer"] if lawyer else \
+        rules["next_steps_after_document"].get(claim["event_type"], {"text": "[[LENA: next step]]"})
     placeholders = re.findall(r"\[\[LENA: (.*?)\]\]", step["text"])
     before = [step["action"]] if step.get("action") and not placeholders else []
     paragraphs = [f"Thank you for sending {what}, and I'm sorry it took us so long to reply.", step["text"]]
