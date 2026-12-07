@@ -1,24 +1,49 @@
 /**
- * The head of a case (11.1, 1): customer, claim and merged reports, car and policy with the link chip (its evidence
- * on hover), the coverage line with German terms explained, the next open deadline and the work status.
+ * The head of a case (11.1, 1): customer, claim and merged reports, then the case's status as a wide banner with what
+ * it means (Max, 7 Dec: the status is the first thing to see), then car and policy with the link chip (its evidence
+ * on hover), the coverage line with German terms explained, the next open deadline and what has been done so far.
  */
 import { Tooltip } from 'radix-ui';
 import type { WorkItem } from '../../../domain/types';
 import type { RowInfo } from '../useClaimsList';
 import type { ItemStateName } from '../../../domain/workspace';
 import { countdown, formatDue, formatDueShort } from '../../../domain/time';
-import { linkLabel, StatusLabel } from '../format';
+import { linkLabel, STATUS_ICON } from '../format';
+import { ROW_STATUS_LABELS, type RowStatus } from '../../../domain/caseState';
 import { WithTerms } from '../../../components/WithTerms';
 import { deadlineName } from '../../../copy/deadlines';
 import styles from './CaseHeader.module.css';
 
+/** What Lena has done on the case, in her words ("open" means nothing has been recorded yet). */
 const WORK_STATUS: Record<ItemStateName, string> = {
-  open: 'Open',
+  open: 'Nothing yet',
   handled: 'Handled',
   handed_over: 'Handed over',
   on_hold: 'On hold',
   closed: 'Closed',
 };
+
+/** What each status asks of Lena, one sentence under the banner. */
+const STATUS_MEANING: Record<RowStatus, string> = {
+  needs_you: 'Something below needs your decision or input before anything can go out.',
+  ready: 'Everything is prepared and checked. Read the reply and the required actions, then send.',
+  blocked: 'Something marked red below stops the reply from going out as it is.',
+  done: 'Done for today: the required steps are recorded in Activity.',
+};
+
+/** The status of the case as a wide banner: icon, word and what it means. */
+function StatusBanner({ status }: { status: RowStatus }) {
+  const Icon = STATUS_ICON[status];
+  return (
+    <div className={`${styles.banner} ${styles[status]}`} role="status">
+      <p className={styles.bannerWord}>
+        <Icon size={22} strokeWidth={2} aria-hidden="true" />
+        {ROW_STATUS_LABELS[status]}
+      </p>
+      <p className={styles.bannerText}>{STATUS_MEANING[status]}</p>
+    </div>
+  );
+}
 
 interface CaseHeaderProps {
   it: WorkItem;
@@ -40,7 +65,6 @@ export function CaseHeader({ it, row, workStatus, now, nextKind }: CaseHeaderPro
           {it.customer.title ? `${it.customer.title} ` : ''}
           {it.customer.name}
         </h2>
-        <StatusLabel status={row.status} />
       </div>
       <p className={styles.ids}>
         <span className="tabular">{it.id}</span>
@@ -52,6 +76,7 @@ export function CaseHeader({ it, row, workStatus, now, nextKind }: CaseHeaderPro
         )}
         {it.split_note && <span className={styles.note}> {it.split_note}</span>}
       </p>
+      <StatusBanner status={row.status} />
       <dl className={styles.facts}>
         <div>
           <dt>Car</dt>
@@ -109,10 +134,11 @@ export function CaseHeader({ it, row, workStatus, now, nextKind }: CaseHeaderPro
           </dd>
         </div>
         <div>
-          <dt>Work status</dt>
+          <dt>What has been done</dt>
           <dd>
             {WORK_STATUS[workStatus]}
             {row.hold && row.hold.holdUntil !== null && ` until ${formatDueShort(row.hold.holdUntil, now)}: ${row.hold.reason ?? ''}`}
+            <span className={styles.hint}>Your actions on this case, as recorded in Activity</span>
           </dd>
         </div>
       </dl>

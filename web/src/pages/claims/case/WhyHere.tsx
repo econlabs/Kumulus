@@ -1,7 +1,7 @@
 /**
- * Why the case is here and what the handbook requires (11.1, 2): the step and its reasons with their rule badges,
- * the customer's open questions in their own words, and the handbook check of this case (P15): what needs action or
- * is violated first, the rules that are fine folded into one line.
+ * The case summary (11.1, 2): why the case is on Lena's list today, in the pipeline's words with their rule badges,
+ * and the customer's open questions in their own words. The work-plan step is named in the subtitle only; the
+ * heading says what the section is (Max, 7 Dec). What the handbook requires follows in RuleChecks.
  */
 import type { WorkItem } from '../../../domain/types';
 import type { Step } from '../../../domain/steps';
@@ -10,13 +10,16 @@ import { WithTerms } from '../../../components/WithTerms';
 import styles from './WhyHere.module.css';
 
 export function WhyHere({ it, step }: { it: WorkItem; step: Step }) {
-  const pressing = it.rule_checks.filter((r) => r.status === 'violation' || r.status === 'action');
-  const fine = it.rule_checks.filter((r) => r.status === 'ok').map((r) => r.rule);
   return (
     <section className={styles.why} aria-labelledby="why-title">
-      <h3 id="why-title" className={styles.title}>
-        Step {step.n}: {step.title}
-      </h3>
+      <div>
+        <h3 id="why-title" className={styles.title}>
+          Case summary
+        </h3>
+        <p className={styles.lead}>
+          Why this case is on your list today. In the work plan: step {step.n}, {step.title}.
+        </p>
+      </div>
       <ul className={styles.reasons}>
         {it.reasons.map((r) => (
           <li key={r}>
@@ -29,7 +32,7 @@ export function WhyHere({ it, step }: { it: WorkItem; step: Step }) {
       </ul>
       {it.open_questions.length > 0 && (
         <div className={styles.questions}>
-          <p className={styles.sub}>Open questions</p>
+          <p className={styles.sub}>Open questions of the customer</p>
           <ul>
             {it.open_questions.map((q) => (
               <li key={`${q.id}-${q.at}`}>
@@ -39,18 +42,6 @@ export function WhyHere({ it, step }: { it: WorkItem; step: Step }) {
           </ul>
         </div>
       )}
-      <div className={styles.handbook}>
-        <p className={styles.sub}>Handbook check</p>
-        <ul>
-          {pressing.map((r) => (
-            <li key={r.rule} className={r.status === 'violation' ? styles.violation : styles.action}>
-              <RuleBadge rule={r.rule} /> <span className={styles.statusWord}>{r.status === 'violation' ? 'Violated' : 'To do'}</span>{' '}
-              <WithTerms text={r.why} />
-            </li>
-          ))}
-        </ul>
-        {fine.length > 0 && <p className={styles.fine}>Fine: {fine.join(', ')}. The rest doesn&apos;t apply to this case.</p>}
-      </div>
     </section>
   );
 }

@@ -1,14 +1,16 @@
 .case {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-4);
   max-width: 880px;
-  padding: var(--space-5) var(--space-5) var(--space-6);
+  padding: var(--space-4) var(--space-4) var(--space-6);
 }
 
+/* Each part of the case is a card of its own, so the parts are told apart at a glance (Max, 7 Dec). */
 .case > section,
 .case > header {
-  padding-bottom: var(--space-5);
-  border-bottom: 1px solid var(--line);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 
 .notice {

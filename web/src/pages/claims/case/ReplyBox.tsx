@@ -1,6 +1,6 @@
 /**
  * The reply (11.1, 3): prefilled with the pipeline's checked suggestion (or Lena's saved text), its provenance, the
- * channel and recipient from the data, the [[LENA]] parts as fields, and the live check. "Send (simulated)" is
+ * channel and recipient from the data, the [[LENA]] parts as fields, and the live check. "Send to the customer (simulated)" is
  * enabled only without block flags and open slots; when disabled, the reason stands next to it (E3).
  */
 import { useRef, useState } from 'react';
@@ -144,16 +144,20 @@ export function ReplyBox({ it, ws, now, readOnly, actions, onSent }: ReplyBoxPro
         </div>
       )}
       {msg?.before_sending.length ? (
-        <ul className={styles.before}>
-          {msg.before_sending.map((b) => (
-            <li key={b}>{b}</li>
-          ))}
-        </ul>
+        // Things the reply promises, so Lena does them too (Max, 7 Dec: a bare orange line was unclear).
+        <div className={styles.beforeBox}>
+          <p className={styles.sub}>Before you send: the reply promises this, so do it as well</p>
+          <ul className={styles.before}>
+            {msg.before_sending.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       <CheckBar check={check} />
       <div className={styles.actions}>
         <Button variant="primary" disabled={Boolean(reason) || sending} onClick={() => void send()}>
-          Send (simulated)
+          Send to the customer (simulated)
         </Button>
         {reason && <span className={styles.reason}>{reason}</span>}
         <span className={styles.spacer} />
@@ -168,6 +172,7 @@ export function ReplyBox({ it, ws, now, readOnly, actions, onSent }: ReplyBoxPro
           </Button>
         )}
       </div>
+      <p className={styles.scope}>Sends only this reply. The required actions below each go out on their own.</p>
       {showDraft && <AiDraftPanel it={it} ws={ws} actions={actions} readOnly={readOnly} />}
     </section>
   );

@@ -10,7 +10,7 @@ import { openSlotCount } from '../../domain/placeholders';
 import { channelLabel } from '../../copy/channels';
 import styles from './format.module.css';
 
-const STATUS_ICON = { needs_you: TriangleAlert, ready: CircleCheck, blocked: OctagonAlert, done: Check } as const;
+export const STATUS_ICON = { needs_you: TriangleAlert, ready: CircleCheck, blocked: OctagonAlert, done: Check } as const;
 
 /** Status with icon and label (never colour alone, 17.3). */
 export function StatusLabel({ status, compact = false }: { status: RowStatus; compact?: boolean }) {

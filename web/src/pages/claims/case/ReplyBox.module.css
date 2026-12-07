@@ -130,3 +130,23 @@
   flex: 1 1 280px;
   margin: 0;
 }
+
+/* What the reply promises (before_sending): a labelled box, not a bare orange line. */
+.beforeBox {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  background: var(--attention-bg);
+  border-left: 3px solid var(--attention);
+}
+
+.beforeBox .sub {
+  margin: 0;
+  color: var(--attention-text);
+}
+
+/* What the send button covers: only this reply. */
+.scope {
+  font-size: var(--size-small);
+  color: var(--ink-3);
+}

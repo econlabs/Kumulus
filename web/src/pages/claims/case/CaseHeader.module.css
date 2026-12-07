@@ -84,3 +84,70 @@
   color: var(--ink-3);
   font-size: var(--size-small);
 }
+
+/* The status as a wide banner under the name (Max, 7 Dec): centred, large, in the status colour. */
+.banner {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.bannerWord {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.bannerText {
+  font-size: var(--size-label);
+  color: var(--ink-2);
+}
+
+.needs_you {
+  background: var(--attention-bg);
+  border-color: var(--attention-border);
+}
+
+.needs_you .bannerWord {
+  color: var(--attention-text);
+}
+
+.ready {
+  background: var(--good-bg);
+  border-color: var(--good-border);
+}
+
+.ready .bannerWord {
+  color: var(--good-text);
+}
+
+.blocked {
+  background: var(--critical-bg);
+  border-color: var(--critical-border);
+}
+
+.blocked .bannerWord {
+  color: var(--critical-text);
+}
+
+.done {
+  background: var(--surface-muted);
+}
+
+.done .bannerWord {
+  color: var(--ink-2);
+}
+
+/* A small grey explanation under a fact. */
+.hint {
+  display: block;
+  font-size: var(--size-small);
+  font-weight: 400;
+  color: var(--ink-3);
+}

@@ -1,7 +1,8 @@
 /**
  * The action buttons of a case (11.2): the steps the handbook fixes, so Lena clicks instead of writing. Only the
  * buttons that apply are shown (caseButtons.ts); each writes one action into workspace.db. Actions that need words
- * or a date open a dialog first.
+ * or a date open a dialog first. The required ones (Max, 7 Dec: "are they optional?") stand first, large and centred,
+ * with how many there are; hold, close, split and reopen follow under "If needed".
  */
 import { useState } from 'react';
 import { Link2, Phone, Send, Scissors, CirclePause, Archive, Check, RotateCcw, Undo2, Scale } from 'lucide-react';
@@ -72,84 +73,112 @@ export function ActionBar({ it, ws, buttons, clock, isMet, readOnly, actions, on
   const handover = buttons.filter((b): b is HandoverButton => b.id === 'handover');
   const lawyer = buttons.find((b): b is Extract<CaseButton, { id: 'lawyer' }> => b.id === 'lawyer');
   const has = (id: CaseButton['id']) => buttons.some((b) => b.id === id);
+  // Required: what the handbook or the pipeline asks for on this case (handovers, Dekra, the lawyer, a link decision,
+  // a requested call, "checked" in step 7). Optional: hold, close, split, reopen, a call nobody asked for (Max, 7 Dec).
+  const callAsked = buttons.some((b) => b.id === 'log_call' && b.suggested);
+  const requiredCount =
+    handover.length + buttons.filter((b) => b.id === 'link').length + (lawyer ? 1 : 0) + (callAsked ? 1 : 0) + (has('checked') ? 1 : 0);
   const holdUntil = until ? toMin(until) : null;
   const holdWarnings = holdUntil ? deadlinesBefore(it, holdUntil, isMet) : [];
 
   return (
     <section className={styles.bar} aria-labelledby="actions-title">
-      <h3 id="actions-title" className={styles.title}>
-        Actions
-      </h3>
-      <div className={styles.buttons}>
-        {handover.map((b) =>
-          b.sentAt !== null ? (
-            <span key={b.team} className={styles.sent}>
-              <Check size={14} aria-hidden="true" /> {b.label.replace(/^(Send|Hand over|Ask)/, (w) => ({ Send: 'Sent', 'Hand over': 'Handed over', Ask: 'Asked' })[w] ?? w)}, {formatDueShort(b.sentAt, clock.now)}
-            </span>
-          ) : (
-            <Button key={b.team} icon={<Send size={15} aria-hidden="true" />} disabled={readOnly || Boolean(b.disabled)} title={b.disabled ?? undefined} onClick={() => start({ kind: 'handover', button: b }, b.message?.text ?? dekraRequest(it))}>
-              {b.label}
-            </Button>
-          ),
-        )}
-        {buttons
-          .filter((b) => b.id === 'link')
-          .map((b) =>
-            b.id === 'link' && b.decision ? (
-              <span key={b.claimId} className={styles.sent}>
-                <Link2 size={14} aria-hidden="true" /> Link of {b.claimId} {b.decision}
+      <div>
+        <h3 id="actions-title" className={styles.title}>
+          {requiredCount > 0 ? 'Required actions' : 'Actions'}
+        </h3>
+        <p className={styles.lead}>
+          {requiredCount === 0
+            ? 'Nothing is required for this case beyond the reply above.'
+            : requiredCount === 1
+              ? 'Do this one. It opens its own prepared message and goes out on its own, separately from the reply above.'
+              : `Do all ${requiredCount}. Each opens its own prepared message and goes out on its own, separately from the reply above.`}
+        </p>
+      </div>
+      {requiredCount > 0 && (
+        <div className={`${styles.buttons} ${styles.required}`}>
+          {handover.map((b) =>
+            b.sentAt !== null ? (
+              <span key={b.team} className={styles.sent}>
+                <Check size={14} aria-hidden="true" /> {b.label.replace(/^(Send|Hand over|Ask)/, (w) => ({ Send: 'Sent', 'Hand over': 'Handed over', Ask: 'Asked' })[w] ?? w)}, {formatDueShort(b.sentAt, clock.now)}
               </span>
-            ) : b.id === 'link' ? (
-              <span key={b.claimId} className={styles.pair}>
-                <Button icon={<Link2 size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => void actions.confirmLink(it, b.claimId)}>
-                  Confirm policy link
-                </Button>
-                <Button variant="quiet" disabled={readOnly} onClick={() => start({ kind: 'reject', claimId: b.claimId })}>
-                  Not this policy
-                </Button>
-              </span>
-            ) : null,
+            ) : (
+              <Button key={b.team} className={styles.big} icon={<Send size={17} aria-hidden="true" />} disabled={readOnly || Boolean(b.disabled)} title={b.disabled ?? undefined} onClick={() => start({ kind: 'handover', button: b }, b.message?.text ?? dekraRequest(it))}>
+                {b.label}
+              </Button>
+            ),
           )}
-        {lawyer && (
-          <Button icon={<Scale size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'lawyer' })}>
-            Answer the lawyer
-          </Button>
-        )}
-        {has('log_call') && (
-          <Button icon={<Phone size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'call' })}>
-            Log call
-          </Button>
-        )}
-        {has('split') && (
-          <Button icon={<Scissors size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'split', claimId: it.duplicate_claim_ids[0] })}>
-            Not the same damage
-          </Button>
-        )}
-        {has('checked') && (
-          <Button icon={<Check size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => void finish(() => actions.checked([it]), true)}>
-            Checked, nothing to do
-          </Button>
-        )}
-        {has('hold') && (
-          <Button icon={<CirclePause size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'hold' })}>
-            Put on hold
-          </Button>
-        )}
-        {has('close') && (
-          <Button icon={<Archive size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'close' })}>
-            Close
-          </Button>
-        )}
-        {has('reopen') && (
-          <Button icon={<RotateCcw size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => void actions.reopen(it)}>
-            Reopen
-          </Button>
-        )}
-        {lastAction && !readOnly && (
-          <Button variant="quiet" icon={<Undo2 size={14} aria-hidden="true" />} onClick={() => void actions.undo(lastAction.id)}>
-            Undo the last action
-          </Button>
-        )}
+          {buttons
+            .filter((b) => b.id === 'link')
+            .map((b) =>
+              b.id === 'link' && b.decision ? (
+                <span key={b.claimId} className={styles.sent}>
+                  <Link2 size={14} aria-hidden="true" /> Link of {b.claimId} {b.decision}
+                </span>
+              ) : b.id === 'link' ? (
+                <span key={b.claimId} className={styles.pair}>
+                  <Button className={styles.big} icon={<Link2 size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => void actions.confirmLink(it, b.claimId)}>
+                    Confirm policy link
+                  </Button>
+                  <Button variant="quiet" disabled={readOnly} onClick={() => start({ kind: 'reject', claimId: b.claimId })}>
+                    Not this policy
+                  </Button>
+                </span>
+              ) : null,
+            )}
+          {lawyer && (
+            <Button className={styles.big} icon={<Scale size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'lawyer' })}>
+              Answer the lawyer
+            </Button>
+          )}
+          {callAsked && (
+            <Button className={styles.big} icon={<Phone size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'call' })}>
+              Call the customer and log it
+            </Button>
+          )}
+          {has('checked') && (
+            <Button className={styles.big} icon={<Check size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => void finish(() => actions.checked([it]), true)}>
+              Checked, nothing to do
+            </Button>
+          )}
+        </div>
+      )}
+      {callAsked && <p className={styles.note}>The customer asked for a call or needs extra care; a logged call also counts as the reply.</p>}
+
+      <div className={styles.optional}>
+        <p className={styles.sub}>If needed</p>
+        <div className={styles.buttons}>
+          {has('log_call') && !callAsked && (
+            <Button icon={<Phone size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'call' })}>
+              Log call
+            </Button>
+          )}
+          {has('split') && (
+            <Button icon={<Scissors size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'split', claimId: it.duplicate_claim_ids[0] })}>
+              Not the same damage
+            </Button>
+          )}
+          {has('hold') && (
+            <Button icon={<CirclePause size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'hold' })}>
+              Put on hold
+            </Button>
+          )}
+          {has('close') && (
+            <Button icon={<Archive size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'close' })}>
+              Close
+            </Button>
+          )}
+          {has('reopen') && (
+            <Button icon={<RotateCcw size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => void actions.reopen(it)}>
+              Reopen
+            </Button>
+          )}
+          {lastAction && !readOnly && (
+            <Button variant="quiet" icon={<Undo2 size={14} aria-hidden="true" />} onClick={() => void actions.undo(lastAction.id)}>
+              Undo the last action
+            </Button>
+          )}
+        </div>
       </div>
 
       {open?.kind === 'handover' && (

@@ -1,7 +1,7 @@
 /**
  * The open case (SPEC 11), sticky on the right with its own scroll. It opens with what to do, not with the history
- * (I8): header, why it is here and what the handbook requires, the reply, the actions; then the history and the
- * policy evidence one scroll away.
+ * (I8): header with the status banner, the case summary, the handbook rules, the reply, the required actions; then
+ * the history and the policy evidence one scroll away. Each part is a card of its own (Max, 7 Dec).
  */
 import { useMemo } from 'react';
 import { useData } from '../../../data/context';
@@ -16,6 +16,7 @@ import type { RowInfo } from '../useClaimsList';
 import type { Actions } from '../useActions';
 import { CaseHeader } from './CaseHeader';
 import { WhyHere } from './WhyHere';
+import { RuleChecks } from './RuleChecks';
 import { ReplyBox } from './ReplyBox';
 import { ActionBar } from './ActionBar';
 import { History } from './History';
@@ -52,6 +53,7 @@ export function CaseView({ it, row, actions, onDone }: CaseViewProps) {
       <CaseHeader it={it} row={row} workStatus={status} now={clock.now} nextKind={nextKind} />
       {newMessage && <p className={styles.notice}>New message after your last action ({formatDueShort(lastInbound, clock.now)}): the case is open again.</p>}
       <WhyHere it={it} step={stepById(plan, row.step)} />
+      <RuleChecks it={it} />
       <ReplyBox it={it} ws={workspace} now={clock.now} readOnly={info.readOnly} actions={actions} onSent={onDone} />
       <ActionBar it={it} ws={workspace} buttons={buttons} clock={clock} isMet={isMet} readOnly={info.readOnly} actions={actions} onDone={onDone} />
       <History it={it} ws={workspace} now={clock.now} />

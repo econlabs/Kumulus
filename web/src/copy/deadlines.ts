@@ -5,7 +5,7 @@
 import type { DeadlineKind } from '../domain/types';
 
 export const DEADLINE_NAMES: Record<DeadlineKind, { label: string; term?: string }> = {
-  reply_sla: { label: 'First reply (R7)' },
+  reply_sla: { label: 'Reply due (R7)' },
   repair_approval: { label: 'Reparaturfreigabe', term: 'Reparaturfreigabe' },
   personenschaden_handover: { label: 'Personenschaden handover', term: 'Personenschaden' },
   rental_limit: { label: 'Rental extension' },

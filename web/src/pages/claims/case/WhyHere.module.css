@@ -7,9 +7,13 @@
   font-size: 18px;
 }
 
+.lead {
+  font-size: var(--size-label);
+  color: var(--ink-2);
+}
+
 .reasons,
-.questions ul,
-.handbook ul {
+.questions ul {
   display: grid;
   gap: var(--space-1);
   margin: 0;
@@ -26,22 +30,4 @@
 
 .questions q {
   color: var(--ink-2);
-}
-
-.statusWord {
-  font-weight: 600;
-}
-
-.violation .statusWord {
-  color: var(--critical-text);
-}
-
-.action .statusWord {
-  color: var(--attention-text);
-}
-
-.fine {
-  margin-top: var(--space-1);
-  font-size: var(--size-small);
-  color: var(--ink-3);
 }

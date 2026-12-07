@@ -71,7 +71,7 @@ export function Rules() {
         </tbody>
       </table>
       <p className={styles.note}>
-        Per claim, the case view shows the same check as a list ("Handbook check"). All of it, rule by rule and case by case,
+        Per claim, the case view shows the same check as a list ("Handbook rules"). All of it, rule by rule and case by case,
         is on <Link to="/how/handbook">Handbook check per claim</Link>.
       </p>
     </>
