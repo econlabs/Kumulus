@@ -14,7 +14,7 @@ nothing is sent, and Lena's work stays in the browser that made it.
 | Part | State |
 |---|---|
 | Python pipeline `prep/` | Done (M2). 72 tests. Turns the claims export into `kumulus.db` and one JSON file for the app, and reads Lena's work back in (`--workspace`). |
-| Web app `web/` | Built (M3 to M7): Overview, Claims (list, case, batch approval, answer once), Activity and How it works, with the workspace database in the browser and the simulated clock. 97 unit and domain tests on the real data, 23 end-to-end tests at 1440 × 900 (panes, flows, accessibility scan). |
+| Web app `web/` | Built (M3 to M7): Overview, Claims (list, case, batch approval, answer once), Activity and How it works, with the workspace database in the browser and the simulated clock. 100 unit and domain tests on the real data, 24 end-to-end tests at 1440 × 900 (panes, flows, accessibility scan). |
 | Hosting | Live on GitHub Pages: https://econlabs.github.io/Kumulus/. CI builds and deploys every push to `main` while the repository is public (SPEC 6.4). |
 | Memo and work log | After the app. |
 

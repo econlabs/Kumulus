@@ -1,6 +1,7 @@
 /**
  * The flows of the morning (SPEC 18): approve the batch and watch the one number; reload and keep the work (OPFS);
- * a hold that ends returns its case; download the work and load it in another browser; a second tab is read-only.
+ * a hold that ends returns its case; download the work and load it in another browser; a second tab is read-only;
+ * the line between list and case can be dragged, and the width stays after a reload.
  * Every test starts in a fresh browser context, so with an empty workspace.
  */
 import { expect, test } from '@playwright/test';
@@ -69,4 +70,32 @@ test('a second tab opens read-only', async ({ page, context }) => {
   await open(second, '');
   await expect(second.getByText(/Open in another tab/)).toBeVisible();
   await second.close();
+});
+
+test('the line between list and case can be dragged, moved with the keyboard and keeps its place', async ({ page }) => {
+  const errors = consoleErrors(page);
+  await open(page, 'claims/KS-26-110327');
+  const list = page.locator('#claims-list');
+  const handle = page.getByRole('separator', { name: 'Width of the list' });
+  const before = (await list.boundingBox())!.width;
+  // Drag the line 300 px to the right: the list gets that much wider.
+  const box = (await handle.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 300, y, { steps: 6 });
+  await page.mouse.up();
+  const dragged = (await list.boundingBox())!.width;
+  expect(dragged).toBeGreaterThan(before + 250);
+  // The width is a preference: it stays after a reload.
+  await page.reload();
+  await expect(handle).toBeVisible();
+  await expect.poll(async () => Math.round((await list.boundingBox())!.width)).toBe(Math.round(dragged));
+  // The keyboard moves it too: Home goes to the narrowest list, a double-click back to the start (40 %).
+  await handle.focus();
+  await page.keyboard.press('Home');
+  await expect(handle).toHaveAttribute('aria-valuenow', '30');
+  await handle.dblclick();
+  await expect(handle).toHaveAttribute('aria-valuenow', '40');
+  expect(errors).toEqual([]);
 });

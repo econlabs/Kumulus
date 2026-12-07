@@ -543,7 +543,7 @@ Chart b (storm intake per hour by channel), chart c (Sankey from 270 claims to t
 
 ## 10. The Claims pane, part 1: the list
 
-The Claims pane is split in two, as Max described (I1, I8): the list on the left (about 40 % of the width) and the open case on the right (about 60 %, section 11). The list is already sorted when the pane opens: the most urgent work first, with its due time. A click on a row opens the case on the right; the URL follows (`#/claims/KS-26-104234`), so every case can be linked.
+The Claims pane is split in two, as Max described (I1, I8): the list on the left (40 % of the width to start with) and the open case on the right (section 11). Lena drags the line between them to give the list more room, from 30 to 75 % (arrow keys, Home and End move it too; a double-click resets it); the width is kept as a UI preference in localStorage (14.2). The list is already sorted when the pane opens: the most urgent work first, with its due time. A click on a row opens the case on the right; the URL follows (`#/claims/KS-26-104234`), so every case can be linked.
 
 **Why grouped by step and not one list sorted by time (I8):** urgency has two sides, the deadline and the risk. A customer with a cracked windscreen whose first reply is due at 19:00 must still come before a standard reply due at 18:34, because the customer may drive to work with the cracked glass this morning (R5). The work-plan steps (D-2) carry the risk; within a step the time decides; and anything due within 2 hours jumps to step 1 (D-14). So no deadline is hidden by the grouping.
 
