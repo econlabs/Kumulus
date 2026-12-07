@@ -33,10 +33,11 @@ const STATUS_LEAD: Record<RowStatus, string> = {
 
 /**
  * The status of the case as a wide banner: icon and word, then why, from the same function as the list's status
- * (reply.ts replyNeeds), and the required actions still open (caseButtons.ts requiredActions). The status word is
- * about the reply; the required actions are named under it, so "Ready" never hides a Dekra request still to send.
+ * (reply.ts replyNeeds). The status word is about the reply; how many required actions are still open is said under
+ * it, so "Ready" never hides a Dekra request still to send. The actions themselves stand once, in the card that
+ * follows (I31).
  */
-function StatusBanner({ status, reasons, alsoRequired }: { status: RowStatus; reasons: string[]; alsoRequired: string[] }) {
+function StatusBanner({ status, reasons, openRequired }: { status: RowStatus; reasons: string[]; openRequired: number }) {
   const Icon = STATUS_ICON[status];
   return (
     <div className={`${styles.banner} ${styles[status]}`} role="status">
@@ -54,9 +55,9 @@ function StatusBanner({ status, reasons, alsoRequired }: { status: RowStatus; re
           ))}
         </ul>
       )}
-      {status !== 'done' && alsoRequired.length > 0 && (
+      {status !== 'done' && openRequired > 0 && (
         <p className={styles.bannerAlso}>
-          <strong>Also required on this case:</strong> {alsoRequired.join(' · ')}
+          {openRequired === 1 ? 'First the required action below.' : `First the ${openRequired} required actions below.`}
         </p>
       )}
     </div>
@@ -71,11 +72,11 @@ interface CaseHeaderProps {
   nextKind: string | null;
   /** Why the case has its status (reply.ts replyNeeds, plus "taken out of the batch"). */
   reasons: string[];
-  /** Required actions not done yet (caseButtons.ts requiredActions). */
-  alsoRequired: string[];
+  /** How many required actions are not done yet (caseButtons.ts requiredActions). */
+  openRequired: number;
 }
 
-export function CaseHeader({ it, row, workStatus, now, nextKind, reasons, alsoRequired }: CaseHeaderProps) {
+export function CaseHeader({ it, row, workStatus, now, nextKind, reasons, openRequired }: CaseHeaderProps) {
   const match = it.policy_matches[it.master_claim_id];
   const link = linkLabel(it);
   const pol = it.policy;
@@ -98,7 +99,7 @@ export function CaseHeader({ it, row, workStatus, now, nextKind, reasons, alsoRe
         )}
         {it.split_note && <span className={styles.note}> {it.split_note}</span>}
       </p>
-      <StatusBanner status={row.status} reasons={reasons} alsoRequired={alsoRequired} />
+      <StatusBanner status={row.status} reasons={reasons} openRequired={openRequired} />
       <dl className={styles.facts}>
         <div>
           <dt>Car</dt>
@@ -160,7 +161,6 @@ export function CaseHeader({ it, row, workStatus, now, nextKind, reasons, alsoRe
           <dd>
             {WORK_STATUS[workStatus]}
             {row.hold && row.hold.holdUntil !== null && ` until ${formatDueShort(row.hold.holdUntil, now)}: ${row.hold.reason ?? ''}`}
-            <span className={styles.hint}>Your actions on this case, as recorded in Activity</span>
           </dd>
         </div>
       </dl>

@@ -11,7 +11,31 @@
 }
 
 .title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   font-size: 18px;
+}
+
+/* The reply's number after the required actions, like their numbered rows (I31). */
+.n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--ink-3);
+  border-radius: 50%;
+  font-family: var(--font-sans);
+  font-size: var(--size-label);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+/* A pending AI draft that breaks handbook rules, named where it would go out (I31). */
+.draftNote {
+  font-size: var(--size-label);
+  color: var(--ink-2);
 }
 
 .badge {
@@ -120,7 +144,3 @@
 }
 
 /* What the send button covers: only this reply. */
-.scope {
-  font-size: var(--size-small);
-  color: var(--ink-3);
-}

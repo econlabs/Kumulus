@@ -1,7 +1,9 @@
+/* The case column is at most 760 px wide and centred, so a line holds about 80 characters on a wide screen (I31). */
 .case {
   display: grid;
   gap: var(--space-4);
-  max-width: 880px;
+  max-width: 760px;
+  margin-inline: auto;
   padding: var(--space-4) var(--space-4) var(--space-6);
 }
 

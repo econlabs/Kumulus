@@ -1,7 +1,9 @@
 /**
  * The reply (11.1, 3): prefilled with the pipeline's checked suggestion (or Lena's saved text), its provenance, the
  * channel and recipient from the data, the [[LENA]] parts as fields, and the live check. "Send to the customer (simulated)" is
- * enabled only without block flags and open slots; when disabled, the reason stands next to it (E3).
+ * enabled only without block flags and open slots; when disabled, the reason stands next to it (E3). After required
+ * actions it carries the next number (I31); a pending AI draft that breaks handbook rules is named here, where it
+ * would go out, instead of as a red "violated" over the whole case.
  */
 import { useRef, useState } from 'react';
 import type { WorkItem } from '../../../domain/types';
@@ -27,6 +29,8 @@ const PROVENANCE: Record<string, string> = {
 };
 
 interface ReplyBoxProps {
+  /** The reply's number after the required actions (1..n), or null when nothing comes before it. */
+  step?: number | null;
   it: WorkItem;
   ws: WorkspaceView;
   now: number;
@@ -35,7 +39,14 @@ interface ReplyBoxProps {
   onSent(): void;
 }
 
-export function ReplyBox({ it, ws, now, readOnly, actions, onSent }: ReplyBoxProps) {
+/** "AI draft DR-70640 isn't used: it breaks R2 and COVER." for each pending AI draft that breaks a handbook rule. */
+function draftNotes(it: WorkItem): string[] {
+  const rules = new Map<string, string[]>();
+  for (const r of it.rule_checks) for (const d of r.drafts_breaking) rules.set(d, [...(rules.get(d) ?? []), r.rule]);
+  return [...rules].map(([d, rs]) => `AI draft ${d} isn't used: it breaks ${rs.length > 1 ? `${rs.slice(0, -1).join(', ')} and ${rs.at(-1)}` : rs[0]}.`);
+}
+
+export function ReplyBox({ step = null, it, ws, now, readOnly, actions, onSent }: ReplyBoxProps) {
   const { data } = useData();
   // The prepared reply with the answers Lena approved once (D6), or the policy-number request after a rejected link.
   const reply = currentReply(it, ws);
@@ -93,6 +104,7 @@ export function ReplyBox({ it, ws, now, readOnly, actions, onSent }: ReplyBoxPro
     return (
       <section className={styles.reply} aria-labelledby="reply-title">
         <h3 id="reply-title" className={styles.title}>
+          {step && <span className={styles.n}>{step}</span>}
           Reply to the customer
         </h3>
         <p className={styles.none}>Nothing needs to go to the customer from this case today.</p>
@@ -106,6 +118,7 @@ export function ReplyBox({ it, ws, now, readOnly, actions, onSent }: ReplyBoxPro
     <section className={styles.reply} aria-labelledby="reply-title">
       <div className={styles.head}>
         <h3 id="reply-title" className={styles.title}>
+          {step && <span className={styles.n}>{step}</span>}
           {rejected ? 'Policy not found: ask the customer' : 'Reply to the customer'}
         </h3>
         <span className={styles.badge}>
@@ -167,7 +180,11 @@ export function ReplyBox({ it, ws, now, readOnly, actions, onSent }: ReplyBoxPro
           </Button>
         )}
       </div>
-      <p className={styles.scope}>Sends only this reply. The required actions below each go out on their own.</p>
+      {draftNotes(it).map((n) => (
+        <p key={n} className={styles.draftNote}>
+          {n}
+        </p>
+      ))}
       {showDraft && <AiDraftPanel it={it} ws={ws} actions={actions} readOnly={readOnly} />}
     </section>
   );

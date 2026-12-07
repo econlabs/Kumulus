@@ -1,15 +1,16 @@
 /**
  * The action buttons of a case (11.2): the steps the handbook fixes, so Lena clicks instead of writing. Only the
  * buttons that apply are shown (caseButtons.ts); each writes one action into workspace.db. Actions that need words
- * or a date open a dialog first. The required ones (Max, 7 Dec: "are they optional?") stand first, large, centred
- * and dark (primary), with how many there are; hold, close, split and reopen follow light under "If needed". A
- * prepared message to another party always reads "Send to …".
+ * or a date open a dialog first. Two cards (I31): "Required actions" right under the head, numbered in the order to do
+ * them (internal messages before the customer's reply, which follows as the next number), each with who it goes to,
+ * why and a dark button; "If needed" after the reply, light: hold, close, split, reopen, a call nobody asked for.
+ * A prepared message to another party always reads "Send to …" (Max, 7 Dec).
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link2, Phone, Send, Scissors, CirclePause, Archive, Check, RotateCcw, Undo2, Scale } from 'lucide-react';
 import type { WorkItem } from '../../../domain/types';
 import type { WorkspaceView } from '../../../domain/workspace';
-import { requiredActions, type CaseButton, type HandoverButton } from '../../../domain/caseButtons';
+import { TEAM_NAME, type CaseButton, type HandoverButton } from '../../../domain/caseButtons';
 import { deadlinesBefore, holdProblem } from '../../../domain/hold';
 import { endOfDay, formatDueShort, fromMin, toMin, type Clock } from '../../../domain/time';
 import type { MetCheck } from '../../../domain/steps';
@@ -28,6 +29,8 @@ type Open =
   | null;
 
 interface ActionBarProps {
+  /** Which card: the required actions (numbered, dark) or the optional ones under "If needed" (light). */
+  part: 'required' | 'optional';
   it: WorkItem;
   ws: WorkspaceView;
   buttons: CaseButton[];
@@ -53,7 +56,18 @@ function dekraRequest(it: WorkItem): string {
   ].join('\n');
 }
 
-export function ActionBar({ it, ws, buttons, clock, isMet, readOnly, actions, onDone }: ActionBarProps) {
+/** One required action: who it goes to (or what it is), why, and its button or what was done. */
+interface RequiredRow {
+  key: string;
+  who: ReactNode;
+  why: ReactNode;
+  control: ReactNode;
+}
+
+/** "the Personenschaden team" -> "Personenschaden team", as a row's heading. */
+const heading = (name: string) => name.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase());
+
+export function ActionBar({ part, it, ws, buttons, clock, isMet, readOnly, actions, onDone }: ActionBarProps) {
   const { data } = useData();
   const [open, setOpen] = useState<Open>(null);
   const [text, setText] = useState('');
@@ -77,109 +91,166 @@ export function ActionBar({ it, ws, buttons, clock, isMet, readOnly, actions, on
   // Required: what the handbook or the pipeline asks for on this case (handovers, Dekra, the lawyer, a link decision,
   // a requested call, "checked" in step 7). Optional: hold, close, split, reopen, a call nobody asked for (Max, 7 Dec).
   const callAsked = buttons.some((b) => b.id === 'log_call' && b.suggested);
-  const requiredCount = requiredActions(it, ws, buttons).length;
   const holdUntil = until ? toMin(until) : null;
   const holdWarnings = holdUntil ? deadlinesBefore(it, holdUntil, isMet) : [];
+  const sentTo = (party: 'lawyer' | 'customer', channel?: string) =>
+    ws.messages.find((m) => m.itemId === it.id && m.toParty === party && (!channel || m.channel === channel)) ?? null;
+  const done = (text: string, at: number) => (
+    <span className={styles.sent}>
+      <Check size={14} aria-hidden="true" /> {text}, {formatDueShort(at, clock.now)}
+    </span>
+  );
+  /** The deadline a row answers: "Personenschaden handover, due 17:12". */
+  const dueText = (kind: string | null) => {
+    const d = kind ? it.deadlines.find((x) => x.kind === kind) : undefined;
+    return d ? `${deadlineName(d.kind)}, due ${formatDueShort(toMin(d.due_at), clock.now)}` : null;
+  };
+  const r6 = it.rule_checks.find((r) => r.rule === 'R6');
+
+  // The rows of the required card, in the order to do them.
+  const rows: RequiredRow[] = [];
+  for (const b of handover)
+    rows.push({
+      key: `handover-${b.team}`,
+      who: heading(TEAM_NAME[b.team]),
+      why: b.disabled ?? (b.team === 'dekra' ? `R6: ${r6?.case_why ?? 'the cost may exceed the threshold or is unclear.'}` : dueText(b.deadlineKind)),
+      control:
+        b.sentAt !== null ? (
+          done(b.label.replace(/^Send/, 'Sent'), b.sentAt)
+        ) : (
+          <Button variant="primary" icon={<Send size={16} aria-hidden="true" />} disabled={readOnly || Boolean(b.disabled)} title={b.disabled ?? undefined} onClick={() => start({ kind: 'handover', button: b }, b.message?.text ?? dekraRequest(it))}>
+            {b.label}
+          </Button>
+        ),
+    });
+  for (const b of buttons) {
+    if (b.id !== 'link') continue;
+    const m = it.policy_matches[b.claimId];
+    rows.push({
+      key: `link-${b.claimId}`,
+      who: `Policy link of ${b.claimId}`,
+      why: m ? `${m.policy_id ?? 'No policy'}, found by ${[...new Set(m.evidence)].join(', ')} (${m.confidence} confidence, D-11). The reply names car and plate.` : null,
+      control: b.decision ? (
+        <span className={styles.sent}>
+          <Link2 size={14} aria-hidden="true" /> Link {b.decision}
+        </span>
+      ) : (
+        <span className={styles.pair}>
+          <Button variant="quiet" disabled={readOnly} onClick={() => start({ kind: 'reject', claimId: b.claimId })}>
+            Not this policy
+          </Button>
+          <Button variant="primary" icon={<Link2 size={16} aria-hidden="true" />} disabled={readOnly} onClick={() => void actions.confirmLink(it, b.claimId)}>
+            Confirm policy link
+          </Button>
+        </span>
+      ),
+    });
+  }
+  if (lawyer) {
+    const sent = sentTo('lawyer');
+    rows.push({
+      key: 'lawyer',
+      who: 'Lawyer',
+      why: dueText('lawyer_response'),
+      control: sent ? (
+        done('Sent to the lawyer', sent.at)
+      ) : (
+        <Button variant="primary" icon={<Scale size={16} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'lawyer' })}>
+          Send to the lawyer
+        </Button>
+      ),
+    });
+  }
+  if (callAsked) {
+    const logged = sentTo('customer', 'call');
+    rows.push({
+      key: 'call',
+      who: 'Customer, by phone',
+      why: it.signals.callback_requested
+        ? 'The customer asked for a call. A logged call also counts as the reply.'
+        : 'The customer needs extra care: call rather than write. A logged call also counts as the reply.',
+      control: logged ? (
+        done('Call logged', logged.at)
+      ) : (
+        <Button variant="primary" icon={<Phone size={16} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'call' })}>
+          Call the customer and log it
+        </Button>
+      ),
+    });
+  }
+  if (has('checked'))
+    rows.push({
+      key: 'checked',
+      who: 'Nothing to send today',
+      why: 'Check the case once; then it leaves your list.',
+      control: (
+        <Button variant="primary" icon={<Check size={16} aria-hidden="true" />} disabled={readOnly} onClick={() => void finish(() => actions.checked([it]), true)}>
+          Checked, nothing to do
+        </Button>
+      ),
+    });
 
   return (
-    <section className={styles.bar} aria-labelledby="actions-title">
-      <div>
-        <h3 id="actions-title" className={styles.title}>
-          {requiredCount > 0 ? 'Required actions' : 'Actions'}
-        </h3>
-        <p className={styles.lead}>
-          {requiredCount === 0
-            ? 'Nothing is required for this case beyond the reply above.'
-            : requiredCount === 1
-              ? 'Do this one. It opens its own prepared message and goes out on its own, separately from the reply above.'
-              : `Do all ${requiredCount}. Each opens its own prepared message and goes out on its own, separately from the reply above.`}
-        </p>
-      </div>
-      {requiredCount > 0 && (
-        <div className={`${styles.buttons} ${styles.required}`}>
-          {handover.map((b) =>
-            b.sentAt !== null ? (
-              <span key={b.team} className={styles.sent}>
-                <Check size={14} aria-hidden="true" /> {b.label.replace(/^Send/, 'Sent')}, {formatDueShort(b.sentAt, clock.now)}
-              </span>
-            ) : (
-              <Button key={b.team} variant="primary" className={styles.big} icon={<Send size={17} aria-hidden="true" />} disabled={readOnly || Boolean(b.disabled)} title={b.disabled ?? undefined} onClick={() => start({ kind: 'handover', button: b }, b.message?.text ?? dekraRequest(it))}>
-                {b.label}
+    <section className={part === 'required' ? styles.bar : `${styles.bar} ${styles.optional}`} aria-labelledby={`actions-${part}-title`}>
+      {part === 'required' ? (
+        <>
+          <h3 id="actions-required-title" className={styles.title}>
+            Required actions
+          </h3>
+          <ol className={styles.rows}>
+            {rows.map((r, i) => (
+              <li key={r.key} className={styles.rowItem}>
+                <span className={styles.n} aria-hidden="true">
+                  {i + 1}
+                </span>
+                <div className={styles.what}>
+                  <p className={styles.who}>{r.who}</p>
+                  {r.why && <p className={styles.why}>{r.why}</p>}
+                </div>
+                <div className={styles.control}>{r.control}</div>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : (
+        <div className={styles.optionalRow}>
+          <h3 id="actions-optional-title" className={styles.sub}>
+            If needed
+          </h3>
+          <div className={styles.buttons}>
+            {has('log_call') && !callAsked && (
+              <Button icon={<Phone size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'call' })}>
+                Log call
               </Button>
-            ),
-          )}
-          {buttons
-            .filter((b) => b.id === 'link')
-            .map((b) =>
-              b.id === 'link' && b.decision ? (
-                <span key={b.claimId} className={styles.sent}>
-                  <Link2 size={14} aria-hidden="true" /> Link of {b.claimId} {b.decision}
-                </span>
-              ) : b.id === 'link' ? (
-                <span key={b.claimId} className={styles.pair}>
-                  <Button variant="primary" className={styles.big} icon={<Link2 size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => void actions.confirmLink(it, b.claimId)}>
-                    Confirm policy link
-                  </Button>
-                  <Button variant="quiet" disabled={readOnly} onClick={() => start({ kind: 'reject', claimId: b.claimId })}>
-                    Not this policy
-                  </Button>
-                </span>
-              ) : null,
             )}
-          {lawyer && (
-            <Button variant="primary" className={styles.big} icon={<Scale size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'lawyer' })}>
-              Send to the lawyer
-            </Button>
-          )}
-          {callAsked && (
-            <Button variant="primary" className={styles.big} icon={<Phone size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'call' })}>
-              Call the customer and log it
-            </Button>
-          )}
-          {has('checked') && (
-            <Button variant="primary" className={styles.big} icon={<Check size={17} aria-hidden="true" />} disabled={readOnly} onClick={() => void finish(() => actions.checked([it]), true)}>
-              Checked, nothing to do
-            </Button>
-          )}
+            {has('split') && (
+              <Button icon={<Scissors size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'split', claimId: it.duplicate_claim_ids[0] })}>
+                Not the same damage
+              </Button>
+            )}
+            {has('hold') && (
+              <Button icon={<CirclePause size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'hold' })}>
+                Put on hold
+              </Button>
+            )}
+            {has('close') && (
+              <Button icon={<Archive size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'close' })}>
+                Close
+              </Button>
+            )}
+            {has('reopen') && (
+              <Button icon={<RotateCcw size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => void actions.reopen(it)}>
+                Reopen
+              </Button>
+            )}
+            {lastAction && !readOnly && (
+              <Button variant="quiet" icon={<Undo2 size={14} aria-hidden="true" />} onClick={() => void actions.undo(lastAction.id)}>
+                Undo the last action
+              </Button>
+            )}
+          </div>
         </div>
       )}
-      {callAsked && <p className={styles.note}>The customer asked for a call or needs extra care; a logged call also counts as the reply.</p>}
-
-      <div className={styles.optional}>
-        <p className={styles.sub}>If needed</p>
-        <div className={styles.buttons}>
-          {has('log_call') && !callAsked && (
-            <Button icon={<Phone size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'call' })}>
-              Log call
-            </Button>
-          )}
-          {has('split') && (
-            <Button icon={<Scissors size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'split', claimId: it.duplicate_claim_ids[0] })}>
-              Not the same damage
-            </Button>
-          )}
-          {has('hold') && (
-            <Button icon={<CirclePause size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'hold' })}>
-              Put on hold
-            </Button>
-          )}
-          {has('close') && (
-            <Button icon={<Archive size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => start({ kind: 'close' })}>
-              Close
-            </Button>
-          )}
-          {has('reopen') && (
-            <Button icon={<RotateCcw size={15} aria-hidden="true" />} disabled={readOnly} onClick={() => void actions.reopen(it)}>
-              Reopen
-            </Button>
-          )}
-          {lastAction && !readOnly && (
-            <Button variant="quiet" icon={<Undo2 size={14} aria-hidden="true" />} onClick={() => void actions.undo(lastAction.id)}>
-              Undo the last action
-            </Button>
-          )}
-        </div>
-      </div>
 
       {open?.kind === 'handover' && (
         <Dialog

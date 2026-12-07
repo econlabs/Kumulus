@@ -1,7 +1,8 @@
 /**
- * The open case (SPEC 11), sticky on the right with its own scroll. It opens with what to do, not with the history
- * (I8): header with the status banner, the case summary, the handbook rules, the reply, the required actions; then
- * the history and the policy evidence one scroll away. Each part is a card of its own (Max, 7 Dec).
+ * The open case (SPEC 11), sticky on the right with its own scroll. It is ordered like the work, not like a report
+ * (I8, I31): the head with the status, then what goes out, numbered in the order to do it (the required actions, then
+ * the reply to the customer), then "If needed". The evidence follows folded, one line each: why the case is here, the
+ * handbook rules, the history; and the policy evidence. Each part is a card of its own (Max, 7 Dec: keep the boxes).
  */
 import { useMemo } from 'react';
 import { useData } from '../../../data/context';
@@ -47,7 +48,9 @@ export function CaseView({ it, row, actions, onDone }: CaseViewProps) {
   // What the status rests on (the same function as the list's status) and the required actions still open.
   const needs = replyNeeds(it, row.reply, row.flags);
   const reasons = row.excluded && !row.done ? ['You took this reply out of the batch: read it on its own.', ...needs.reasons] : needs.reasons;
-  const alsoRequired = requiredActions(it, workspace, buttons).filter((a) => !a.done).map((a) => a.label);
+  // The required actions are numbered 1..n; the reply to the customer follows as n + 1.
+  const required = requiredActions(it, workspace, buttons);
+  const openRequired = required.filter((a) => !a.done).length;
 
   // I18: a message that came in after Lena's last action on the case opens it again.
   const lastAction = Math.max(-Infinity, ...workspace.log.filter((a) => a.itemId === it.id).map((a) => a.at));
@@ -56,12 +59,15 @@ export function CaseView({ it, row, actions, onDone }: CaseViewProps) {
 
   return (
     <article className={styles.case} aria-labelledby="case-title">
-      <CaseHeader it={it} row={row} workStatus={status} now={clock.now} nextKind={nextKind} reasons={reasons} alsoRequired={alsoRequired} />
+      <CaseHeader it={it} row={row} workStatus={status} now={clock.now} nextKind={nextKind} reasons={reasons} openRequired={openRequired} />
       {newMessage && <p className={styles.notice}>New message after your last action ({formatDueShort(lastInbound, clock.now)}): the case is open again.</p>}
+      {required.length > 0 && (
+        <ActionBar part="required" it={it} ws={workspace} buttons={buttons} clock={clock} isMet={isMet} readOnly={info.readOnly} actions={actions} onDone={onDone} />
+      )}
+      <ReplyBox it={it} ws={workspace} now={clock.now} readOnly={info.readOnly} actions={actions} onSent={onDone} step={required.length ? required.length + 1 : null} />
+      <ActionBar part="optional" it={it} ws={workspace} buttons={buttons} clock={clock} isMet={isMet} readOnly={info.readOnly} actions={actions} onDone={onDone} />
       <WhyHere it={it} step={stepById(plan, row.step)} />
       <RuleChecks it={it} />
-      <ReplyBox it={it} ws={workspace} now={clock.now} readOnly={info.readOnly} actions={actions} onSent={onDone} />
-      <ActionBar it={it} ws={workspace} buttons={buttons} clock={clock} isMet={isMet} readOnly={info.readOnly} actions={actions} onDone={onDone} />
       <History it={it} ws={workspace} now={clock.now} />
       <PolicyEvidence it={it} />
     </article>
