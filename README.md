@@ -6,13 +6,16 @@ Lena Huber, a claims handler at Kumulus Versicherung, starts at 08:00 the next m
 
 The assignment is in [`docs/assignment.md`](docs/assignment.md). How the app is built, and why, is in [`SPEC.md`](SPEC.md).
 
+The app runs at **https://econlabs.github.io/Kumulus/**. It is a prototype with the synthetic data from the case:
+nothing is sent, and Lena's work stays in the browser that made it.
+
 ## Status
 
 | Part | State |
 |---|---|
 | Python pipeline `prep/` | Done (M2). 72 tests. Turns the claims export into `kumulus.db` and one JSON file for the app, and reads Lena's work back in (`--workspace`). |
 | Web app `web/` | Built (M3 to M7): Overview, Claims (list, case, batch approval, answer once), Activity and How it works, with the workspace database in the browser and the simulated clock. 97 unit and domain tests on the real data, 23 end-to-end tests at 1440 × 900 (panes, flows, accessibility scan). |
-| Hosting | CI deploys to GitHub Pages from `main` while the repository is public (SPEC 6.4). Not live yet: `dev` is not merged into `main`. |
+| Hosting | Live on GitHub Pages: https://econlabs.github.io/Kumulus/. CI builds and deploys every push to `main` while the repository is public (SPEC 6.4). |
 | Memo and work log | After the app. |
 
 ## What the pipeline finds in the export
