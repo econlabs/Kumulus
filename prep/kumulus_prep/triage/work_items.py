@@ -30,6 +30,7 @@ from ..deadlines import detect_deadlines
 from ..linking import ClaimGroup, PolicyMatch
 from ..loader import Dataset
 from ..signals import extract_signals
+from ..replies import policy_request_reply
 from ..util import WorkCalendar, district_of, iso
 from .actions import actions_for
 from .drafts import check_pending_drafts
@@ -125,10 +126,16 @@ def _work_item(ds: Dataset, matches: dict[str, PolicyMatch], g: ClaimGroup, orph
     }
     item["customer"] = customer_contact(ds, g, pol, channel)
 
-    # 6. Suggested messages, each checked like an AI draft.
+    # 6. Suggested messages, each checked like an AI draft. A case with a link to confirm also gets the reply
+    #    for the case that Lena rejects the link: ask for the policy number, to the contact the customer gave (I18).
     msgs = suggested_messages(ds, g, matches, item, f, lane, rules)
     check_messages(ds, g, matches, msgs, sig, deadlines, lane, rules, now,
                    gate=link_gate_flag(unconfirmed, matches) if unconfirmed else None)
+    rejected_reply = None
+    if unconfirmed:
+        rejected_reply = policy_request_reply(item, customer_contact(ds, g, None, channel))
+        check_messages(ds, g, matches, [rejected_reply], sig, deadlines, lane, rules, now)
+    item["link_rejected_reply"] = rejected_reply
 
     # 7. Actions and the fields for the screen.
     actions = actions_for(ds, g, matches, f, lane, msgs, draft_results, item["customer"], unconfirmed)

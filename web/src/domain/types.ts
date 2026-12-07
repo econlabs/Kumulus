@@ -408,6 +408,8 @@ export interface WorkItem {
   actions: WorkAction[];
   ai_drafts: AiDraft[];
   suggested_messages: SuggestedMessage[];
+  /** I18: for a case with a link to confirm, the reply if Lena rejects the link (asks for the policy number). */
+  link_rejected_reply: SuggestedMessage | null;
   auto_send_eligible: boolean;
   attention: number;
   policy_matches: Record<string, PolicyMatch>; // claim_id -> match
