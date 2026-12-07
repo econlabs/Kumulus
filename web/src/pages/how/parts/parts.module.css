@@ -1,0 +1,147 @@
+/* The text of How it works: reading width, tables with lining figures, diagrams of boxes. */
+.text {
+  max-width: 78ch;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 82ch;
+  margin: 0;
+  padding-left: 1.2em;
+  line-height: 1.55;
+}
+
+.findings {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finding {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  line-height: 1.55;
+}
+
+.finding p {
+  margin: 0;
+}
+
+.fid {
+  color: var(--ink-3);
+  font-weight: 700;
+}
+
+.consequence {
+  color: var(--ink-2);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--size-label);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 6px var(--space-3) 6px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.table .num {
+  text-align: right;
+}
+
+.note {
+  max-width: 78ch;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--size-label);
+  line-height: 1.55;
+}
+
+.diagram {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--space-5);
+  margin: var(--space-2) 0;
+}
+
+.box {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--ink-3);
+  background: var(--surface);
+  font-size: var(--size-label);
+  line-height: 1.45;
+}
+
+.box strong {
+  font-size: var(--size-body);
+}
+
+.box + .box::before {
+  content: '→';
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--space-5));
+  width: var(--space-5);
+  color: var(--ink-3);
+  font-size: 18px;
+  text-align: center;
+  transform: translateY(-50%);
+}
+
+.muted {
+  color: var(--ink-2);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line);
+  font-size: var(--size-small);
+  font-weight: 600;
+}
+
+.twoCols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.figure {
+  margin: 0;
+}
+
+.figure figcaption {
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+
+.figure p {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-2);
+  font-size: var(--size-label);
+}
