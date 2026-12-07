@@ -1,7 +1,7 @@
 /*
- * The case uses the width of its pane (Max, 7 Dec: "use the space"). Narrow: one column, the work and then the
- * evidence. Wide (CaseView.tsx WIDE_CASE_PX): the head across the pane, then the work (required actions, reply,
- * "If needed") and the evidence (why, handbook rules, history, policy) side by side.
+ * The case uses the width of its pane (Max, 7 Dec: "use the space") and reads top to bottom, one card under the other
+ * (Max, 7 Dec: easier to read than side by side): the head, the work (required actions, reply, "If needed"), then the
+ * evidence (why, handbook rules, history, policy).
  */
 .case {
   display: grid;
@@ -9,17 +9,11 @@
   padding: var(--space-4) var(--space-4) var(--space-6);
 }
 
-.columns,
 .column {
   display: grid;
   gap: var(--space-4);
   align-content: start;
   min-width: 0;
-}
-
-.wide .columns {
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  align-items: start;
 }
 
 /* Each part of the case is a card of its own, so the parts are told apart at a glance (Max, 7 Dec). */

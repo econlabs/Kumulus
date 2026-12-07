@@ -4,9 +4,9 @@
  * the reply to the customer), then "If needed"; and the evidence: why the case is here, the handbook rules, the history
  * and the policy. Each part is a card of its own (Max, 7 Dec: keep the boxes).
  *
- * The case uses the pane's width (Max, 7 Dec: "use the space"): from WIDE_CASE_PX the work and the evidence stand side
- * by side under the head, with why-it's-here and the handbook rules open; narrower, the evidence follows the work,
- * folded to one line each.
+ * The case uses the pane's whole width (Max, 7 Dec: "use the space") and reads top to bottom, one card under the other
+ * (Max, 7 Dec: easier to read than side by side). From WIDE_CASE_PX why-it's-here and the handbook rules start open;
+ * narrower, they are folded to one line each like the rest of the evidence.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useData } from '../../../data/context';
@@ -29,7 +29,7 @@ import { History } from './History';
 import { PolicyEvidence } from './PolicyEvidence';
 import styles from './CaseView.module.css';
 
-/** From this width of the case pane the work and the evidence stand in two columns (2560 and 1920 px screens). */
+/** From this width of the case pane "Why it's here" and the handbook rules start open (2560 and 1920 px screens). */
 export const WIDE_CASE_PX = 1100;
 
 /** True while the element is at least `px` wide (follows the split handle and the window). */
@@ -80,23 +80,21 @@ export function CaseView({ it, row, actions, onDone }: CaseViewProps) {
   const newMessage = Number.isFinite(lastAction) && lastInbound > lastAction;
 
   return (
-    <article ref={ref} className={`${styles.case} ${wide ? styles.wide : ''}`} aria-labelledby="case-title">
+    <article ref={ref} className={styles.case} aria-labelledby="case-title">
       <CaseHeader it={it} row={row} workStatus={status} now={clock.now} nextKind={nextKind} reasons={reasons} openRequired={openRequired} />
       {newMessage && <p className={styles.notice}>New message after your last action ({formatDueShort(lastInbound, clock.now)}): the case is open again.</p>}
-      <div className={styles.columns}>
-        <div className={styles.column}>
-          {required.length > 0 && (
-            <ActionBar part="required" it={it} ws={workspace} buttons={buttons} clock={clock} isMet={isMet} readOnly={info.readOnly} actions={actions} onDone={onDone} />
-          )}
-          <ReplyBox it={it} ws={workspace} now={clock.now} readOnly={info.readOnly} actions={actions} onSent={onDone} step={required.length ? required.length + 1 : null} />
-          <ActionBar part="optional" it={it} ws={workspace} buttons={buttons} clock={clock} isMet={isMet} readOnly={info.readOnly} actions={actions} onDone={onDone} />
-        </div>
-        <div className={styles.column} aria-label="Evidence">
-          <WhyHere it={it} step={stepById(plan, row.step)} defaultOpen={wide} />
-          <RuleChecks it={it} defaultOpen={wide} />
-          <History it={it} ws={workspace} now={clock.now} />
-          <PolicyEvidence it={it} />
-        </div>
+      <div className={styles.column}>
+        {required.length > 0 && (
+          <ActionBar part="required" it={it} ws={workspace} buttons={buttons} clock={clock} isMet={isMet} readOnly={info.readOnly} actions={actions} onDone={onDone} />
+        )}
+        <ReplyBox it={it} ws={workspace} now={clock.now} readOnly={info.readOnly} actions={actions} onSent={onDone} step={required.length ? required.length + 1 : null} />
+        <ActionBar part="optional" it={it} ws={workspace} buttons={buttons} clock={clock} isMet={isMet} readOnly={info.readOnly} actions={actions} onDone={onDone} />
+      </div>
+      <div className={styles.column} aria-label="Evidence">
+        <WhyHere it={it} step={stepById(plan, row.step)} defaultOpen={wide} />
+        <RuleChecks it={it} defaultOpen={wide} />
+        <History it={it} ws={workspace} now={clock.now} />
+        <PolicyEvidence it={it} />
       </div>
     </article>
   );
