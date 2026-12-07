@@ -1,18 +1,11 @@
-name: CI
+name: Checks
 
-# On every push: the pipeline builds the data, then the web app's typecheck, lint, tests (on that data), build and
-# end-to-end tests at 1440 x 900 run, while the pipeline's own tests run at the same time in a job of their own. On
-# main, and only while the repository is public (D-7), the built site is deployed to GitHub Pages once both have
-# passed (SPEC.md, section 6.4). Nothing is skipped to save time; the jobs only run side by side.
-
-# A newer push to the same branch cancels the run that is still going; a deploy that has started always finishes.
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+# Run by hand only (Actions -> Checks -> Run workflow), when Max asks for it (7 Dec): the pipeline's tests, the data
+# build with the check of the AI reading file, then the web app's typecheck, lint, tests (on that data), build and
+# end-to-end tests at 1440 x 900. The pipeline's tests run in a job of their own, side by side with the web checks.
+# Deploying is the workflow "Deploy" on every push to main; it doesn't wait for these checks.
 
 on:
-  push:
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -132,26 +125,3 @@ jobs:
           name: screenshots
           path: web/test-results/screens/
           retention-days: 14
-
-      - name: Upload the site for GitHub Pages
-        if: github.ref == 'refs/heads/main' && !github.event.repository.private
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: web/dist
-
-  deploy:
-    name: Deploy to GitHub Pages
-    # Only from main, and only while the repository is public (D-7): no failed runs while it is private.
-    needs: [web, pipeline-tests]
-    if: github.ref == 'refs/heads/main' && !github.event.repository.private
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v5

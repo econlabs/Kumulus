@@ -1,0 +1,77 @@
+name: Deploy
+
+# On every push to main: build the data, build the app and publish it on GitHub Pages, in one job and without the
+# checks, so the site is live about a minute after the push (Max, 7 Dec). The checks run only when asked for
+# (workflow "Checks", started by hand). Deploys only while the repository is public (D-7, SPEC.md section 6.4).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a deploy that has started always finishes, the next push waits for it.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy to GitHub Pages
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: prep/requirements.txt
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: |
+          pip install -r prep/requirements.txt
+          npm ci --prefix web
+
+      - name: Build kumulus.db and kumulus_data.json
+        # Every .xlsx in data/extra/ (rows added during the onsite session) is appended in name order:
+        # new rows are added, existing rows are never overwritten, differences are logged as conflicts.
+        working-directory: prep
+        shell: bash
+        run: |
+          shopt -s nullglob
+          extra=()
+          for f in ../data/extra/*.xlsx; do extra+=(--append "$f"); done
+          python -m kumulus_prep --input "../data/Kumulus - Claims Export 14 July 2026.xlsx" "${extra[@]}" --out output
+          mkdir -p ../web/public/data
+          cp output/kumulus_data.json output/kumulus.db ../web/public/data/
+
+      - name: Build the app
+        # vite build only: the type check belongs to the checks, not to the deploy.
+        working-directory: web
+        run: npx vite build
+        env:
+          BASE_PATH: "/${{ github.event.repository.name }}/"
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/dist
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -376,6 +376,8 @@ GitHub Pages serves project sites under `/<repo>/`. `vite.config.ts` reads `BASE
 3. Settings → Pages → Source: "GitHub Actions".
 4. Re-run the latest workflow on `main` (or push). The deploy job now runs, and the site is at `https://econlabs.github.io/Kumulus/`.
 
+**Since 7 Dec (Max):** deploying and checking are two workflows. `deploy.yml` runs on every push to `main`: it builds the data and the app in one job and publishes them, live about a minute after the push. `checks.yml` holds every check (pipeline tests, the AI reading file, typecheck, lint, unit and end-to-end tests) and runs only when started by hand (Actions → Checks → Run workflow), when Max asks for it. A push to `dev` runs nothing. The price: a broken state reaches the public site unchecked.
+
 Alternative if the case material should stay private: keep this repository private and publish only the built site (`web/dist`) to a second, public repository with Pages, or host on a service that deploys from private repositories. Section 20, risk 2.
 
 ### 6.5 Later: Docker
