@@ -50,3 +50,6 @@ decisions:
   photos_complete_min: 4                   # wording of the photo paragraph only ("that is all we need")
   batch_min_link_confidence: high          # D-11: a policy link below this confidence (found by one identifier
                                            # only) needs Lena's confirmation before any reply; never in the batch
+
+  # --- measuring the tool (SPEC 13) -----------------------------------------------------------------------------
+  one_number_target_pct: 95                # the target for the one number in production, named in the memo

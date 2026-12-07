@@ -531,6 +531,21 @@ export interface Meta {
   data_version?: string;    // P1: hash of input + rules + Claude answers (+ workspace); keys the saved state
   snapshot_from?: string;   // P19: where the snapshot came from (argument, file name, default)
   workspace?: WorkspaceSummary | null;  // P18: Lena's work read back with --workspace, else null
+  /** The imports into kumulus.db in this run: file, SHA-256, rows per sheet, issues. */
+  imports?: ImportEntry[];
+  /** config.yaml (I12): which keys are the handbook's numbers and which are decisions, with a note on each. */
+  config?: { handbook: string[]; decisions: string[]; notes: Record<string, string> };
+}
+
+/** One import of an export file into kumulus.db (import_log). */
+export interface ImportEntry {
+  id: number;
+  file: string;
+  sha256: string;
+  mode: string;
+  imported_at: string;
+  rows: Record<string, { inserted: number; identical: number; conflicts: number }>;
+  issues: { kind: string; tab: string; row: number | null; detail: string }[];
 }
 
 /** P18: what the pipeline read back from a workspace.db downloaded from the app. */
@@ -580,6 +595,7 @@ export interface Thresholds {
   mirror_glass_counts_as_broken_glass: boolean;
   photos_complete_min: number;
   batch_min_link_confidence: string;
+  one_number_target_pct: number;           // SPEC 13: the target for the one number in production
 }
 
 export interface KumulusData {
