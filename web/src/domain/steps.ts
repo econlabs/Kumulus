@@ -54,6 +54,12 @@ export const STEP_ORDER: StepId[] = [
 /** Position of each step in the plan, for sorting. */
 export const STEP_RANK: ReadonlyMap<StepId, number> = new Map(STEP_ORDER.map((id, i) => [id, i]));
 
+/** "a, b, c" with a capital first letter. */
+const sentence = (parts: string[]): string => {
+  const text = parts.join(', ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
 /** The steps with their texts; numbers in the texts come from config.yaml (I12). */
 export function workPlan(t: Thresholds): Step[] {
   const window = formatWindow(t.due_now_window_minutes);
@@ -70,7 +76,9 @@ export function workPlan(t: Thresholds): Step[] {
     },
     {
       id: 'overdue', n: '3', lane: 'overdue', title: 'Customers waiting too long', mode: 'fill_in',
-      why: 'Already past the one-working-day reply rule (R7). Most answered weeks ago via the noreply address.',
+      why: t.late_payout_waits_too_long
+        ? 'Already past the one-working-day reply rule (R7), most of them answered weeks ago via the noreply address, or a payout Lena promised is late (I32).'
+        : 'Already past the one-working-day reply rule (R7). Most answered weeks ago via the noreply address.',
       how: 'Fill in the next step, then send.',
     },
     {
@@ -105,7 +113,13 @@ export function workPlan(t: Thresholds): Step[] {
     },
     {
       id: 'follow_up', n: '6', lane: 'follow_up', title: 'Follow-up', mode: 'fill_in',
-      why: `Promised payouts, app messages unopened for ${t.unread_app_message_days} days, no news from a third party for ${t.stale_days_waiting_on_third_party} days, an invoice unpaid for ${t.stale_days_invoice_unpaid} days, a customer silent for ${t.remind_customer_after_days} days (I17).`,
+      why: `${sentence([
+        ...(t.late_payout_waits_too_long ? [] : ['promised payouts']),
+        `app messages unopened for ${t.unread_app_message_days} days`,
+        `no news from a third party for ${t.stale_days_waiting_on_third_party} days`,
+        `an invoice unpaid for ${t.stale_days_invoice_unpaid} days`,
+        `a customer silent for ${t.remind_customer_after_days} days`,
+      ])} (I17).`,
       how: 'Check and nudge.',
     },
     {

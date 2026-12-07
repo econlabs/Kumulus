@@ -13,6 +13,7 @@ const ADDED: { key: string; rule: string }[] = [
   { key: 'partial_glass_out_of_batch', rule: 'A broken mirror or light keeps the reply out of the batch until it is clear whether R5 applies (I16).' },
   { key: 'due_now_window_minutes', rule: 'Any deadline closer than this pulls its case into step 1, whatever its step (D-14).' },
   { key: 'stale_days_invoice_unpaid', rule: 'An invoice received but not paid and closed after this many days goes to follow-up (I17).' },
+  { key: 'late_payout_waits_too_long', rule: 'A payout Lena promised that is late counts as a customer waiting too long: step 3, not follow-up (I32).' },
   { key: 'remind_customer_after_days', rule: "A customer silent this long after Lena's question gets a reminder (I17)." },
   { key: 'stale_days_waiting_on_third_party', rule: 'No news from Dekra, a workshop or Klarsicht for this long goes to follow-up (I17).' },
 ];

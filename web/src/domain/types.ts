@@ -301,11 +301,15 @@ export interface RuleCheck {
   rule: RuleId;
   title: string;
   applies: boolean;
+  /** With the pending AI drafts: a draft that breaks the rule makes it a violation. */
   status: 'violation' | 'action' | 'ok' | 'not_applicable';
   why: string;
   evidence: string | null;
   source: string | null;
   drafts_breaking: string[];   // pending AI drafts with a block flag against this rule
+  /** I31: the rule's own result for the case, without the AI drafts (the case view shows these). */
+  case_status: 'action' | 'ok' | 'not_applicable';
+  case_why: string;
 }
 
 export interface WorkAction {
@@ -654,6 +658,8 @@ export interface Thresholds {
   unread_app_message_days: number;
   remind_customer_after_days: number;
   stale_days_invoice_unpaid: number;
+  /** I32: a payout Lena promised that is late keeps the customer waiting too long (step 3), not a follow-up. */
+  late_payout_waits_too_long: boolean;
   do_not_drive_first: boolean;
   partial_glass_out_of_batch: boolean;
   mirror_glass_counts_as_broken_glass: boolean;
