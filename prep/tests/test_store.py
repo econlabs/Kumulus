@@ -60,6 +60,7 @@ def test_store_integrity_and_views():
         assert one("SELECT COUNT(*) FROM v_unlinked_messages") == 0
         assert one("SELECT COUNT(*) FROM v_policies_with_several_events") == 0
         assert one("SELECT COUNT(*) FROM tool_rule_checks") == 249 * 11
+        assert one("SELECT COUNT(*) FROM tool_case_facts") == 249 * 8            # I29: eight sections per case
         assert one("SELECT COUNT(*) FROM tool_work_item_claims WHERE role = 'merged'") == 21
         con.close()
 

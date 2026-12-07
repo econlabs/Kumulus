@@ -33,7 +33,7 @@ def test_handbook_ledger_counts():
     assert sum(1 for it in items if status(it, "R7") == "action") == 208                   # replies owed
 
 
-def test_handbook_r6_uses_known_amounts():
+def test_handbook_r6_uses_the_case_facts_amounts():
     d = data()
     r6 = {it["id"]: next(e for e in it["rule_checks"] if e["rule"] == "R6") for it in d["work_items"]}
     lawyer = [it["id"] for it in d["work_items"] if any(x["kind"] == "lawyer_response" for x in it["deadlines"])]
