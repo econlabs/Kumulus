@@ -9,10 +9,11 @@ import { TAG_FILTERS, hasFilters, type ClaimFilters } from '../../../domain/filt
 import { ROW_STATUS_LABELS } from '../../../domain/caseState';
 import { formatDueShort, formatTime } from '../../../domain/time';
 import { channelLabel } from '../../../copy/channels';
+import { flagName } from '../../../copy/flags';
 import styles from './FilterChips.module.css';
 
 export function FilterChips({ filters, shown, total, now }: { filters: ClaimFilters; shown: number; total: number; now: number }) {
-  const { plan } = useData();
+  const { plan, data } = useData();
   const [params, setParams] = useSearchParams();
   if (!hasFilters(filters)) return null;
 
@@ -32,6 +33,7 @@ export function FilterChips({ filters, shown, total, now }: { filters: ClaimFilt
   filters.status.forEach((s) => chips.push({ key: 'status', value: s, label: ROW_STATUS_LABELS[s] ?? s }));
   filters.channel.forEach((c) => chips.push({ key: 'channel', value: c, label: channelLabel(c) }));
   filters.coverage.forEach((c) => chips.push({ key: 'coverage', value: c, label: c }));
+  if (filters.flag) chips.push({ key: 'flag', label: `AI draft: ${flagName(filters.flag, data.rules.checks)}` });
   if (filters.due) chips.push({ key: 'due', label: `Due ${formatDueShort(filters.due.from, now)}–${formatTime(filters.due.to)}` });
   if (filters.search.trim()) chips.push({ key: 'q', label: `"${filters.search.trim()}"` });
 

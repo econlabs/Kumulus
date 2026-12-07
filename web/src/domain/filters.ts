@@ -30,10 +30,12 @@ export interface ClaimFilters {
   coverage: string[];
   /** Items whose earliest open deadline falls in [from, to) (a column of the day timeline). */
   due: { from: Minutes; to: Minutes } | null;
+  /** Items with a pending AI draft that raises this flag (chart d on How it works). */
+  flag: string | null;
   search: string;
 }
 
-export const NO_FILTERS: ClaimFilters = { step: null, tags: [], status: [], channel: [], coverage: [], due: null, search: '' };
+export const NO_FILTERS: ClaimFilters = { step: null, tags: [], status: [], channel: [], coverage: [], due: null, flag: null, search: '' };
 
 /** The filters a URL carries. */
 export function parseFilters(params: URLSearchParams): ClaimFilters {
@@ -46,13 +48,14 @@ export function parseFilters(params: URLSearchParams): ClaimFilters {
     channel: list('channel'),
     coverage: list('coverage'),
     due: due?.length === 2 && due[0] && due[1] ? { from: toMin(due[0]), to: toMin(due[1]) } : null,
+    flag: params.get('flag'),
     search: params.get('q') ?? '',
   };
 }
 
 /** True if any filter or search is set. */
 export const hasFilters = (f: ClaimFilters): boolean =>
-  Boolean(f.step || f.tags.length || f.status.length || f.channel.length || f.coverage.length || f.due || f.search.trim());
+  Boolean(f.step || f.tags.length || f.status.length || f.channel.length || f.coverage.length || f.due || f.flag || f.search.trim());
 
 /** The words a search looks in: name, plate, claim ids, policy id, e-mail and phone (10.4). */
 function searchable(it: WorkItem): string {
@@ -86,6 +89,7 @@ export function passes(it: WorkItem, facts: FilterFacts, f: ClaimFilters): boole
     if (known ? !known.test(it) : !it.tags.includes(tag)) return false;
   }
   if (f.due && (facts.nextDue === null || facts.nextDue < f.due.from || facts.nextDue >= f.due.to)) return false;
+  if (f.flag && !it.ai_drafts.some((d) => d.flags.some((x) => x.id === f.flag))) return false;
   const q = f.search.trim().toLowerCase();
   if (q) {
     const text = searchable(it);
