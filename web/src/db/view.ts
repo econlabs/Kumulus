@@ -38,6 +38,8 @@ function toMessage(r: Record<string, unknown>): SentMessage {
     channel: str(r.channel) as SentMessage['channel'],
     toParty: (strOrNull(r.to_party) ?? 'customer') as SentMessage['toParty'],
     at: toMin(str(r.sent_at_sim)),
+    recipient: strOrNull(r.recipient),
+    body: str(r.body),
     provenance: str(r.provenance) as SentMessage['provenance'],
     answersDeadline: strOrNull(r.answers_deadline),
     ...parseCheck(r.check_json),
@@ -52,6 +54,7 @@ function toHandover(r: Record<string, unknown>): Handover {
     itemId: str(r.work_item_id),
     toTeam: str(r.to_team) as Handover['toTeam'],
     at: toMin(str(r.sent_at_sim)),
+    body: str(r.body),
     answersDeadline: strOrNull(r.answers_deadline),
   };
 }

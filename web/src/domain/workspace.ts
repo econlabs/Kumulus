@@ -14,6 +14,8 @@ export interface SentMessage {
   /** Who it went to; only a message to the customer answers the customer (R7). */
   toParty: 'customer' | 'lawyer' | 'workshop' | 'assessor' | 'other';
   at: Minutes;
+  recipient: string | null;
+  body: string;
   provenance: 'template' | 'claude' | 'ai_draft_edited' | 'lena';
   /** The live check at the moment of sending: block flags left and [[LENA]] slots still open. */
   blockFlags: string[];
@@ -29,6 +31,7 @@ export interface Handover {
   itemId: string;
   toTeam: 'personenschaden' | 'workshop' | 'team_lead' | 'dekra';
   at: Minutes;
+  body: string;
   answersDeadline: string | null;
 }
 

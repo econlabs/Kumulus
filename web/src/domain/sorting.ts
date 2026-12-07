@@ -4,7 +4,7 @@
  */
 import type { WorkItem } from './types';
 import { DUE_BUCKET_RANK, dueBucket, toMin, type Clock } from './time';
-import { STEP_RANK, dueOf, stepOf } from './steps';
+import { STEP_RANK, dueOf, stepOf, type MetCheck } from './steps';
 
 export type SortBy = 'urgency' | 'due' | 'received' | 'attention';
 
@@ -23,8 +23,8 @@ export const SORTS: { id: SortBy; title: string; explain: string }[] = [
 type Key = (number | string)[];
 
 /** The urgency key of an item: step, then the step's own order, then due bucket, attention and due time. */
-function urgencyKey(it: WorkItem, clock: Clock): Key {
-  const step = STEP_RANK.get(stepOf(it, clock)) ?? 99;
+function urgencyKey(it: WorkItem, clock: Clock, isMet?: MetCheck): Key {
+  const step = STEP_RANK.get(stepOf(it, clock, isMet)) ?? 99;
   const due = dueOf(it);
   const dueMin = due ?? Number.MAX_SAFE_INTEGER;
   if (it.lane === 'today') {
@@ -52,12 +52,12 @@ function compareKeys(a: Key, b: Key): number {
 }
 
 /** A comparator for Array.sort: done items last, then the chosen order. */
-export function comparator(sort: SortBy, clock: Clock, isDone: (id: string) => boolean = () => false) {
+export function comparator(sort: SortBy, clock: Clock, isDone: (id: string) => boolean = () => false, isMet?: MetCheck) {
   return (a: WorkItem, b: WorkItem): number => {
     const done = Number(isDone(a.id)) - Number(isDone(b.id));
     if (done !== 0) return done;
-    const ua = urgencyKey(a, clock);
-    const ub = urgencyKey(b, clock);
+    const ua = urgencyKey(a, clock, isMet);
+    const ub = urgencyKey(b, clock, isMet);
     switch (sort) {
       case 'urgency':
         return compareKeys(ua, ub);

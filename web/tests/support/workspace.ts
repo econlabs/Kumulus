@@ -14,6 +14,8 @@ export function repliesAt(itemIds: string[], at: string): WorkspaceView {
     channel: 'app',
     toParty: 'customer',
     at: toMin(at),
+    recipient: 'Kumulus app',
+    body: 'Hello',
     provenance: 'template',
     blockFlags: [],
     openSlots: 0,

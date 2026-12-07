@@ -4,7 +4,7 @@
  */
 import type { ReplyChannel, WorkItem } from './types';
 import { DUE_BUCKET_RANK, dueBucket, dueBuckets, type Clock } from './time';
-import { STEP_RANK, dueOf, stepById, stepOf, type Step, type StepId } from './steps';
+import { STEP_RANK, dueOf, stepById, stepOf, type MetCheck, type Step, type StepId } from './steps';
 import { comparator, type SortBy } from './sorting';
 
 export type GroupBy = 'plan' | 'due' | 'question' | 'channel' | 'coverage' | 'location';
@@ -38,11 +38,14 @@ const COVERAGE_ORDER = ['Teilkasko', 'Vollkasko', 'Haftpflicht'];
 /** The district as the pipeline names it (aliases merged, P13). */
 export const districtOf = (it: WorkItem): string => it.district || 'Unknown';
 
+/** The group of items Lena put on hold: last in every tab, collapsed (10.2). */
+export const ON_HOLD_GROUP = 'on_hold';
+
 /** The group keys an item belongs to. */
-function keysOf(it: WorkItem, by: GroupBy, clock: Clock): string[] {
+function keysOf(it: WorkItem, by: GroupBy, clock: Clock, isMet?: MetCheck): string[] {
   switch (by) {
     case 'plan':
-      return [stepOf(it, clock)];
+      return [stepOf(it, clock, isMet)];
     case 'due':
       return [dueBucket(dueOf(it), clock)];
     case 'question':
@@ -58,6 +61,7 @@ function keysOf(it: WorkItem, by: GroupBy, clock: Clock): string[] {
 
 /** The title of a group. */
 function titleOf(by: GroupBy, id: string, plan: Step[], clock: Clock, questionLabels: Record<string, string>): string {
+  if (id === ON_HOLD_GROUP) return 'On hold';
   switch (by) {
     case 'plan': {
       const s = stepById(plan, id as StepId);
@@ -83,16 +87,26 @@ export function groupItems(
   sort: SortBy,
   clock: Clock,
   plan: Step[],
-  opts: { questionLabels?: Record<string, string>; isDone?: (id: string) => boolean } = {},
+  opts: {
+    questionLabels?: Record<string, string>;
+    isDone?: (id: string) => boolean;
+    /** Deadlines Lena met pull nothing into step 1. */
+    isMet?: MetCheck;
+    /** Items on hold leave their group for "On hold" (a hold never hides a deadline: pulled items stay). */
+    onHold?: (it: WorkItem) => boolean;
+  } = {},
 ): Group[] {
   const buckets = new Map<string, WorkItem[]>();
-  for (const it of items)
-    for (const k of keysOf(it, by, clock)) {
+  for (const it of items) {
+    const pulled = stepOf(it, clock, opts.isMet) === 'today';
+    const keys = opts.onHold?.(it) && !pulled ? [ON_HOLD_GROUP] : keysOf(it, by, clock, opts.isMet);
+    for (const k of keys) {
       const list = buckets.get(k) ?? [];
       list.push(it);
       buckets.set(k, list);
     }
-  const cmp = comparator(sort, clock, opts.isDone);
+  }
+  const cmp = comparator(sort, clock, opts.isDone, opts.isMet);
   const groups: Group[] = [...buckets].map(([id, list]) => ({
     id,
     title: titleOf(by, id, plan, clock, opts.questionLabels ?? {}),
@@ -108,5 +122,6 @@ export function groupItems(
           : by === 'question'
             ? (g) => (g.id === 'none' ? Number.MAX_SAFE_INTEGER : -g.items.length)
             : (g) => -g.items.length; // channel, location: biggest group first
-  return groups.sort((a, b) => order(a) - order(b) || a.title.localeCompare(b.title));
+  const last = (g: Group) => (g.id === ON_HOLD_GROUP ? 1 : 0);
+  return groups.sort((a, b) => last(a) - last(b) || order(a) - order(b) || a.title.localeCompare(b.title));
 }

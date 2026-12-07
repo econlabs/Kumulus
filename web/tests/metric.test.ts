@@ -45,9 +45,9 @@ describe('progress', () => {
       ...repliesAt([batchIds[0]!], '2026-07-14T09:30'),
       handovers: [
         { id: 'APP-INT-0001', actionId: 9, itemId: injury.id, toTeam: 'personenschaden' as const, at: toMin('2026-07-14T09:00'),
-          answersDeadline: 'personenschaden_handover' },
+          body: 'Handover', answersDeadline: 'personenschaden_handover' },
         { id: 'APP-INT-0002', actionId: 10, itemId: injury.id, toTeam: 'team_lead' as const, at: toMin('2026-07-14T09:05'),
-          answersDeadline: 'reply_sla' },
+          body: 'Handover', answersDeadline: 'reply_sla' },
       ],
     };
     const met = deadlinesMet(ws, rules, clockAt('2026-07-14T10:00'));
