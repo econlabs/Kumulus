@@ -2,7 +2,8 @@
  * The frame of every pane (SPEC 8): top bar (wordmark, the four tabs, the clock, "My work"), the deadline bar, any
  * notice about storage or data, the pane itself, and the footer.
  */
-import { Outlet } from 'react-router';
+import { useLayoutEffect, useRef } from 'react';
+import { Outlet, useLocation } from 'react-router';
 import { Tooltip } from 'radix-ui';
 import { useData } from '../data/context';
 import { useDb } from '../db/context';
@@ -42,6 +43,14 @@ function Notices() {
 export function Shell() {
   const overview = useOverview();
   const clock = useClock();
+  const { pathname } = useLocation();
+  const main = useRef<HTMLElement>(null);
+  const pane = pathname.split('/')[1] ?? '';
+  // A new pane starts at its top. A layout effect runs before the panes' own effects, so a pane can still scroll
+  // to a part of itself afterwards (How it works, #/how/units).
+  useLayoutEffect(() => {
+    main.current?.scrollTo({ top: 0 });
+  }, [pane]);
   return (
     <Tooltip.Provider delayDuration={300}>
       <ClockSync />
@@ -56,7 +65,7 @@ export function Shell() {
         </header>
         <DeadlineBar overdue={overview.overdue} next={overview.nextHard} now={clock.now} />
         <Notices />
-        <main className={styles.main}>
+        <main ref={main} className={styles.main}>
           <Outlet />
         </main>
         <Footer />
