@@ -17,7 +17,7 @@ type Check = WorkItem['rule_checks'][number];
 /** The rule's name without its id in front ("R7 Reply within one working day" -> "Reply within one working day"). */
 const nameOf = (r: Check): string => (r.title.startsWith(`${r.rule} `) ? r.title.slice(r.rule.length + 1) : r.title);
 
-export function RuleChecks({ it }: { it: WorkItem }) {
+export function RuleChecks({ it, defaultOpen = false }: { it: WorkItem; defaultOpen?: boolean }) {
   const by = (status: Check['case_status']) => it.rule_checks.filter((r) => r.case_status === status);
   const todo = by('action');
   const fine = by('ok');
@@ -28,7 +28,7 @@ export function RuleChecks({ it }: { it: WorkItem }) {
     none.length ? `${none.length} don't apply` : null,
   ].filter(Boolean).join(' · ');
   return (
-    <Fold id="rules" title="Handbook rules" summary={summary}>
+    <Fold id="rules" title="Handbook rules" summary={summary} defaultOpen={defaultOpen}>
       {todo.length > 0 && (
         <div className={`${styles.group} ${styles.todo}`}>
           <p className={styles.head}>

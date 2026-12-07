@@ -1,10 +1,14 @@
 /**
  * The open case (SPEC 11), sticky on the right with its own scroll. It is ordered like the work, not like a report
  * (I8, I31): the head with the status, then what goes out, numbered in the order to do it (the required actions, then
- * the reply to the customer), then "If needed". The evidence follows folded, one line each: why the case is here, the
- * handbook rules, the history; and the policy evidence. Each part is a card of its own (Max, 7 Dec: keep the boxes).
+ * the reply to the customer), then "If needed"; and the evidence: why the case is here, the handbook rules, the history
+ * and the policy. Each part is a card of its own (Max, 7 Dec: keep the boxes).
+ *
+ * The case uses the pane's width (Max, 7 Dec: "use the space"): from WIDE_CASE_PX the work and the evidence stand side
+ * by side under the head, with why-it's-here and the handbook rules open; narrower, the evidence follows the work,
+ * folded to one line each.
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useData } from '../../../data/context';
 import { useDb } from '../../../db/context';
 import { useClock } from '../../../state/useClock';
@@ -25,6 +29,23 @@ import { History } from './History';
 import { PolicyEvidence } from './PolicyEvidence';
 import styles from './CaseView.module.css';
 
+/** From this width of the case pane the work and the evidence stand in two columns (2560 and 1920 px screens). */
+export const WIDE_CASE_PX = 1100;
+
+/** True while the element is at least `px` wide (follows the split handle and the window). */
+function useWide(px: number) {
+  const ref = useRef<HTMLElement>(null);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setWide((entry?.contentRect.width ?? 0) >= px));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [px]);
+  return { ref, wide };
+}
+
 interface CaseViewProps {
   it: WorkItem;
   row: RowInfo;
@@ -34,6 +55,7 @@ interface CaseViewProps {
 }
 
 export function CaseView({ it, row, actions, onDone }: CaseViewProps) {
+  const { ref, wide } = useWide(WIDE_CASE_PX);
   const { data, plan } = useData();
   const { workspace, info } = useDb();
   const clock = useClock();
@@ -58,18 +80,24 @@ export function CaseView({ it, row, actions, onDone }: CaseViewProps) {
   const newMessage = Number.isFinite(lastAction) && lastInbound > lastAction;
 
   return (
-    <article className={styles.case} aria-labelledby="case-title">
+    <article ref={ref} className={`${styles.case} ${wide ? styles.wide : ''}`} aria-labelledby="case-title">
       <CaseHeader it={it} row={row} workStatus={status} now={clock.now} nextKind={nextKind} reasons={reasons} openRequired={openRequired} />
       {newMessage && <p className={styles.notice}>New message after your last action ({formatDueShort(lastInbound, clock.now)}): the case is open again.</p>}
-      {required.length > 0 && (
-        <ActionBar part="required" it={it} ws={workspace} buttons={buttons} clock={clock} isMet={isMet} readOnly={info.readOnly} actions={actions} onDone={onDone} />
-      )}
-      <ReplyBox it={it} ws={workspace} now={clock.now} readOnly={info.readOnly} actions={actions} onSent={onDone} step={required.length ? required.length + 1 : null} />
-      <ActionBar part="optional" it={it} ws={workspace} buttons={buttons} clock={clock} isMet={isMet} readOnly={info.readOnly} actions={actions} onDone={onDone} />
-      <WhyHere it={it} step={stepById(plan, row.step)} />
-      <RuleChecks it={it} />
-      <History it={it} ws={workspace} now={clock.now} />
-      <PolicyEvidence it={it} />
+      <div className={styles.columns}>
+        <div className={styles.column}>
+          {required.length > 0 && (
+            <ActionBar part="required" it={it} ws={workspace} buttons={buttons} clock={clock} isMet={isMet} readOnly={info.readOnly} actions={actions} onDone={onDone} />
+          )}
+          <ReplyBox it={it} ws={workspace} now={clock.now} readOnly={info.readOnly} actions={actions} onSent={onDone} step={required.length ? required.length + 1 : null} />
+          <ActionBar part="optional" it={it} ws={workspace} buttons={buttons} clock={clock} isMet={isMet} readOnly={info.readOnly} actions={actions} onDone={onDone} />
+        </div>
+        <div className={styles.column} aria-label="Evidence">
+          <WhyHere it={it} step={stepById(plan, row.step)} defaultOpen={wide} />
+          <RuleChecks it={it} defaultOpen={wide} />
+          <History it={it} ws={workspace} now={clock.now} />
+          <PolicyEvidence it={it} />
+        </div>
+      </div>
     </article>
   );
 }

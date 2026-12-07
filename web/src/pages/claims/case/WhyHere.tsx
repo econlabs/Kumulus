@@ -9,11 +9,12 @@ import { WithTerms } from '../../../components/WithTerms';
 import { Fold } from './Fold';
 import styles from './WhyHere.module.css';
 
-export function WhyHere({ it, step }: { it: WorkItem; step: Step }) {
+export function WhyHere({ it, step, defaultOpen = false }: { it: WorkItem; step: Step; defaultOpen?: boolean }) {
   const questions = it.open_questions.length;
   return (
     <Fold
       id="why"
+      defaultOpen={defaultOpen}
       title="Why it's here"
       summary={`Step ${step.n}, ${step.title}${questions ? ` · ${questions} open question${questions > 1 ? 's' : ''}` : ''}`}
     >

@@ -1,15 +1,30 @@
-/* The case column is at most 760 px wide and centred, so a line holds about 80 characters on a wide screen (I31). */
+/*
+ * The case uses the width of its pane (Max, 7 Dec: "use the space"). Narrow: one column, the work and then the
+ * evidence. Wide (CaseView.tsx WIDE_CASE_PX): the head across the pane, then the work (required actions, reply,
+ * "If needed") and the evidence (why, handbook rules, history, policy) side by side.
+ */
 .case {
   display: grid;
   gap: var(--space-4);
-  max-width: 760px;
-  margin-inline: auto;
   padding: var(--space-4) var(--space-4) var(--space-6);
 }
 
+.columns,
+.column {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+}
+
+.wide .columns {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+}
+
 /* Each part of the case is a card of its own, so the parts are told apart at a glance (Max, 7 Dec). */
-.case > section,
-.case > header {
+.case > header,
+.column > section {
   padding: var(--space-4) var(--space-5);
   background: var(--surface);
   border: 1px solid var(--line);
