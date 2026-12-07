@@ -76,20 +76,31 @@ export function useActions() {
     [client, clock.now, dataVersion, refresh, toast],
   );
 
+  /** Undo several actions (a batch), newest first, and re-read the workspace once. */
+  const undoMany = useCallback(
+    async (actionIds: number[]) => {
+      for (const id of [...actionIds].sort((a, b) => b - a)) await client.undo(id, fromMin(clock.now), dataVersion);
+      await refresh();
+      toast(`Undone ${actionIds.length} ${actionIds.length === 1 ? 'action' : 'actions'}`);
+    },
+    [client, clock.now, dataVersion, refresh, toast],
+  );
+
   /** Record actions, re-read the workspace, confirm with the verb and an Undo. */
   const record = useCallback(
     async (actions: NewAction[], verb: string) => {
       const rows = await client.act(actions);
       await refresh();
       if (rows.length === 1) toast(verb, { label: 'Undo', run: () => void undo(rows[0]!.id) });
-      else toast(verb, { label: 'Undo all', run: () => void Promise.all([...rows].reverse().map((r) => client.undo(r.id, fromMin(clock.now), dataVersion))).then(refresh) });
+      else toast(verb, { label: 'Undo all', run: () => void undoMany(rows.map((r) => r.id)) });
       return rows;
     },
-    [client, refresh, toast, undo, clock.now, dataVersion],
+    [client, refresh, toast, undo, undoMany],
   );
 
   return {
     undo,
+    undoMany,
     /** Send a reply to the customer (or log that it was sent in a batch: several at once). */
     sendReplies: (items: ReplyToSend[], batch: string | null = null) =>
       record(

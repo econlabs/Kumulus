@@ -18,7 +18,7 @@ export interface HandoverInput {
   closed: number;
   /** Open work items per step of the work plan, in the plan's order; empty steps are left out. */
   open: { step: Step; items: WorkItem[] }[];
-  /** Hard deadlines still open at the clock's time, by due time. */
+  /** Hard deadlines of today not met at the clock's time, by due time (passed ones are marked). */
   hardLeft: { due: Minutes; title: string; it: WorkItem }[];
   holds: { it: WorkItem; until: Minutes; reason: string }[];
   /** The actions that still stand, oldest first (calls, holds, closes, splits carry Lena's notes). */
@@ -61,7 +61,7 @@ export function handoverText(h: HandoverInput): string {
 
   lines.push('Hard deadlines left today');
   if (!h.hardLeft.length) lines.push('  None.');
-  for (const d of h.hardLeft) lines.push(`  ${formatDueShort(d.due, h.now)} ${d.title}: ${who(d.it)}`);
+  for (const d of h.hardLeft) lines.push(`  ${formatDueShort(d.due, h.now)}${d.due < h.now ? ' (passed)' : ''} ${d.title}: ${who(d.it)}`);
   lines.push('');
 
   lines.push('On hold');

@@ -1,0 +1,69 @@
+/* The side of the Activity pane: summary, handover, not found. */
+.counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.counts div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--size-label);
+}
+
+.counts dt {
+  color: var(--ink-2);
+}
+
+.counts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.hero {
+  margin: var(--space-3) 0 0;
+  font-size: var(--size-label);
+  line-height: 1.5;
+}
+
+.holds h3 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--size-label);
+  font-weight: 700;
+}
+
+.holds ul,
+.notFound {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--size-label);
+}
+
+.reason,
+.note {
+  color: var(--ink-2);
+}
+
+.note {
+  margin: 0 0 var(--space-2);
+  font-size: var(--size-label);
+}
+
+.handover {
+  max-height: 340px;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  overflow: auto;
+  background: var(--surface-muted);
+  font: inherit;
+  font-size: var(--size-small);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
