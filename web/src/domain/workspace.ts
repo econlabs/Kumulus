@@ -58,6 +58,48 @@ export interface LoggedAction {
   payload: Record<string, unknown>;
 }
 
+/** An answer Lena approved once for a question type (D6): it fills every open slot with this key (P4). */
+export interface ApprovedAnswer {
+  intent: string;
+  text: string;
+  actionId: number;
+  at: Minutes;
+}
+
+/**
+ * One row of the whole record (Activity, 14.6): every action, also the undone ones and the undo actions, with the
+ * message or handover it produced.
+ */
+export interface ActivityEntry {
+  id: number;
+  type: string;
+  /** The work item the action was recorded on; null for an approved answer. */
+  itemId: string | null;
+  claimId: string | null;
+  /** Every claim of the case at the time (I18): finds the case again after new data. */
+  claimIds: string[];
+  at: Minutes;
+  atReal: string;
+  batchId: string | null;
+  /** For an undo: the action it undid. */
+  undoes: number | null;
+  /** The action was undone later (it stays in the record). */
+  undone: boolean;
+  dataVersion: string;
+  payload: Record<string, unknown>;
+  message: {
+    id: string;
+    channel: SentMessage['channel'];
+    toParty: SentMessage['toParty'];
+    recipient: string | null;
+    subject: string | null;
+    body: string;
+    provenance: SentMessage['provenance'];
+    answersDeadline: string | null;
+  } | null;
+  handover: { id: string; toTeam: Handover['toTeam']; subject: string | null; body: string; answersDeadline: string | null } | null;
+}
+
 /** Everything the screens need from workspace.db, as one immutable snapshot. */
 export interface WorkspaceView {
   /** The data version the workspace was started on (app_session). */
@@ -75,6 +117,10 @@ export interface WorkspaceView {
   texts: Map<string, string>;
   /** The actions that still stand, oldest first. */
   log: LoggedAction[];
+  /** Approved answers by question type (D6). */
+  answers: Map<string, ApprovedAnswer>;
+  /** The whole record, oldest first: undone actions and undo actions included (Activity). */
+  activity: ActivityEntry[];
 }
 
 /** A workspace with nothing in it: the morning before Lena starts. */
@@ -88,4 +134,6 @@ export const EMPTY_WORKSPACE: WorkspaceView = {
   links: new Map(),
   texts: new Map(),
   log: [],
+  answers: new Map(),
+  activity: [],
 };

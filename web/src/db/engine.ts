@@ -11,6 +11,8 @@ import type { OpenInfo, Storage, WorkspaceRows } from './protocol';
 import { WORKSPACE_SCHEMA_SQL, WORKSPACE_SCHEMA_VERSION } from './schema';
 import {
   SQL_ACTION_COUNT,
+  SQL_ACTIVITY,
+  SQL_ANSWERS,
   SQL_HANDOVERS,
   SQL_LAST_ACTION,
   SQL_LINKS,
@@ -126,6 +128,8 @@ export class WorkspaceEngine {
       links: this.db.selectObjects(SQL_LINKS),
       texts: this.db.selectObjects(SQL_TEXTS),
       log: this.db.selectObjects(SQL_LOG),
+      answers: this.db.selectObjects(SQL_ANSWERS),
+      activity: this.db.selectObjects(SQL_ACTIVITY),
     };
   }
 

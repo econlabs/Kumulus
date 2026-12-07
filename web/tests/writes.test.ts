@@ -82,3 +82,48 @@ describe('texts', () => {
     expect(toWorkspaceView(readRows(db)).texts.size).toBe(0);
   });
 });
+
+describe('answers once (D6)', () => {
+  const approve = (intent: string, text: string, atSim: string): NewAction => ({
+    type: 'approve_answer', itemId: null, claimIds: [], intent, text, atSim, dataVersion: 'test',
+  });
+
+  it('keeps the latest approval per question type, and undo brings the earlier text back', async () => {
+    const { db } = await newWorkspace();
+    writeActions(db, [approve('can_drive', 'First answer', '2026-07-14T09:00')], 'now');
+    const [second] = writeActions(db, [approve('can_drive', 'Better answer', '2026-07-14T09:10')], 'now');
+    expect(toWorkspaceView(readRows(db)).answers.get('can_drive')?.text).toBe('Better answer');
+    undoAction(db, second!.id, '2026-07-14T09:11', 'now', 'test');
+    expect(toWorkspaceView(readRows(db)).answers.get('can_drive')).toMatchObject({ text: 'First answer', at: expect.any(Number) });
+  });
+
+  it('forgets the answer when its only approval is undone', async () => {
+    const { db } = await newWorkspace();
+    const [only] = writeActions(db, [approve('premium', 'No, a hail claim …', '2026-07-14T09:00')], 'now');
+    undoAction(db, only!.id, '2026-07-14T09:01', 'now', 'test');
+    expect(toWorkspaceView(readRows(db)).answers.size).toBe(0);
+  });
+});
+
+describe('the whole record (Activity)', () => {
+  it('lists every action with what it produced, the undone one and the undo included', async () => {
+    const { db } = await newWorkspace();
+    const [sent] = writeActions(db, [reply('KS-1', '2026-07-14T09:30')], 'now');
+    writeActions(db, [{
+      ...base('KS-2', '2026-07-14T09:31'), type: 'send_internal',
+      handover: { toTeam: 'workshop', subject: 'Reparaturfreigabe', body: 'Approved', answersDeadline: 'repair_approval' },
+    }], 'now');
+    undoAction(db, sent!.id, '2026-07-14T09:32', 'now', 'test');
+    const ws = toWorkspaceView(readRows(db));
+    expect(ws.activity.map((a) => [a.id, a.type, a.undone, a.undoes])).toEqual([
+      [1, 'send_reply', true, null],
+      [2, 'send_internal', false, null],
+      [3, 'undo', false, 1],
+    ]);
+    expect(ws.activity[0]!.message).toMatchObject({ body: 'Hello', toParty: 'customer', channel: 'app' });
+    expect(ws.activity[1]!.handover).toMatchObject({ toTeam: 'workshop', answersDeadline: 'repair_approval' });
+    expect(ws.activity[2]!.claimIds).toEqual(['KS-1']);
+    // The standing log leaves out the undone reply and the undo.
+    expect(ws.log.map((a) => a.type)).toEqual(['send_internal']);
+  });
+});

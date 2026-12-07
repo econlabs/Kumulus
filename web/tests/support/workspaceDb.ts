@@ -8,7 +8,8 @@ import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 import type { Connection } from '../../src/db/writes';
 import type { WorkspaceRows } from '../../src/db/protocol';
 import {
-  SQL_ACTION_COUNT, SQL_HANDOVERS, SQL_LAST_ACTION, SQL_LINKS, SQL_LOG, SQL_MESSAGES, SQL_STATES, SQL_TEXTS,
+  SQL_ACTION_COUNT, SQL_ACTIVITY, SQL_ANSWERS, SQL_HANDOVERS, SQL_LAST_ACTION, SQL_LINKS, SQL_LOG, SQL_MESSAGES, SQL_STATES,
+  SQL_TEXTS,
 } from '../../src/db/queries';
 
 const SCHEMA = readFileSync(fileURLToPath(new URL('../../../prep/kumulus_prep/workspace/schema.sql', import.meta.url)), 'utf8');
@@ -36,5 +37,7 @@ export function readRows(db: TestDb): WorkspaceRows {
     links: db.selectObjects(SQL_LINKS),
     texts: db.selectObjects(SQL_TEXTS),
     log: db.selectObjects(SQL_LOG),
+    answers: db.selectObjects(SQL_ANSWERS),
+    activity: db.selectObjects(SQL_ACTIVITY),
   };
 }

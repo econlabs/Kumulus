@@ -21,6 +21,27 @@ export const SQL_STATES = `
 export const SQL_LINKS = `
   SELECT l.*, a.at_sim FROM app_link_decisions l JOIN app_actions a ON a.id = l.action_id WHERE a.undone = 0`;
 
+/** The answers she approved once per question type (D6), with the time of the approval. */
+export const SQL_ANSWERS = `
+  SELECT x.intent, x.text, x.action_id, a.at_sim FROM app_answers x JOIN app_actions a ON a.id = x.action_id
+  WHERE a.undone = 0`;
+
+/**
+ * The whole record for Activity (14.6): every action, undone ones and the undo actions included, with the message
+ * or handover it produced. Nothing is ever deleted, so this is the complete morning.
+ */
+export const SQL_ACTIVITY = `
+  SELECT a.id, a.type, a.work_item_id, a.claim_id, a.claim_ids, a.at_sim, a.at_real, a.batch_id, a.undoes, a.undone,
+         a.data_version, a.payload_json,
+         m.id AS message_id, m.channel, m.to_party, m.recipient, m.subject AS message_subject, m.body AS message_body,
+         m.provenance, m.answers_deadline AS message_deadline, m.check_json,
+         h.id AS handover_id, h.to_team, h.subject AS handover_subject, h.body AS handover_body,
+         h.answers_deadline AS handover_deadline
+  FROM app_actions a
+  LEFT JOIN app_messages m ON m.action_id = a.id
+  LEFT JOIN app_internal h ON h.action_id = a.id
+  ORDER BY a.id`;
+
 /** Lena's current texts (autosaved while she edits). */
 export const SQL_TEXTS = `SELECT work_item_id, text FROM app_texts`;
 

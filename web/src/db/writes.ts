@@ -35,6 +35,8 @@ function payloadOf(a: NewAction): Record<string, unknown> {
     case 'confirm_link':
     case 'reject_link':
       return { policy_id: a.policyId };
+    case 'approve_answer':
+      return { intent: a.intent, text: a.text };
     default:
       return {};
   }
@@ -46,8 +48,19 @@ function nextId(db: Connection, table: 'app_messages' | 'app_internal', prefix: 
   return `${prefix}-${String(n).padStart(4, '0')}`;
 }
 
+/** The fields of the 'undo' action that marks another one undone. */
+interface UndoRecord {
+  type: 'undo';
+  itemId: string | null;
+  claimId: string | null;
+  claimIds: string[];
+  atSim: string;
+  dataVersion: string;
+  batchId?: null;
+}
+
 /** Insert the app_actions row; returns its id. */
-function insertAction(db: Connection, a: NewAction | (Omit<NewAction, 'type'> & { type: 'undo' }), atReal: string, undoes: number | null): number {
+function insertAction(db: Connection, a: NewAction | UndoRecord, atReal: string, undoes: number | null): number {
   db.exec({
     sql: `INSERT INTO app_actions (at_sim, at_real, type, work_item_id, claim_id, batch_id, claim_ids, undoes, data_version, payload_json)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -104,6 +117,10 @@ function insertRows(db: Connection, a: NewAction, actionId: number): void {
         ],
       });
       return;
+    case 'approve_answer':
+      // One answer per question type: a newer approval replaces the text (undo brings the earlier one back).
+      db.exec({ sql: 'INSERT OR REPLACE INTO app_answers (intent, text, action_id) VALUES (?, ?, ?)', bind: [a.intent, a.text, actionId] });
+      return;
     case 'split':
     case 'discard_ai_draft':
       return; // the action row carries everything (payload)
@@ -159,6 +176,19 @@ function recomputeLink(db: Connection, claimId: string): void {
   });
 }
 
+/** Recompute the approved answer of a question type from the approvals that still stand. */
+function recomputeAnswer(db: Connection, intent: string): void {
+  const last = db
+    .selectObjects(`SELECT id, payload_json FROM app_actions WHERE type = 'approve_answer' AND undone = 0 ORDER BY id DESC`)
+    .map((r) => ({ id: Number(r.id), payload: JSON.parse(String(r.payload_json ?? '{}')) as { intent?: string; text?: string } }))
+    .find((r) => r.payload.intent === intent);
+  if (!last?.payload.text) {
+    db.exec({ sql: 'DELETE FROM app_answers WHERE intent = ?', bind: [intent] });
+    return;
+  }
+  db.exec({ sql: 'INSERT OR REPLACE INTO app_answers (intent, text, action_id) VALUES (?, ?, ?)', bind: [intent, last.payload.text, last.id] });
+}
+
 /**
  * Undo an action: mark it and its rows undone, append an 'undo' action, recompute what it changed. Throws if the
  * action doesn't exist, is already undone, or is itself an undo.
@@ -172,11 +202,15 @@ export function undoAction(db: Connection, actionId: number, atSim: string, atRe
     db.exec({ sql: 'UPDATE app_actions SET undone = 1 WHERE id = ?', bind: [actionId] });
     db.exec({ sql: 'UPDATE app_messages SET undone = 1 WHERE action_id = ?', bind: [actionId] });
     db.exec({ sql: 'UPDATE app_internal SET undone = 1 WHERE action_id = ?', bind: [actionId] });
-    const itemId = String(target.work_item_id);
-    const claimId = String(target.claim_id ?? itemId);
-    if ((STATE_ACTIONS as readonly string[]).includes(String(target.type))) recomputeState(db, itemId);
-    if (target.type === 'confirm_link' || target.type === 'reject_link') recomputeLink(db, claimId);
-    const undo = { type: 'undo' as const, itemId, claimId, claimIds: JSON.parse(String(target.claim_ids)) as string[], atSim, dataVersion };
+    const itemId = target.work_item_id === null ? null : String(target.work_item_id);
+    const claimId = target.claim_id === null ? itemId : String(target.claim_id);
+    if (itemId && (STATE_ACTIONS as readonly string[]).includes(String(target.type))) recomputeState(db, itemId);
+    if (claimId && (target.type === 'confirm_link' || target.type === 'reject_link')) recomputeLink(db, claimId);
+    if (target.type === 'approve_answer') {
+      const payload = JSON.parse(String(target.payload_json ?? '{}')) as { intent?: string };
+      if (payload.intent) recomputeAnswer(db, payload.intent);
+    }
+    const undo: UndoRecord = { type: 'undo', itemId, claimId, claimIds: JSON.parse(String(target.claim_ids)) as string[], atSim, dataVersion };
     const id = insertAction(db, undo, atReal, actionId);
     return { id, type: 'undo', itemId, atSim, atReal, batchId: null };
   });

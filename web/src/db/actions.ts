@@ -47,7 +47,8 @@ export interface ActionBase {
   dataVersion: string;
 }
 
-export type NewAction = ActionBase &
+/** Actions on one case. */
+export type CaseAction = ActionBase &
   (
     | { type: 'send_reply' | 'log_call'; message: MessagePayload }
     | { type: 'send_internal'; handover: HandoverPayload }
@@ -60,13 +61,28 @@ export type NewAction = ActionBase &
     | { type: 'discard_ai_draft'; draftId: string }
   );
 
+/**
+ * An answer Lena approved once for a question type (D6): it belongs to no single case, so it has no work item and
+ * no claims; every reply with an open slot of this type takes the text (P4).
+ */
+export type AnswerAction = Omit<ActionBase, 'itemId' | 'claimIds'> & {
+  itemId: null;
+  claimIds: [];
+  type: 'approve_answer';
+  /** The question type (intent id), the key of the slots it fills. */
+  intent: string;
+  text: string;
+};
+
+export type NewAction = CaseAction | AnswerAction;
+
 export type ActionType = NewAction['type'];
 
 /** An action as it was recorded. */
 export interface ActionRow {
   id: number;
   type: ActionType | 'undo';
-  itemId: string;
+  itemId: string | null;
   atSim: string;
   atReal: string;
   batchId: string | null;

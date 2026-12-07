@@ -34,6 +34,10 @@ export interface WorkspaceRows {
   links: Record<string, unknown>[];
   texts: Record<string, unknown>[];
   log: Record<string, unknown>[];
+  /** Approved answers per question type (app_answers). */
+  answers: Record<string, unknown>[];
+  /** Every action with what it produced, undone ones included (Activity). */
+  activity: Record<string, unknown>[];
 }
 
 export type Request =

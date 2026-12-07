@@ -3,7 +3,7 @@
  * wall-clock minutes, the live-check result stored with each message becomes its block flags and open slots.
  */
 import { toMin } from '../domain/time';
-import type { Handover, ItemState, LoggedAction, SentMessage, WorkspaceView } from '../domain/workspace';
+import type { ActivityEntry, ApprovedAnswer, Handover, ItemState, LoggedAction, SentMessage, WorkspaceView } from '../domain/workspace';
 import type { WorkspaceRows } from './protocol';
 
 /** The live check stored with a sent message (app_messages.check_json), as far as the one number needs it. */
@@ -73,12 +73,7 @@ function toState(r: Record<string, unknown>): ItemState {
 
 /** One app_actions row of the log. */
 function toLogged(r: Record<string, unknown>): LoggedAction {
-  let payload: Record<string, unknown> = {};
-  try {
-    payload = JSON.parse(String(r.payload_json ?? '{}')) as Record<string, unknown>;
-  } catch {
-    // an unreadable payload shows as empty in Activity
-  }
+  const payload = parseJson<Record<string, unknown>>(r.payload_json, {});
   return {
     id: Number(r.id),
     type: str(r.type),
@@ -88,6 +83,59 @@ function toLogged(r: Record<string, unknown>): LoggedAction {
     atReal: str(r.at_real),
     batchId: strOrNull(r.batch_id),
     payload,
+  };
+}
+
+/** A JSON column, or the fallback when it can't be read (an unreadable payload shows as empty in Activity). */
+function parseJson<T>(raw: unknown, fallback: T): T {
+  try {
+    return JSON.parse(String(raw ?? '')) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+/** One app_answers row. */
+function toAnswer(r: Record<string, unknown>): ApprovedAnswer {
+  return { intent: str(r.intent), text: str(r.text), actionId: Number(r.action_id), at: toMin(str(r.at_sim)) };
+}
+
+/** One row of the whole record, with the message or handover the action produced. */
+function toActivity(r: Record<string, unknown>): ActivityEntry {
+  return {
+    id: Number(r.id),
+    type: str(r.type),
+    itemId: strOrNull(r.work_item_id),
+    claimId: strOrNull(r.claim_id),
+    claimIds: parseJson<string[]>(r.claim_ids, []),
+    at: toMin(str(r.at_sim)),
+    atReal: str(r.at_real),
+    batchId: strOrNull(r.batch_id),
+    undoes: r.undoes === null || r.undoes === undefined ? null : Number(r.undoes),
+    undone: Number(r.undone) === 1,
+    dataVersion: str(r.data_version),
+    payload: parseJson<Record<string, unknown>>(r.payload_json, {}),
+    message: r.message_id
+      ? {
+          id: str(r.message_id),
+          channel: str(r.channel) as SentMessage['channel'],
+          toParty: (strOrNull(r.to_party) ?? 'customer') as SentMessage['toParty'],
+          recipient: strOrNull(r.recipient),
+          subject: strOrNull(r.message_subject),
+          body: str(r.message_body),
+          provenance: str(r.provenance) as SentMessage['provenance'],
+          answersDeadline: strOrNull(r.message_deadline),
+        }
+      : null,
+    handover: r.handover_id
+      ? {
+          id: str(r.handover_id),
+          toTeam: str(r.to_team) as Handover['toTeam'],
+          subject: strOrNull(r.handover_subject),
+          body: str(r.handover_body),
+          answersDeadline: strOrNull(r.handover_deadline),
+        }
+      : null,
   };
 }
 
@@ -103,5 +151,7 @@ export function toWorkspaceView(rows: WorkspaceRows): WorkspaceView {
     links: new Map(rows.links.map((l) => [str(l.claim_id), str(l.decision) as 'confirmed' | 'rejected'])),
     texts: new Map(rows.texts.map((t) => [str(t.work_item_id), str(t.text)])),
     log: rows.log.map(toLogged),
+    answers: new Map(rows.answers.map(toAnswer).map((a) => [a.intent, a])),
+    activity: rows.activity.map(toActivity),
   };
 }
