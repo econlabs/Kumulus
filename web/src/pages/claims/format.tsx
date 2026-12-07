@@ -6,6 +6,7 @@ import { Check, CircleCheck, Mail, MessageCircle, MessageSquare, OctagonAlert, S
 import type { ReplyChannel, SuggestedMessage, WorkItem } from '../../domain/types';
 import { ROW_STATUS_LABELS, type RowStatus } from '../../domain/caseState';
 import { openSlotCount } from '../../domain/placeholders';
+import { channelLabel } from '../../copy/channels';
 import styles from './format.module.css';
 
 const STATUS_ICON = { needs_you: TriangleAlert, ready: CircleCheck, blocked: OctagonAlert, done: Check } as const;
@@ -21,20 +22,16 @@ export function StatusLabel({ status, compact = false }: { status: RowStatus; co
   );
 }
 
-const CHANNEL = {
-  app: { Icon: Smartphone, label: 'Kumulus app' },
-  email: { Icon: Mail, label: 'Email' },
-  whatsapp: { Icon: MessageCircle, label: 'WhatsApp' },
-  sms: { Icon: MessageSquare, label: 'SMS' },
-} as const;
+const CHANNEL_ICON = { app: Smartphone, email: Mail, whatsapp: MessageCircle, sms: MessageSquare } as const;
 
 /** The reply channel as an icon with its name for screen readers and on hover. */
 export function ChannelIcon({ channel }: { channel: ReplyChannel }) {
-  const c = CHANNEL[channel] ?? CHANNEL.app;
+  const Icon = CHANNEL_ICON[channel] ?? Smartphone;
+  const label = channelLabel(channel);
   return (
-    <span className={styles.channel} title={c.label}>
-      <c.Icon size={15} strokeWidth={1.75} aria-hidden="true" />
-      <span className="visually-hidden">{c.label}</span>
+    <span className={styles.channel} title={label}>
+      <Icon size={15} strokeWidth={1.75} aria-hidden="true" />
+      <span className="visually-hidden">{label}</span>
     </span>
   );
 }

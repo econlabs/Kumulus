@@ -9,19 +9,29 @@ import { useSearchParams } from 'react-router';
 import { useData } from '../../../data/context';
 import { TAG_FILTERS } from '../../../domain/filters';
 import { ROW_STATUS_LABELS } from '../../../domain/caseState';
+import { channelLabel } from '../../../copy/channels';
+import { WithTerms } from '../../../components/WithTerms';
 import styles from './FilterMenu.module.css';
 
-const CHANNELS = { app: 'Kumulus app', email: 'Email', whatsapp: 'WhatsApp', sms: 'SMS' };
-const COVERS = { Teilkasko: 'Teilkasko', Vollkasko: 'Vollkasko', Haftpflicht: 'Haftpflicht' };
 
 export function FilterMenu() {
   const { data } = useData();
   const [params, setParams] = useSearchParams();
-  // Tags of the pipeline that the Overview's tiles don't already cover, most frequent first.
-  const pipelineTags = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const it of data.work_items) for (const t of it.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
-    return [...counts].sort((a, b) => b[1] - a[1]).map(([t]) => t);
+  // The options come from the data, most frequent first: the pipeline's tags, reply channels and covers.
+  const options = useMemo(() => {
+    const byCount = (values: string[]) => {
+      const counts = new Map<string, number>();
+      for (const v of values) if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
+      return [...counts].sort((a, b) => b[1] - a[1]).map(([v]) => v);
+    };
+    // A pipeline tag that one of the named tag filters already covers ("Needs the car (Wed 15.07.)") isn't listed twice.
+    const labels = Object.values(TAG_FILTERS).map((f) => f.label);
+    const covered = (tag: string) => labels.some((l) => tag === l || tag.startsWith(`${l} (`) || l.startsWith(`${tag} `));
+    return {
+      tags: byCount(data.work_items.flatMap((it) => it.tags)).filter((t) => !covered(t)),
+      channels: byCount(data.work_items.map((it) => it.reply_channel)),
+      covers: byCount(data.work_items.map((it) => it.coverage_check.coverage)),
+    };
   }, [data]);
 
   const values = (key: string) => params.getAll(key).flatMap((v) => v.split(',')).filter(Boolean);
@@ -34,13 +44,16 @@ export function FilterMenu() {
   };
   const active = ['status', 'tag', 'channel', 'coverage'].reduce((n, k) => n + values(k).length, 0);
 
-  const group = (key: string, title: string, options: Record<string, string>) => (
+  // One set of checkboxes; German terms in a label get their glossary tooltip.
+  const group = (key: string, title: string, choices: [value: string, label: string][]) => (
     <fieldset className={styles.group}>
       <legend>{title}</legend>
-      {Object.entries(options).map(([value, label]) => (
+      {choices.map(([value, label]) => (
         <label key={value}>
           <input type="checkbox" checked={values(key).includes(value)} onChange={(e) => toggle(key, value, e.target.checked)} />
-          {label}
+          <span>
+            <WithTerms text={label} />
+          </span>
         </label>
       ))}
     </fieldset>
@@ -55,14 +68,14 @@ export function FilterMenu() {
       <Popover.Portal>
         <Popover.Content className={styles.panel} align="start" sideOffset={6} collisionPadding={16}>
           <div className={styles.columns}>
-            {group('status', 'Status', ROW_STATUS_LABELS)}
-            {group('channel', 'Reply channel', CHANNELS)}
-            {group('coverage', 'Cover', COVERS)}
+            {group('status', 'Status', Object.entries(ROW_STATUS_LABELS))}
+            {group('channel', 'Reply channel', options.channels.map((c) => [c, channelLabel(c)]))}
+            {group('coverage', 'Cover', options.covers.map((c) => [c, c]))}
           </div>
-          {group('tag', 'Tags', {
-            ...Object.fromEntries(Object.entries(TAG_FILTERS).map(([id, t]) => [id, t.label])),
-            ...Object.fromEntries(pipelineTags.map((t) => [t, t])),
-          })}
+          {group('tag', 'Tags', [
+            ...Object.entries(TAG_FILTERS).map(([id, t]): [string, string] => [id, t.label]),
+            ...options.tags.map((t): [string, string] => [t, t]),
+          ])}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
