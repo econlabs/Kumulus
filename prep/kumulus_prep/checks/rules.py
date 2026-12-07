@@ -57,7 +57,7 @@ def _cover_and_amount(flags: list, text: str, ctx: dict, C: dict) -> None:
                   "assessor's report must come first.", ev)
         # A sentence that covers belongings in the car (laptop, sunglasses ...) is wrong whatever the policy.
         for sentence in re.split(r"(?<=[.!?])\s+", text):
-            if re.search(r"laptop|items|belongings|sunglasses", sentence, re.IGNORECASE) and \
+            if first_match(C["belongings"], sentence) and \
                     first_match(C["cover_statement"], sentence) and not first_match(C["negative_cover"], sentence):
                 _flag(flags, "ITEMS_COVERED", "block", "Handbook",
                       "Items inside the car are not covered by car insurance (Hausratversicherung).", sentence)

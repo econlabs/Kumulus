@@ -222,6 +222,7 @@
       "\\bcovered for as long as\\b"
     ],
     "negative_cover": ["\\bnot covered\\b", "doesn't cover", "does not cover", "can't pay for", "cannot pay for"],
+    "belongings": ["laptop|items|belongings|sunglasses"],
     "no_cost_promise": [
       "won't have to pay",
       "won't pay anything",

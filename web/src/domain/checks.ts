@@ -128,7 +128,7 @@ export function checkText(text: string, ctx: CheckContext, C: CheckPatterns, int
     else add('COVER_STATEMENT', 'block', 'R1',
       "Confirms cover before anyone has checked policy and damage (R1). Above EUR 2,000 the assessor's report must come first.", ev);
     for (const sentence of text.split(/(?<=[.!?])\s+/)) {
-      if (/laptop|items|belongings|sunglasses/i.test(sentence) && firstMatch(C.cover_statement, sentence) && !firstMatch(C.negative_cover, sentence)) {
+      if (firstMatch(C.belongings, sentence) && firstMatch(C.cover_statement, sentence) && !firstMatch(C.negative_cover, sentence)) {
         add('ITEMS_COVERED', 'block', 'Handbook', 'Items inside the car are not covered by car insurance (Hausratversicherung).', sentence);
         break;
       }

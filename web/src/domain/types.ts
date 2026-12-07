@@ -643,6 +643,8 @@ export interface KumulusData {
 export interface CheckPatterns {
   cover_statement: string[];
   negative_cover: string[];
+  /** Belongings in the car (laptop, sunglasses ...): a sentence that covers them is wrong whatever the policy. */
+  belongings: string[];
   no_cost_promise: string[];
   amount: string[];
   unsupported_promises: { id: string; pattern: string; label: string }[];
