@@ -1,5 +1,7 @@
 # Kumulus Claims Cockpit
 
+<h2 align="center">➡️ <a href="https://econlabs.github.io/Kumulus/">Open the app</a> ⬅️</h2>
+
 ## What is this?
 
 This is a case study. Kumulus is a made-up car insurance company, and everything in this repository is invented:
