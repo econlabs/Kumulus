@@ -1,13 +1,27 @@
 # Kumulus Claims Cockpit
 
-*The morning after the hail.* A working prototype for one claims handler on the morning after a hailstorm. It turns
-her queue of 270 claims into a plan for the day, prepares every reply, checks it against the claims handbook and
-leaves every decision about what goes out to her.
+## What is this?
 
-**Live:** https://econlabs.github.io/Kumulus/
+This is a case study. Kumulus is a made-up car insurance company, and everything in this repository is invented:
+the customers, the cars and the 270 damage claims.
 
-It runs in the browser on the synthetic data of the case. Nothing is sent: every "Send" is simulated, and the
-handler's work stays in the browser that made it.
+The story: on a Monday evening a hailstorm hits Munich. On Tuesday morning one claims handler, Lena, opens her queue
+and finds 270 claims. Every customer is waiting for an answer. Some cars have a broken windscreen and must not be
+driven. A few deadlines run out that same day. Overnight an AI wrote a draft reply to every storm claim, and not one
+of them can be sent: each tells the customer the damage is covered before anyone has checked the policy, and 28 of
+those cars aren't insured for hail at all.
+
+This project is a working tool for that morning. It reads every claim and message, turns the queue into a plan for
+the day with the most urgent cases first, prepares a reply for every customer and checks each reply against the
+insurer's rulebook. Lena makes every decision: the tool does the reading, sorting and checking, and nothing goes out
+until she sends it.
+
+Why build it like this? Letting the AI answer on its own is fast, but one wrong promise to pay costs the insurer
+money and the customer's trust. Doing everything by hand is safe, but 270 claims are more than one person can answer
+in a morning. The tool sits in between: the computer does the routine work, and a person decides.
+
+**Try it:** https://econlabs.github.io/Kumulus/ – it runs in your browser on the invented data, and nothing is
+really sent.
 
 ## The situation
 
